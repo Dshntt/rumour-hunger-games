@@ -78,21 +78,22 @@ public class TagManager {
     }
 
     public void refreshTabText() {
-        String header = plugin.getConfig().getString("tab.header", "&c&lRUMOUR HUNGER GAMES");
-        String footer = plugin.getConfig().getString("tab.footer", "&7rumours.foflare.com");
+        String title = plugin.getConfig().getString("tab.header", "&c&lRUMOUR &6&lHUNGER GAMES");
+        String ip = plugin.getConfig().getString("server-ip", "rumours.foflare.com");
+        String dc = plugin.getConfig().getString("discord-link", "discord.gg/qg9BGnj9dr");
         int online = Bukkit.getOnlinePlayers().size();
         double tps = Math.min(20.0, Bukkit.getTPS()[0]);
         for (Player p : Bukkit.getOnlinePlayers()) {
             Game g = plugin.games().byPlayer(p.getUniqueId());
-            String mid = g == null || !g.active()
-                    ? "&7Online: &f" + online
-                    : "&7Alive: &a" + g.alive.size() + " &8| &7Online: &f" + online;
-            String stat = g == null || !g.active()
-                    ? "&7Ping: &a" + p.getPing() + "ms &8| &7TPS: &a" + String.format("%.1f", tps)
-                    : "&7Kills: &c" + g.kills.getOrDefault(p.getUniqueId(), 0) + " &8| &7Ping: &a" + p.getPing() + "ms &8| &7TPS: &a" + String.format("%.1f", tps);
+            boolean live = g != null && g.active();
+            String line2 = live
+                    ? "&7Online: &f" + online + " &8\u2022 &7Alive: &a" + g.alive.size()
+                    : "&7Online: &f" + online;
+            String stat = (live ? "&7Kills: &c" + g.kills.getOrDefault(p.getUniqueId(), 0) + " &8\u2022 " : "")
+                    + "&7Ping: &a" + p.getPing() + "ms &8\u2022 &7TPS: &a" + String.format("%.1f", tps);
             p.sendPlayerListHeaderAndFooter(
-                    Util.comp(header + "\n" + mid),
-                    Util.comp(stat + "\n" + footer));
+                    Util.comp("\n" + title + "\n&7IP: &f" + ip + "\n" + line2 + "\n"),
+                    Util.comp("\n" + stat + "\n&7Discord: &f" + dc + "\n"));
         }
     }
 

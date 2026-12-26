@@ -498,17 +498,23 @@ public class Game {
             Player p = Bukkit.getPlayer(id);
             if (p == null) continue;
             List<String> l = new ArrayList<>();
-            l.add("&7" + arena.name);
+            l.add("&7Map: &f" + arena.name);
             l.add("&r");
             switch (state) {
                 case WAITING -> {
-                    l.add("&fPlayers: &e" + players.size() + "/" + cfgInt("max-players", 24));
-                    l.add("&fWaiting for players...");
+                    l.add("&fPlayers: &e" + players.size() + "&7/" + cfgInt("max-players", 24));
+                    l.add("&fStatus: &eWaiting for players");
+                    l.add("&7Use &f/hg start &7to begin");
+                    l.add("&r");
                     l.add("&fLevel: &e" + plugin.progress().level(id) + " &7" + plugin.progress().tierTag(id));
+                    l.add("&fRating: &b" + plugin.progress().elo(id));
+                    l.add("&fWins: &a" + plugin.stats().get(id, "wins") + " &8| &fKills: &c" + plugin.stats().get(id, "kills"));
                 }
                 case STARTING -> {
                     l.add("&fPlayers: &e" + players.size());
                     l.add("&fStarting in: &a" + countdown + "s");
+                    l.add("&r");
+                    l.add("&fLevel: &e" + plugin.progress().level(id) + " &7" + plugin.progress().tierTag(id));
                 }
                 default -> {
                     int grace = cfgInt("grace-seconds", 720);
@@ -554,7 +560,7 @@ public class Game {
             }
             l.add("&r&r");
             l.add("&fCoins: &6" + plugin.stats().coins(id));
-            l.add("&7rumours.foflare.com");
+            l.add("&7" + plugin.getConfig().getString("server-ip", "rumours.foflare.com"));
             board(p, l);
         }
     }
@@ -566,6 +572,7 @@ public class Game {
             o = sb.registerNewObjective("hg", Criteria.DUMMY,
                     Component.text("RUMOUR HUNGER GAMES", NamedTextColor.RED, TextDecoration.BOLD));
             o.setDisplaySlot(DisplaySlot.SIDEBAR);
+            o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
         }
         for (String e : new ArrayList<>(sb.getEntries())) sb.resetScores(e);
         int n = lines.size();

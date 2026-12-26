@@ -116,10 +116,14 @@ auto-join-match: true      # join straight into the next match on login and afte
 auto-lobby-on-join: true    # dedicated HG server: players are sent to the lobby with menu items on join
 
 # How ability cooldowns are shown: off | actionbar (one small line) | bossbar (3 bars at the top)
-ability-display: "off"
+ability-display: "actionbar"
+
+# Shown in the tab list and on the scoreboard
+server-ip: "paid1.uchost.fun:26604"
+discord-link: "discord.gg/qg9BGnj9dr"
 
 tab:
-  header: "&c&lRUMOUR HUNGER GAMES"
+  header: "&c&lRUMOUR &6&lHUNGER GAMES"
   footer: "&7rumours.foflare.com"
 
 default-prefix: "&7"

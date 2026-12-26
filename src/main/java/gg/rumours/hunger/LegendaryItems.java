@@ -172,6 +172,12 @@ public class LegendaryItems implements Listener {
         if (plugin.getConfig().getBoolean("resource-pack.use-models", true)) {
             NamespacedKey model = NamespacedKey.fromString("rumours:" + id);
             if (model != null) m.setItemModel(model);
+            if (id.equals("hermes_boots") || id.equals("guardian_chestplate")) {
+                org.bukkit.inventory.meta.components.EquippableComponent eq = m.getEquippable();
+                eq.setSlot(id.equals("hermes_boots") ? org.bukkit.inventory.EquipmentSlot.FEET : org.bukkit.inventory.EquipmentSlot.CHEST);
+                if (model != null) eq.setModel(model);
+                m.setEquippable(eq);
+            }
         }
         m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, id);
         it.setItemMeta(m);
