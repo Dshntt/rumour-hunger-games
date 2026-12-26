@@ -188,7 +188,7 @@ resource-pack:
   force: true
   use-models: true
   url: "https://github.com/Dshntt/rumour-hunger-games/raw/main/pack/RumourPack.zip"
-  sha1: "8fa5ea4e073dd14b03a717186754afd709d9c683"
+  sha1: "0ac17ba428da6ff6417bd67cbd4e3737f9d186bb"
 
 # ---------------- extra features ----------------
 bounty:

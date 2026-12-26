@@ -24,6 +24,11 @@ for n in models.BUILD:
     else:
         atl[n]=emit(n,hdmodels.get(n),n)
         wj(f'assets/rumours/items/{n}.json',{"model":mod(n)})
+import armor
+os.makedirs(f'{OUT}/assets/rumours/equipment',exist_ok=True); os.makedirs(f'{OUT}/assets/rumours/textures/entity/equipment/humanoid',exist_ok=True)
+for nm,fn in (('hermes_boots',armor.boots),('guardian_chestplate',armor.chest)):
+    fn().save(f'{OUT}/assets/rumours/textures/entity/equipment/humanoid/{nm}.png')
+    wj(f'assets/rumours/equipment/{nm}.json',{"layers":{"humanoid":[{"texture":f"rumours:{nm}"}]}})
 wj('pack.mcmeta',{"pack":{"description":"§cRUMOUR §7Hunger Games\n§8HD animated legendaries","min_format":[75,0],"max_format":[75,999]}})
 ic=render_hd(atl['ember_blade'],-35,20,64,2.6,0); ic.save(f'{OUT}/pack.png')
 zp='/home/claude/pack3d/out/RumourPack.zip'

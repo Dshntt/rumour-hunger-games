@@ -3,7 +3,13 @@ import math, json, random, zlib
 import numpy as np
 from PIL import Image
 import lib
-from lib import PAL, hexrgb, DISPLAY
+from lib import PAL, hexrgb, DISPLAY as _D
+DISPLAY=dict(_D)
+DISPLAY['bow']={"thirdperson_righthand":{"rotation":[-80,260,-40],"translation":[-1,-2,2.5],"scale":[0.9,0.9,0.9]},
+"thirdperson_lefthand":{"rotation":[-80,-280,40],"translation":[-1,-2,2.5],"scale":[0.9,0.9,0.9]},
+"firstperson_righthand":{"rotation":[0,-90,25],"translation":[1.13,3.2,1.13],"scale":[0.68,0.68,0.68]},
+"firstperson_lefthand":{"rotation":[0,90,-25],"translation":[1.13,3.2,1.13],"scale":[0.68,0.68,0.68]},
+"ground":{"translation":[0,2,0],"scale":[0.5,0.5,0.5]},"fixed":{"scale":[0.9,0.9,0.9]}}
 
 PPU=12          # texture pixels per model unit
 FRAMES=8
