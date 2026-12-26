@@ -1,6 +1,11 @@
 package gg.rumours.hunger;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.block.Biome;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Leaves;
+import org.bukkit.generator.BiomeProvider;
 import org.bukkit.Material;
 import org.bukkit.TreeType;
 import org.bukkit.World;
@@ -63,6 +68,7 @@ public class HgChunkGenerator extends ChunkGenerator {
                 if (h < 62) data.setRegion(x, h + 1, z, x + 1, 63, z + 1, Material.WATER);
             }
         }
+        decorate(data, random, cx, cz);
         // ores
         placeOre(data, random, Material.COAL_ORE, 20, 8, 5, 90);
         placeOre(data, random, Material.IRON_ORE, 14, 6, -20, 60);
@@ -70,6 +76,84 @@ public class HgChunkGenerator extends ChunkGenerator {
         placeOre(data, random, Material.REDSTONE_ORE, 6, 5, -50, 15);
         placeOre(data, random, Material.DIAMOND_ORE, 3, 4, -58, 12);
         placeOre(data, random, Material.LAPIS_ORE, 3, 4, -40, 20);
+    }
+
+    private BlockData leaves(Material m) {
+        BlockData bd = Bukkit.createBlockData(m);
+        if (bd instanceof Leaves lv) lv.setPersistent(true);
+        return bd;
+    }
+
+    private int surface(int wx, int wz) { return heightAt(noise, ridge, wx, wz); }
+
+    /** Everything inside one chunk (no cross-chunk structures): flowers, trees, boulders, small ruins with chests. */
+    private void decorate(ChunkData data, Random r, int cx, int cz) {
+        int bx = cx * 16, bz = cz * 16;
+        double dist = Math.sqrt((double) (bx + 8) * (bx + 8) + (double) (bz + 8) * (bz + 8));
+        // grass tufts and flowers
+        for (int i = 0; i < 26; i++) {
+            int x = r.nextInt(16), z = r.nextInt(16);
+            int h = surface(bx + x, bz + z);
+            if (h < 64 || dist < 20) continue;
+            int k = r.nextInt(12);
+            Material m = k < 7 ? Material.SHORT_GRASS : k < 9 ? Material.DANDELION : k < 10 ? Material.POPPY : k < 11 ? Material.CORNFLOWER : Material.FERN;
+            data.setBlock(x, h + 1, z, m);
+        }
+        if (dist > 50) {
+            // trees
+            int trees = 3 + r.nextInt(5);
+            for (int i = 0; i < trees; i++) {
+                int x = 3 + r.nextInt(10), z = 3 + r.nextInt(10);
+                int h = surface(bx + x, bz + z);
+                if (h < 64) continue;
+                boolean birch = r.nextInt(4) == 0;
+                Material log = birch ? Material.BIRCH_LOG : Material.OAK_LOG;
+                BlockData leaf = leaves(birch ? Material.BIRCH_LEAVES : Material.OAK_LEAVES);
+                int th = 4 + r.nextInt(3);
+                for (int y = 1; y <= th; y++) data.setBlock(x, h + y, z, log);
+                for (int dy = th - 2; dy <= th + 1; dy++) {
+                    int rad = dy >= th ? 1 : 2;
+                    for (int dx = -rad; dx <= rad; dx++) for (int dz = -rad; dz <= rad; dz++) {
+                        if (Math.abs(dx) == rad && Math.abs(dz) == rad && (rad == 2 || dy > th) && r.nextBoolean()) continue;
+                        if (dx == 0 && dz == 0 && dy <= th) continue;
+                        data.setBlock(x + dx, h + dy, z + dz, leaf);
+                    }
+                }
+            }
+            // mossy boulders
+            if (r.nextInt(4) == 0) {
+                int x = 3 + r.nextInt(10), z = 3 + r.nextInt(10);
+                int h = surface(bx + x, bz + z);
+                if (h >= 64) {
+                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 1; dy <= (dx == 0 && dz == 0 ? 3 : 2); dy++)
+                        data.setBlock(x + dx, h + dy, z + dz, r.nextInt(3) == 0 ? Material.MOSSY_COBBLESTONE : Material.COBBLESTONE);
+                }
+            }
+            // small ruins with a chest (loot is filled when it is first opened)
+            if (dist > 75 && r.nextInt(7) == 0) {
+                int x = 5 + r.nextInt(5), z = 5 + r.nextInt(5);
+                int h = surface(bx + x, bz + z);
+                if (h >= 64) {
+                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                        data.setBlock(x + dx, h, z + dz, Material.MOSSY_STONE_BRICKS);
+                        for (int dy = 1; dy <= 4; dy++) data.setBlock(x + dx, h + dy, z + dz, Material.AIR);
+                    }
+                    for (int dx = -2; dx <= 2; dx += 4) for (int dz = -2; dz <= 2; dz += 4) {
+                        for (int dy = 1; dy <= 3; dy++) data.setBlock(x + dx, h + dy, z + dz, Material.STONE_BRICKS);
+                        data.setBlock(x + dx, h + 4, z + dz, Material.STONE_BRICK_SLAB);
+                    }
+                    data.setBlock(x, h + 1, z, Material.CHEST);
+                }
+            }
+        }
+    }
+
+    @Override
+    public BiomeProvider getDefaultBiomeProvider(WorldInfo info) {
+        return new BiomeProvider() {
+            @Override public Biome getBiome(WorldInfo w, int x, int y, int z) { return Biome.PLAINS; }
+            @Override public List<Biome> getBiomes(WorldInfo w) { return List.of(Biome.PLAINS); }
+        };
     }
 
     private void placeOre(ChunkData data, Random r, Material m, int veins, int size, int minY, int maxY) {
