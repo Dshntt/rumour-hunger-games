@@ -1,6 +1,6 @@
 package gg.rumours.hunger;
 
-import io.papermc.paper.event.player.PlayerJumpEvent;
+import com.destroystokyo.paper.event.player.PlayerJumpEvent;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
