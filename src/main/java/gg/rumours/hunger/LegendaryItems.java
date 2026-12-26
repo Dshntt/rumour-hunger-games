@@ -178,6 +178,7 @@ public class LegendaryItems implements Listener {
                 eq.setSlot(id.equals("hermes_boots") ? org.bukkit.inventory.EquipmentSlot.FEET : org.bukkit.inventory.EquipmentSlot.CHEST);
                 if (model != null) eq.setModel(model);
                 m.setEquippable(eq);
+                m.setEnchantmentGlintOverride(false);   // the purple glint hides the worn armor texture
             }
         }
         m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, id);
