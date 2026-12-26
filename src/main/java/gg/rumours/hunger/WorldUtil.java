@@ -51,6 +51,8 @@ public final class WorldUtil {
         Files.walkFileTree(src, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
+                // world "data" holds per-world ids (and nothing a match needs): do not copy it
+                if (dir.getParent() != null && dir.getParent().equals(src) && dir.getFileName().toString().equals("data")) return FileVisitResult.SKIP_SUBTREE;
                 Files.createDirectories(dst.resolve(src.relativize(dir).toString()));
                 return FileVisitResult.CONTINUE;
             }
