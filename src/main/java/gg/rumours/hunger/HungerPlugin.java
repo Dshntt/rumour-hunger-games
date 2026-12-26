@@ -21,6 +21,7 @@ public class HungerPlugin extends JavaPlugin {
     private Extras extras;
     private RandomEvents events;
     private Progress progress;
+    private Abilities abilities;
     private Bounties bounties;
     private Mutations mutations;
     private LuckyBlocks lucky;
@@ -44,6 +45,7 @@ public class HungerPlugin extends JavaPlugin {
         extras = new Extras(this);
         events = new RandomEvents(this);
         progress = new Progress(this);
+        abilities = new Abilities(this);
         bounties = new Bounties(this);
         mutations = new Mutations(this);
         lucky = new LuckyBlocks(this);
@@ -56,6 +58,7 @@ public class HungerPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(menus, this);
         getServer().getPluginManager().registerEvents(extras, this);
         getServer().getPluginManager().registerEvents(progress, this);
+        getServer().getPluginManager().registerEvents(abilities, this);
         getServer().getPluginManager().registerEvents(mutations, this);
         getServer().getPluginManager().registerEvents(lucky, this);
         if (getConfig().getBoolean("web.enabled", false)) { web = new WebApi(this); web.start(); }
@@ -91,6 +94,7 @@ public class HungerPlugin extends JavaPlugin {
     public Extras extras() { return extras; }
     public RandomEvents events() { return events; }
     public Progress progress() { return progress; }
+    public Abilities abilities() { return abilities; }
     public Bounties bounties() { return bounties; }
     public Mutations mutations() { return mutations; }
     public LuckyBlocks lucky() { return lucky; }

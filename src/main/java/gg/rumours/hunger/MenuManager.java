@@ -304,7 +304,11 @@ public class MenuManager implements Listener {
         }
         o[0].setItem(15, item(Material.LIME_STAINED_GLASS_PANE, "&a=>"));
         o[0].setItem(24, plugin.legend().create(lid));
-        o[0].setItem(33, item(Material.BOOK, "&e&l" + d.name, "&7" + d.ability));
+        List<String> al = new ArrayList<>();
+        al.add("&7" + d.ability);
+        al.add("");
+        al.addAll(Abilities.loreFor(lid));
+        o[0].setItem(33, item(Material.BOOK, "&e&l" + d.name, al.toArray(new String[0])));
         o[0].setItem(40, item(Material.ARROW, "&7Back to recipes"));
         p.openInventory(o[0]);
     }

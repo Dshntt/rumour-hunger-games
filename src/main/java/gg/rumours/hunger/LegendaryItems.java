@@ -91,46 +91,46 @@ public class LegendaryItems implements Listener {
 
     private void define() {
         add("ember_blade", "Ember Blade", NamedTextColor.GOLD, Material.DIAMOND_SWORD, "Sets enemies on fire.",
-                new String[]{" B ", " D ", " S "}, Map.of('B', Material.BLAZE_ROD, 'D', Material.DIAMOND, 'S', Material.STICK),
+                new String[]{"MBM","BDB"," S "}, Map.of('M', Material.MAGMA_CREAM, 'B', Material.BLAZE_ROD, 'D', Material.DIAMOND, 'S', Material.STICK),
                 Map.of(Enchantment.SHARPNESS, 2));
         add("frost_axe", "Frost Axe", NamedTextColor.AQUA, Material.IRON_AXE, "Slows enemies on hit.",
-                new String[]{"II ", "IS ", " S "}, Map.of('I', Material.PACKED_ICE, 'S', Material.STICK),
+                new String[]{"BIB","ID "," S "}, Map.of('B', Material.BLUE_ICE, 'I', Material.PACKED_ICE, 'D', Material.DIAMOND, 'S', Material.STICK),
                 Map.of(Enchantment.SHARPNESS, 3));
         add("vampire_dagger", "Vampire Dagger", NamedTextColor.DARK_RED, Material.IRON_SWORD, "Steals health on hit.",
-                new String[]{" E ", " I ", " S "}, Map.of('E', Material.SPIDER_EYE, 'I', Material.IRON_INGOT, 'S', Material.STICK),
+                new String[]{" G ","EDE"," S "}, Map.of('G', Material.GHAST_TEAR, 'E', Material.SPIDER_EYE, 'D', Material.DIAMOND, 'S', Material.STICK),
                 Map.of(Enchantment.SHARPNESS, 1));
         add("thunder_staff", "Thunder Staff", NamedTextColor.YELLOW, Material.BLAZE_ROD, "Right-click: lightning where you aim (15s).",
-                new String[]{" L ", " B ", " B "}, Map.of('L', Material.LIGHTNING_ROD, 'B', Material.BLAZE_ROD),
+                new String[]{"LNL"," B "," B "}, Map.of('L', Material.LIGHTNING_ROD, 'N', Material.NETHERITE_SCRAP, 'B', Material.BLAZE_ROD),
                 Map.of(Enchantment.UNBREAKING, 1));
         add("shadow_blade", "Shadow Blade", NamedTextColor.DARK_PURPLE, Material.DIAMOND_SWORD, "Right-click: dash forward and turn invisible (12s).",
-                new String[]{" E ", " O ", " S "}, Map.of('E', Material.ENDER_PEARL, 'O', Material.OBSIDIAN, 'S', Material.STICK),
+                new String[]{" E ","OCO"," S "}, Map.of('E', Material.ENDER_PEARL, 'O', Material.OBSIDIAN, 'C', Material.ECHO_SHARD, 'S', Material.STICK),
                 Map.of(Enchantment.SHARPNESS, 1));
         add("gravity_hammer", "Gravity Hammer", NamedTextColor.GRAY, Material.MACE, "Right-click: ground slam that launches enemies (20s).",
-                new String[]{"IOI", " S ", " S "}, Map.of('I', Material.IRON_INGOT, 'O', Material.OBSIDIAN, 'S', Material.STICK),
+                new String[]{"IOI","DNO"," S "}, Map.of('I', Material.IRON_INGOT, 'O', Material.OBSIDIAN, 'D', Material.DIAMOND, 'N', Material.NETHERITE_SCRAP, 'S', Material.STICK),
                 Map.of(Enchantment.UNBREAKING, 1));
         add("phoenix_bow", "Phoenix Bow", NamedTextColor.RED, Material.BOW, "Arrows burst into flames on impact.",
-                new String[]{" BS", "F S", " BS"}, Map.of('B', Material.BLAZE_ROD, 'S', Material.STRING, 'F', Material.FEATHER),
+                new String[]{" BS","MFS"," BS"}, Map.of('B', Material.BLAZE_ROD, 'S', Material.STRING, 'M', Material.MAGMA_CREAM, 'F', Material.PHANTOM_MEMBRANE),
                 Map.of(Enchantment.POWER, 2));
         add("hermes_boots", "Hermes Boots", NamedTextColor.WHITE, Material.DIAMOND_BOOTS, "Worn: Speed II and no fall damage.",
-                new String[]{"F F", "G G"}, Map.of('F', Material.FEATHER, 'G', Material.GOLD_INGOT),
+                new String[]{"F F","P P","G G"}, Map.of('F', Material.FEATHER, 'P', Material.PHANTOM_MEMBRANE, 'G', Material.GOLD_INGOT),
                 Map.of(Enchantment.UNBREAKING, 1));
         add("guardian_chestplate", "Guardian Plate", NamedTextColor.GREEN, Material.IRON_CHESTPLATE, "Worn: Resistance and reflects melee damage.",
-                new String[]{"I I", "IAI", "III"}, Map.of('I', Material.IRON_INGOT, 'A', Material.GOLDEN_APPLE),
+                new String[]{"IDI","IEI","IGI"}, Map.of('I', Material.IRON_INGOT, 'D', Material.DIAMOND, 'E', Material.EMERALD, 'G', Material.GOLDEN_APPLE),
                 Map.of(Enchantment.PROTECTION, 2));
         add("venom_dagger", "Venom Dagger", NamedTextColor.DARK_GREEN, Material.STONE_SWORD, "Poisons enemies on hit.",
-                new String[]{"E E", " G ", " S "}, Map.of('E', Material.SPIDER_EYE, 'G', Material.GOLD_INGOT, 'S', Material.STICK),
+                new String[]{"EGE"," D "," S "}, Map.of('E', Material.SPIDER_EYE, 'G', Material.GHAST_TEAR, 'D', Material.DIAMOND, 'S', Material.STICK),
                 Map.of(Enchantment.SHARPNESS, 2));
         add("grapple_hook", "Grapple Hook", NamedTextColor.GOLD, Material.FISHING_ROD, "Cast onto a block to swing towards it (6s).",
-                new String[]{"  I", " IS", "I E"}, Map.of('I', Material.IRON_INGOT, 'S', Material.STRING, 'E', Material.ENDER_PEARL),
+                new String[]{"  I"," IS","AIE"}, Map.of('I', Material.IRON_INGOT, 'S', Material.STRING, 'A', Material.AMETHYST_SHARD, 'E', Material.ENDER_PEARL),
                 Map.of(Enchantment.UNBREAKING, 1));
         add("life_staff", "Life Staff", NamedTextColor.LIGHT_PURPLE, Material.END_ROD, "Right-click: heal yourself and teammates (25s).",
-                new String[]{" G ", " A ", " S "}, Map.of('G', Material.GOLD_INGOT, 'A', Material.GOLDEN_APPLE, 'S', Material.STICK),
+                new String[]{" GE"," AG","S  "}, Map.of('G', Material.GHAST_TEAR, 'E', Material.EMERALD, 'A', Material.GOLDEN_APPLE, 'S', Material.STICK),
                 Map.of(Enchantment.UNBREAKING, 1));
         add("void_orb", "Void Orb", NamedTextColor.DARK_AQUA, Material.ENDER_EYE, "Right-click: drag nearby enemies towards you (30s).",
-                new String[]{" O ", "OEO", " O "}, Map.of('O', Material.OBSIDIAN, 'E', Material.ENDER_PEARL),
+                new String[]{" O ","ECE"," O "}, Map.of('O', Material.OBSIDIAN, 'E', Material.ENDER_PEARL, 'C', Material.ECHO_SHARD),
                 Map.of(Enchantment.UNBREAKING, 1));
         add("berserker_axe", "Berserker Axe", NamedTextColor.DARK_RED, Material.IRON_AXE, "More damage the lower your health is.",
-                new String[]{"IR ", "IS ", " S "}, Map.of('I', Material.IRON_INGOT, 'R', Material.REDSTONE, 'S', Material.STICK),
+                new String[]{"IRI","IDS"," S "}, Map.of('I', Material.IRON_INGOT, 'R', Material.REDSTONE, 'D', Material.DIAMOND, 'S', Material.STICK),
                 Map.of(Enchantment.SHARPNESS, 2));
     }
 
@@ -143,8 +143,13 @@ public class LegendaryItems implements Listener {
         ItemStack it = new ItemStack(d.mat);
         ItemMeta m = it.getItemMeta();
         m.displayName(Component.text(d.name, d.color, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false));
-        m.lore(List.of(Component.text(d.ability, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
-                Component.text("LEGENDARY", NamedTextColor.GOLD, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false)));
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.text(d.ability, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.empty());
+        for (String s : Abilities.loreFor(id)) lore.add(Util.comp(s).decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.empty());
+        lore.add(Component.text("LEGENDARY", NamedTextColor.GOLD, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false));
+        m.lore(lore);
         for (Map.Entry<Enchantment, Integer> e : d.ench.entrySet()) m.addEnchant(e.getKey(), e.getValue(), true);
         if (plugin.getConfig().getBoolean("resource-pack.use-models", true)) {
             NamespacedKey model = NamespacedKey.fromString("rumours:" + id);
@@ -338,14 +343,7 @@ public class LegendaryItems implements Listener {
         Player p = e.getPlayer();
         String id = idOf(p.getInventory().getItemInMainHand());
         if (id == null) return;
-        switch (id) {
-            case "thunder_staff" -> { e.setCancelled(true); thunder(p); }
-            case "shadow_blade" -> { e.setCancelled(true); shadow(p); }
-            case "gravity_hammer" -> { e.setCancelled(true); slam(p); }
-            case "life_staff" -> { e.setCancelled(true); heal(p); }
-            case "void_orb" -> { e.setCancelled(true); voidPull(p); }
-            default -> {}
-        }
+        // abilities are handled by Abilities (R-click, crouch+R-click, crouch+F)
     }
 
     private void thunder(Player p) {
@@ -436,6 +434,7 @@ public class LegendaryItems implements Listener {
         Entity proj = e.getProjectile();
         proj.getPersistentDataContainer().set(phoenixKey, PersistentDataType.BYTE, (byte) 1);
         proj.setFireTicks(200);
+        plugin.abilities().bowShot(p, proj);
         p.getWorld().spawnParticle(Particle.FLAME, p.getEyeLocation(), 20, 0.2, 0.2, 0.2, 0.1);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.8f, 1f);
     }
@@ -468,7 +467,7 @@ public class LegendaryItems implements Listener {
         if (!"grapple_hook".equals(idOf(p.getInventory().getItemInMainHand()))
                 && !"grapple_hook".equals(idOf(p.getInventory().getItemInOffHand()))) return;
         FishHook hook = e.getHook();
-        if (!ready(p, "grapple_hook", 6)) return;
+        if (!plugin.abilities().fire(p, "grapple_hook", 0)) return;
         Vector v = hook.getLocation().toVector().subtract(p.getLocation().toVector());
         double len = v.length();
         if (len < 1 || len > 40) return;
