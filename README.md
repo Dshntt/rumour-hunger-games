@@ -13,7 +13,7 @@ Needs Java 21 and internet access for the Paper API.
    - `/hg arena create map1 hg_map1`
    - `/hg arena setcornucopia map1`  (stand in the middle)
    - `/hg arena addspawn map1`       (repeat for every spawn pad, at least 2)
-4. `/hg setlobby` in the lobby, then `/hg start map1` to test.
+4. No lobby needed: players join straight into the arena world and wait there; matches auto-start at min-players, and everyone is re-queued after each match. (`/hg setlobby` is optional.) Test with `/hg start map1`.
 Each match runs in a fresh copy of the template that is deleted afterwards.
 
 ## Players

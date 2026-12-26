@@ -406,6 +406,7 @@ public class MenuManager implements Listener {
             p.setGameMode(GameMode.ADVENTURE);
             p.teleport(plugin.lobby());
             giveLobbyItems(p, false);
+            plugin.autoJoin(p);
         }
         Bukkit.getScheduler().runTaskLater(plugin, () -> plugin.tags().refreshTabText(), 20L);
     }

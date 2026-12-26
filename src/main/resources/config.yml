@@ -1,5 +1,5 @@
 # RUMOUR Hunger Games config
-lobby-world: world
+lobby-world: world         # only used if you run /hg setlobby; otherwise players wait inside the arena world
 min-players: 2
 max-players: 24
 countdown-seconds: 30
@@ -75,6 +75,7 @@ loot-tiers:
     - "COOKED_BEEF:6:10:6"
 
 auto-fill-teams: true       # solo players are paired up to fill teams of team-size
+auto-join-match: true      # join straight into the next match on login and after every match
 auto-lobby-on-join: true    # dedicated HG server: players are sent to the lobby with menu items on join
 
 tab:

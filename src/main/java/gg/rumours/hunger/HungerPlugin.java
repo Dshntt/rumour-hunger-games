@@ -3,6 +3,8 @@ package gg.rumours.hunger;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.WorldCreator;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class HungerPlugin extends JavaPlugin {
@@ -59,14 +61,40 @@ public class HungerPlugin extends JavaPlugin {
     public Effects effects() { return effects; }
     public MenuManager menus() { return menus; }
 
+    /**
+     * Where players wait between matches. If /hg setlobby was used, that spot is used.
+     * Otherwise players wait inside the first ready arena's template world (direct world join, no separate lobby).
+     */
     public Location lobby() {
-        World w = Bukkit.getWorld(getConfig().getString("lobby-world", "world"));
-        if (w == null) w = Bukkit.getWorlds().get(0);
         if (getConfig().contains("lobby.x")) {
+            World w = Bukkit.getWorld(getConfig().getString("lobby-world", "world"));
+            if (w == null) w = Bukkit.getWorlds().get(0);
             return new Location(w, getConfig().getDouble("lobby.x"), getConfig().getDouble("lobby.y"),
                     getConfig().getDouble("lobby.z"), (float) getConfig().getDouble("lobby.yaw"),
                     (float) getConfig().getDouble("lobby.pitch"));
         }
-        return w.getSpawnLocation();
+        for (Arena a : arenas.all()) {
+            if (!a.ready()) continue;
+            World w = Bukkit.getWorld(a.template);
+            if (w == null) w = new WorldCreator(a.template).createWorld();
+            if (w != null) return a.loc(w, a.cornucopia).add(0, 0.5, 0);
+        }
+        return Bukkit.getWorlds().get(0).getSpawnLocation();
+    }
+
+    /** Puts a player into the best waiting match automatically (direct world join). */
+    public void autoJoin(Player p) {
+        if (!getConfig().getBoolean("auto-join-match", true)) return;
+        if (games.byPlayer(p.getUniqueId()) != null) return;
+        Game g = games.findJoinable();
+        if (g == null) {
+            Util.send(p, "A match is in progress or no arena is set up. You will join the next match automatically.");
+            return;
+        }
+        g.join(p);
+    }
+
+    public void autoJoinAll() {
+        for (Player p : Bukkit.getOnlinePlayers()) autoJoin(p);
     }
 }

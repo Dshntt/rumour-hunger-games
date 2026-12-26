@@ -157,7 +157,7 @@ public class Game {
             }
             case ENDED -> {
                 updateBoards();
-                if (--endTimer <= 0) cleanup();
+                if (--endTimer <= 0) cleanup(true);
             }
         }
     }
@@ -390,7 +390,7 @@ public class Game {
         broadcast("&7Returning to the lobby in 10 seconds...");
     }
 
-    private void cleanup() {
+    private void cleanup(boolean requeue) {
         World old = world;
         plugin.effects().clearBars(this);
         for (UUID id : new ArrayList<>(players)) {
@@ -412,11 +412,12 @@ public class Game {
         state = State.WAITING;
         forced = false;
         WorldUtil.delete(old);
+        if (requeue) plugin.autoJoinAll();
     }
 
     public void forceStop() {
         task.cancel();
-        if (world != null || !players.isEmpty()) cleanup();
+        if (world != null || !players.isEmpty()) cleanup(false);
     }
 
     // ---------- scoreboard ----------
