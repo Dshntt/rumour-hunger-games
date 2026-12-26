@@ -9,7 +9,11 @@ import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.GameMode;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.WorldBorder;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
@@ -18,6 +22,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -71,12 +76,80 @@ public class Effects {
     }
 
     public void supplyDrop(Game g, Location l) {
+        crateBeam(l);
         World w = l.getWorld();
         w.spawnParticle(Particle.FIREWORK, l.clone().add(0, 1, 0), 80, 0.6, 3, 0.6, 0.05);
         for (UUID id : g.players) {
             Player p = Bukkit.getPlayer(id);
             if (p != null) p.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1f, 1f);
         }
+    }
+
+    // ---------- start cage, killcam, beams ----------
+    public void cage(Game g) {
+        World w = g.world;
+        if (w == null) return;
+        Map<Location, BlockData> saved = new java.util.LinkedHashMap<>();
+        List<Player> ps = new java.util.ArrayList<>();
+        for (UUID id : g.alive) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            ps.add(p);
+            Location c = p.getLocation();
+            int bx = c.getBlockX(), by = c.getBlockY(), bz = c.getBlockZ();
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 0; dy <= 3; dy++) {
+                boolean ring = Math.abs(dx) == 1 || Math.abs(dz) == 1;
+                if (!((ring && dy <= 2) || dy == 3)) continue;
+                Block b = w.getBlockAt(bx + dx, by + dy, bz + dz);
+                saved.putIfAbsent(b.getLocation(), b.getBlockData());
+                b.setType(Material.LIGHT_BLUE_STAINED_GLASS);
+            }
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS, 20 * 7, 10, false, false, false));
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.JUMP_BOOST, 20 * 7, 128, false, false, false));
+        }
+        new BukkitRunnable() {
+            int t = 5;
+            @Override public void run() {
+                if (g.world == null || t <= 0) {
+                    if (g.world != null) for (Map.Entry<Location, BlockData> en : saved.entrySet()) en.getKey().getBlock().setBlockData(en.getValue());
+                    for (Player p : ps) {
+                        p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS);
+                        p.removePotionEffect(org.bukkit.potion.PotionEffectType.JUMP_BOOST);
+                    }
+                    if (g.world != null) gamesBegin(g);
+                    cancel();
+                    return;
+                }
+                countdown(g, t--);
+            }
+        }.runTaskTimer(plugin, 0L, 20L);
+    }
+
+    public void killcam(Player victim, Player killer, Game g) {
+        if (killer == null || killer.equals(victim)) return;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!victim.isOnline() || !killer.isOnline() || !g.alive.contains(killer.getUniqueId())
+                    || victim.getGameMode() != GameMode.SPECTATOR) return;
+            victim.setSpectatorTarget(killer);
+            victim.sendActionBar(Util.comp("&7Watching your killer: &e" + killer.getName()));
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (victim.isOnline() && victim.getGameMode() == GameMode.SPECTATOR) victim.setSpectatorTarget(null);
+            }, 100L);
+        }, 20L);
+    }
+
+    public void crateBeam(Location base) {
+        new BukkitRunnable() {
+            int t = 0;
+            @Override public void run() {
+                if (t++ > 240 || base.getBlock().getType() != Material.CHEST) { cancel(); return; }
+                World w = base.getWorld();
+                for (double h = 0.5; h < 10; h += 1.0) {
+                    w.spawnParticle(Particle.END_ROD, base.clone().add(0.5, h, 0.5), 1, 0.05, 0, 0.05, 0);
+                }
+                w.spawnParticle(Particle.SOUL_FIRE_FLAME, base.clone().add(0.5, 1.2, 0.5), 2, 0.2, 0.2, 0.2, 0.01);
+            }
+        }.runTaskTimer(plugin, 0L, 5L);
     }
 
     // ---------- kills ----------

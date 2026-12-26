@@ -77,9 +77,20 @@ public class HgCommand implements CommandExecutor, TabCompleter {
             }
             case "start" -> {
                 if (!admin(s)) return true;
-                Game g = a.length > 1 ? game(a[1]) : plugin.games().findJoinable();
-                if (g == null || !g.forceStart()) Util.send(s, "Could not start (no players or already running).");
-                else Util.send(s, "Starting in 5 seconds.");
+                Game g = a.length > 1 ? game(a[1]) : null;
+                if (g == null && s instanceof Player sp) g = plugin.games().byPlayer(sp.getUniqueId());
+                if (g == null) g = plugin.games().findJoinable();
+                if (g == null) { Util.send(s, "No ready arena. Create one with /hg arena generate <name>."); return true; }
+                if (s instanceof Player sp && plugin.games().byPlayer(sp.getUniqueId()) == null) g.join(sp);
+                if (!g.forceStart()) Util.send(s, "Could not start (match already running or nobody in it).");
+                else Util.send(s, "Starting now with " + g.players.size() + " player(s), no minimum needed. Cage countdown, then go!");
+            }
+            case "event" -> {
+                if (!admin(s)) return true;
+                Game g = s instanceof Player sp ? plugin.games().byPlayer(sp.getUniqueId()) : null;
+                if (g == null || !g.active()) { Util.send(s, "Be in a running match. Events: " + String.join(", ", plugin.events().names())); return true; }
+                if (a.length < 2 || !plugin.events().names().contains(a[1])) { Util.send(s, "Events: " + String.join(", ", plugin.events().names())); return true; }
+                plugin.events().trigger(g, a[1]);
             }
             case "stop" -> {
                 if (!admin(s)) return true;
@@ -219,11 +230,13 @@ public class HgCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics")) out.add(x);
-            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give"));
+            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("join") || a[0].equalsIgnoreCase("start") || a[0].equalsIgnoreCase("stop"))) {
             for (Arena ar : plugin.arenas().all()) out.add(ar.name);
+        } else if (a.length == 2 && a[0].equalsIgnoreCase("event")) {
+            out.addAll(plugin.events().names());
         } else if (a.length == 2 && a[0].equalsIgnoreCase("team")) {
             out.addAll(List.of("invite", "accept", "leave", "list", "chat"));
         } else if (a.length == 3 && a[0].equalsIgnoreCase("team") && a[1].equalsIgnoreCase("invite")) {

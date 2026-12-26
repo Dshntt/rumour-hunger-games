@@ -203,6 +203,7 @@ public class Game {
             p.teleport(arena.loc(world, sp.get(i++ % sp.size())));
             String cls = plugin.stats().playerClass(id);
             Kits.apply(p, cls, plugin.stats().classLevel(id, cls == null ? "" : cls));
+            plugin.extras().giveMatchItems(p, cls, plugin.stats().classLevel(id, cls == null ? "" : cls));
             plugin.stats().addGame(id);
         }
         filled.clear();
@@ -210,7 +211,7 @@ public class Game {
         elapsed = 0;
         state = State.GRACE;
         forced = false;
-        plugin.effects().gamesBegin(this);
+        plugin.effects().cage(this);
         broadcast("&a&lThe games have begun! &7Grace period: &e" + cfgInt("grace-seconds", 720) / 60 + " min &7(no PvP). Mine, craft, prepare!");
     }
 
@@ -294,6 +295,7 @@ public class Game {
         }
         int feast = cfgInt("events.feast-at", 0);
         if (feast > 0 && elapsed == feast) feast();
+        plugin.events().tick(this, elapsed);
     }
 
     private void supplyDrop() {
@@ -337,15 +339,34 @@ public class Game {
     }
 
     private void dropInventory(Player p) {
-        Location l = p.getLocation();
+        List<ItemStack> items = new ArrayList<>();
         for (ItemStack it : p.getInventory().getContents()) {
-            if (it != null && it.getType() != Material.AIR) l.getWorld().dropItemNaturally(l, it);
+            if (it != null && it.getType() != Material.AIR && !plugin.extras().isMatchItem(it)) items.add(it);
         }
         for (ItemStack it : p.getInventory().getArmorContents()) {
-            if (it != null && it.getType() != Material.AIR) l.getWorld().dropItemNaturally(l, it);
+            if (it != null && it.getType() != Material.AIR) items.add(it);
         }
         p.getInventory().clear();
         p.getInventory().setArmorContents(new ItemStack[4]);
+        if (items.isEmpty()) return;
+        Location l = p.getLocation();
+        Block b = l.getBlock();
+        for (int i = 0; i < 4 && !(b.getType().isAir() || b.isReplaceable()); i++) b = b.getRelative(0, 1, 0);
+        if (!(b.getType().isAir() || b.isReplaceable())) {
+            for (ItemStack it : items) l.getWorld().dropItemNaturally(l, it);
+            return;
+        }
+        b.setType(Material.CHEST);
+        if (b.getState() instanceof Chest ch) {
+            ch.customName(Util.comp("&c" + p.getName() + "&7's crate"));
+            ch.update();
+            Chest live = (Chest) b.getState();
+            List<ItemStack> over = new ArrayList<>();
+            for (ItemStack it : items) over.addAll(live.getInventory().addItem(it).values());
+            for (ItemStack it : over) l.getWorld().dropItemNaturally(l, it);
+            filled.add(key(b));
+            plugin.effects().crateBeam(b.getLocation());
+        }
     }
 
     private void eliminate(Player victim, Player killer, String msg) {
@@ -357,6 +378,7 @@ public class Game {
         }
         plugin.effects().kill(victim, killer);
         victim.setGameMode(GameMode.SPECTATOR);
+        plugin.effects().killcam(victim, killer, this);
         broadcast(msg + " &8(" + alive.size() + " left)");
         checkWin();
     }
@@ -421,7 +443,7 @@ public class Game {
     }
 
     // ---------- scoreboard ----------
-    private void broadcast(String m) {
+    public void broadcast(String m) {
         for (UUID id : players) {
             Player p = Bukkit.getPlayer(id);
             if (p != null) p.sendMessage(Util.c("&c[HG] &7" + m));

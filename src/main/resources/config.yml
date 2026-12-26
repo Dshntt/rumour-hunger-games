@@ -20,6 +20,10 @@ border:
   deathmatch-duration: 90
 
 events:
+  random:
+    enabled: true           # meteors, blackout, refill, low gravity, mob wave, speed rush
+    first-at: 420           # seconds after match start
+    every: 240
   supply-drop-every: 240    # seconds, 0 = off
   chest-refill-every: 600   # seconds, 0 = off
   feast-at: 700             # seconds, 0 = off
