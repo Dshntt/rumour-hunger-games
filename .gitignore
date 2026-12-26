@@ -1,2 +1,5 @@
 build/
 .gradle/
+javac.*.args
+build/
+.gradle/
