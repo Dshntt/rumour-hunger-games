@@ -30,6 +30,7 @@ public class MapGenerator {
             return;
         }
         busy = true;
+        final int RADIUS_CHUNKS = Math.max(8, plugin.getConfig().getInt("map.radius-chunks", 48));
         long seed = System.nanoTime();
         World w = new WorldCreator(wname).generator(new HgChunkGenerator(seed)).seed(seed)
                 .environment(World.Environment.NORMAL).generateStructures(false).createWorld();
@@ -39,7 +40,6 @@ public class MapGenerator {
         w.getWorldBorder().setCenter(0, 0);
         w.getWorldBorder().setSize(RADIUS_CHUNKS * 32 + 64);
 
-        final int RADIUS_CHUNKS = Math.max(8, plugin.getConfig().getInt("map.radius-chunks", 48));
         List<int[]> coords = new ArrayList<>();
         for (int r = 0; r <= RADIUS_CHUNKS; r++) {
             for (int x = -r; x <= r; x++) {
