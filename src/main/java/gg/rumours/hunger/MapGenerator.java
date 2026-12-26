@@ -17,7 +17,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Generates a complete Hunger Games arena world: terrain, cornucopia with chests, 24 spawn pads. */
 public class MapGenerator {
-    private static final int RADIUS_CHUNKS = 26;
     private final HungerPlugin plugin;
     private boolean busy;
 
@@ -38,8 +37,9 @@ public class MapGenerator {
         w.setDifficulty(Difficulty.PEACEFUL);
         w.setTime(6000);
         w.getWorldBorder().setCenter(0, 0);
-        w.getWorldBorder().setSize(1000);
+        w.getWorldBorder().setSize(RADIUS_CHUNKS * 32 + 64);
 
+        final int RADIUS_CHUNKS = Math.max(8, plugin.getConfig().getInt("map.radius-chunks", 48));
         List<int[]> coords = new ArrayList<>();
         for (int r = 0; r <= RADIUS_CHUNKS; r++) {
             for (int x = -r; x <= r; x++) {

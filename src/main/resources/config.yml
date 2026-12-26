@@ -3,30 +3,34 @@ lobby-world: world         # only used if you run /hg setlobby; otherwise player
 min-players: 2
 max-players: 24
 countdown-seconds: 30
-grace-seconds: 720          # 12 minute no-PvP grace period (Hoplite style)
+grace-seconds: 60           # 1 minute mining phase, no PvP
 team-mode: true             # true = duos/teams, false = everyone solo
 team-size: 2
 allow-block-break: true     # mining phase
+map:
+  radius-chunks: 48         # map size for /hg arena generate (48 = about 1550 blocks wide)
 center-chest-radius: 12     # chests this close to the cornucopia use the "center" loot tier
 
 border:
-  initial-size: 800
-  stages:                   # "at" = seconds since the match started
-    - {at: 900, size: 400, duration: 180}
-    - {at: 1200, size: 150, duration: 120}
-    - {at: 1500, size: 40, duration: 120}
-  deathmatch-at: 1800
+  initial-size: 1500
+  stages:                   # "at" = seconds since the match started (whole game is about 45 min)
+    - {at: 300, size: 1000, duration: 240}
+    - {at: 720, size: 600, duration: 300}
+    - {at: 1200, size: 300, duration: 300}
+    - {at: 1680, size: 150, duration: 240}
+    - {at: 2100, size: 60, duration: 240}
+  deathmatch-at: 2400
   deathmatch-size: 20
-  deathmatch-duration: 90
+  deathmatch-duration: 240
 
 events:
   random:
     enabled: true           # meteors, blackout, refill, low gravity, mob wave, speed rush
-    first-at: 420           # seconds after match start
+    first-at: 300           # seconds after match start
     every: 240
-  supply-drop-every: 240    # seconds, 0 = off
-  chest-refill-every: 600   # seconds, 0 = off
-  feast-at: 700             # seconds, 0 = off
+  supply-drop-every: 300    # seconds, 0 = off
+  chest-refill-every: 720   # seconds, 0 = off
+  feast-at: 1200             # seconds, 0 = off
 
 rewards:
   coins-per-kill: 10
@@ -87,6 +91,83 @@ loot-tiers:
     - "GOLD_INGOT:2:5:6"
     - "FEATHER:2:4:4"
     - "REDSTONE:3:6:4"
+  ruin:
+    - "IRON_INGOT:2:6:8"
+    - "GOLD_INGOT:2:5:6"
+    - "COOKED_BEEF:3:6:8"
+    - "GOLDEN_APPLE:1:1:3"
+    - "EMERALD:1:2:4"
+    - "AMETHYST_SHARD:1:2:4"
+    - "ENDER_PEARL:1:1:3"
+    - "ARROW:6:14:5"
+    - "BOW:1:1:2"
+    - "IRON_SWORD:1:1:2"
+    - "DIAMOND:1:1:2"
+  tower:
+    - "IRON_INGOT:3:7:8"
+    - "ARROW:8:20:8"
+    - "BOW:1:1:4"
+    - "CROSSBOW:1:1:2"
+    - "LIGHTNING_ROD:1:1:4"
+    - "ECHO_SHARD:1:1:2"
+    - "PHANTOM_MEMBRANE:1:2:4"
+    - "IRON_CHESTPLATE:1:1:3"
+    - "IRON_HELMET:1:1:3"
+    - "DIAMOND:1:2:3"
+    - "COOKED_BEEF:3:6:6"
+    - "FEATHER:3:6:5"
+    - "BLUE_ICE:1:2:3"
+  temple:
+    - "GOLD_INGOT:3:8:8"
+    - "DIAMOND:1:3:6"
+    - "EMERALD:2:4:6"
+    - "GHAST_TEAR:1:2:4"
+    - "NETHERITE_SCRAP:1:1:2"
+    - "ECHO_SHARD:1:1:3"
+    - "GOLDEN_APPLE:1:2:5"
+    - "ENDER_PEARL:1:2:4"
+    - "AMETHYST_SHARD:2:4:5"
+    - "MAGMA_CREAM:1:2:3"
+    - "TNT:1:3:3"
+    - "DIAMOND_SWORD:1:1:1"
+  frost:
+    - "BLUE_ICE:2:4:8"
+    - "PACKED_ICE:3:6:6"
+    - "DIAMOND:1:2:4"
+    - "IRON_INGOT:3:6:6"
+    - "COOKED_BEEF:4:8:8"
+    - "GOLDEN_APPLE:1:1:3"
+    - "AMETHYST_SHARD:1:3:4"
+    - "ECHO_SHARD:1:1:2"
+    - "WATER_BUCKET:1:1:3"
+    - "IRON_CHESTPLATE:1:1:2"
+  camp:
+    - "COOKED_BEEF:4:8:10"
+    - "BREAD:4:8:8"
+    - "OAK_PLANKS:8:20:8"
+    - "IRON_INGOT:2:5:6"
+    - "BOW:1:1:3"
+    - "ARROW:6:16:6"
+    - "LEATHER:3:6:5"
+    - "STRING:3:6:4"
+    - "IRON_AXE:1:1:2"
+    - "GOLD_INGOT:1:4:4"
+    - "PHANTOM_MEMBRANE:1:1:2"
+    - "EMERALD:1:2:3"
+    - "FLINT_AND_STEEL:1:1:3"
+  nether:
+    - "NETHERITE_SCRAP:1:2:4"
+    - "GHAST_TEAR:1:3:6"
+    - "MAGMA_CREAM:2:4:7"
+    - "BLAZE_ROD:2:4:7"
+    - "OBSIDIAN:3:6:8"
+    - "GOLD_INGOT:4:9:7"
+    - "FLINT_AND_STEEL:1:1:5"
+    - "LAVA_BUCKET:1:1:3"
+    - "GOLDEN_APPLE:1:2:4"
+    - "DIAMOND:1:2:3"
+    - "ECHO_SHARD:1:1:2"
+    - "ENDER_PEARL:1:2:3"
   drop:
     - "MAGMA_CREAM:2:4:5"
     - "BLUE_ICE:2:4:5"

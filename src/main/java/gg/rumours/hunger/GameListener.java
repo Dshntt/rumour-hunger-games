@@ -108,7 +108,18 @@ public class GameListener implements Listener {
             double radius = plugin.getConfig().getDouble("center-chest-radius", 12);
             var corn = g.cornucopia();
             double dx = b.getX() - corn.getX(), dz = b.getZ() - corn.getZ();
-            plugin.loot().fill(inv, Math.sqrt(dx * dx + dz * dz) <= radius ? "center" : "normal");
+            String tier = Math.sqrt(dx * dx + dz * dz) <= radius ? "center" : "normal";
+            String under = switch (b.getRelative(org.bukkit.block.BlockFace.DOWN).getType()) {
+                case MOSSY_STONE_BRICKS -> "ruin";
+                case POLISHED_ANDESITE -> "tower";
+                case CHISELED_SANDSTONE -> "temple";
+                case PACKED_ICE -> "frost";
+                case SPRUCE_PLANKS -> "camp";
+                case GILDED_BLACKSTONE -> "nether";
+                default -> null;
+            };
+            if (under != null && tier.equals("normal") && plugin.loot().has(under)) tier = under;
+            plugin.loot().fill(inv, tier);
         }
     }
 }

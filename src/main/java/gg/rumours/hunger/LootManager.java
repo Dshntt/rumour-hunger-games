@@ -43,6 +43,8 @@ public class LootManager {
         }
     }
 
+    public boolean has(String tier) { List<Entry> l = tiers.get(tier); return l != null && !l.isEmpty(); }
+
     public void fill(Inventory inv, String tier) {
         List<Entry> list = tiers.get(tier);
         if (list == null || list.isEmpty()) return;

@@ -51,8 +51,8 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                 if (!(s instanceof Player p)) return true;
                 UUID id = p.getUniqueId();
                 StatsManager st = plugin.stats();
-                Util.send(s, "Kills &e" + st.get(id, "kills") + " &7| Wins &e" + st.get(id, "wins")
-                        + " &7| Games &e" + st.get(id, "games") + " &7| Coins &6" + st.coins(id));
+                Util.send(s, "&c\u2694 Kills &f" + st.get(id, "kills") + " &8| &a\u265b Wins &f" + st.get(id, "wins")
+                        + " &8| &e\u2726 Games &f" + st.get(id, "games") + " &8| &6\u272a Coins &f" + st.coins(id));
             }
             case "class" -> {
                 if (!(s instanceof Player p)) return true;

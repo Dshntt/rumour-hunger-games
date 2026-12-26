@@ -60,7 +60,7 @@ public class Effects {
     }
 
     public void gamesBegin(Game g) {
-        titleAll(g, "&c&lMAY THE ODDS BE", "&7Grace period: no PvP. Gear up!", Sound.ENTITY_ENDER_DRAGON_GROWL, 1f);
+        titleAll(g, "&c&lMAY THE ODDS BE", "&7Mining phase: no PvP for 1 min!", Sound.ENTITY_ENDER_DRAGON_GROWL, 1f);
     }
 
     public void pvpOn(Game g) {
@@ -369,7 +369,7 @@ public class Effects {
             double half = wb.getSize() / 2.0;
             Location c = wb.getCenter();
             double minX = c.getX() - half, maxX = c.getX() + half, minZ = c.getZ() - half, maxZ = c.getZ() + half;
-            boolean shrinking = g.state == Game.State.DEATHMATCH || wb.getSize() < plugin.getConfig().getDouble("border.initial-size", 800) - 1;
+            boolean shrinking = g.state == Game.State.DEATHMATCH || wb.getSize() < plugin.getConfig().getDouble("border.initial-size", 1500) - 1;
             Color col = shrinking ? Color.RED : Color.ORANGE;
             Particle.DustOptions dust = new Particle.DustOptions(col, 2.0f);
             for (UUID id : g.alive) {
@@ -404,12 +404,12 @@ public class Effects {
         String text;
         float progress;
         int el = g.elapsed();
-        int grace = plugin.getConfig().getInt("grace-seconds", 720);
+        int grace = plugin.getConfig().getInt("grace-seconds", 60);
         WorldBorder wb = g.world.getWorldBorder();
         BossBar.Color color = BossBar.Color.GREEN;
         if (g.state == Game.State.GRACE) {
             int left = Math.max(0, grace - el);
-            text = "&a&lGRACE &7PvP in &f" + Util.fmt(left);
+            text = "&a&l\u26cf MINING &7PvP in &f" + Util.fmt(left);
             progress = grace == 0 ? 0f : (float) left / grace;
         } else {
             int next = Integer.MAX_VALUE;
