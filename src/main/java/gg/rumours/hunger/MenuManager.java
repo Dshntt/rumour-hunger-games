@@ -263,7 +263,7 @@ public class MenuManager implements Listener {
     public void openRecipes(Player p) {
         Inventory[] o = new Inventory[1];
         MenuHolder h = holder("recipes", 54, "&e&lLegendary recipes", o);
-        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
+        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
         int i = 0;
         for (String lid : plugin.legend().ids()) {
             if (i >= slots.length) break;
@@ -579,7 +579,7 @@ public class MenuManager implements Listener {
             }
             case "recipes" -> {
                 if (slot == 49) { openMain(p); return; }
-                int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
+                int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
                 for (int i = 0; i < slots.length && i < h.data.size(); i++) if (slots[i] == slot) { openRecipe(p, h.data.get(i)); return; }
             }
             case "recipe" -> { if (slot == 40) openRecipes(p); }

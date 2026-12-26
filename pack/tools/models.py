@@ -171,3 +171,75 @@ def berserker_axe():
     m.cb(8,14,15.4,1.6,3.4,'bone'); m.cb(8,14.3,14.9,2.4,3.6,'black')
     return m
 BUILD={'ember_blade':ember_blade,'frost_axe':frost_axe,'vampire_dagger':vampire_dagger,'thunder_staff':thunder_staff,'shadow_blade':shadow_blade,'gravity_hammer':gravity_hammer,'phoenix_bow':phoenix_bow,'hermes_boots':hermes_boots,'guardian_chestplate':guardian_chestplate,'venom_dagger':venom_dagger,'grapple_hook':grapple_hook,'life_staff':life_staff,'void_orb':void_orb,'berserker_axe':berserker_axe}
+
+def storm_trident():
+    m=Model()
+    m.cb(8,-4,16,1.5,1.5,'steel_lo'); wraps(m,8,[-2.5,-1,0.5],1.9,1.9,'ice_deep'); m.cb(8,-5,-4,2.4,2.4,'cyan')
+    m.cb(8,16,17.2,3.2,2.2,'steel_hi')
+    m.cb(8,17.2,22,1.3,1.3,'steel_hi'); m.cb(8,22,23.4,0.8,0.8,'light_w')
+    for sgn in (-1,1):
+        m.cb(8+sgn*3.0,16.5,21,1.1,1.1,'steel'); m.cb(8+sgn*3.0,21,22.4,0.7,0.7,'light_w')
+        m.cb(8+sgn*2.0,17.2,18.4,1.2,1.0,'steel'); m.cb(8+sgn*1.2,19.5,21,0.5,0.5,'cyan_light')
+    m.cb(8,14.4,16,2.0,2.0,'cyan'); m.cb(8,13,14.4,1.6,1.6,'ice_deep')
+    for (x,y) in [(6.6,18),(9.4,19.6),(7.0,21)]: m.box(x-.3,y,7.7,x+.3,y+1.0,8.3,'light_y')
+    return m
+def blood_scythe():
+    m=Model()
+    m.cb(8,-5,17,1.4,1.4,'wood_dark'); wraps(m,8,[-3,-1.5,0],1.8,1.8,'blood_dark'); m.cb(8,-6,-5,2.2,2.2,'black')
+    m.cb(8,16,18,2.4,2.0,'iron_dark'); m.cb(8,17,18.4,1.6,1.8,'blood')
+    xs=[(8,18.2,1.4),(6.6,19.2,1.2),(5.0,19.6,1.0),(3.2,19.2,1.0),(1.6,18.2,0.9),(0.4,16.8,0.8),(-0.4,15.2,0.7)]
+    for i,(x,y,t) in enumerate(xs):
+        m.box(x-1.0,y-0.9,8-0.5,x+1.0,y+0.9,8+0.5,'steel' if i<5 else 'steel_hi')
+        m.box(x-1.0,y-0.9-0.0,8-0.2,x+1.0,y-0.5,8+0.2,'blood')
+    m.cb(8,13.5,15,1.8,1.8,'iron_dark'); m.cb(8,15,16,2,2,'blood')
+    for (x,y) in [(5,18.3),(3,17.9)]: m.box(x-.3,y,7.7,x+.3,y+0.8,8.3,'blood')
+    return m
+def chrono_clock():
+    m=Model(diag=False,display='block')
+    import math
+    m.box(3,3,7,13,13,9,'gold_dark'); m.box(4,4,6.6,12,12,9.4,'gold')
+    m.box(5,5,9.4,11,11,9.8,'white'); m.box(5,5,6.2,11,11,6.6,'white')
+    m.box(7.7,7.7,9.8,8.3,11,10.1,'black'); m.box(7.7,7.7,9.8,10.4,8.3,10.1,'black'); m.box(7.6,7.6,10.1,8.4,8.4,10.4,'gold')
+    for i in range(12):
+        a=i*math.pi/6; x=8+math.sin(a)*4.4; y=8+math.cos(a)*4.4
+        m.box(x-.3,y-.3,9.8,x+.3,y+.3,10.0,'cyan' if i%3==0 else 'steel_lo')
+    m.box(7,13,7.2,9,15,8.8,'gold'); m.box(7.4,15,7.4,8.6,16,8.6,'gold_dark')
+    for (x,y,z) in [(2,8,8),(14,8,8),(8,2,8)]: m.box(x-.8,y-.8,z-.8,x+.8,y+.8,z+.8,'cyan_light')
+    m.box(6,6,5.4,10,10,6.2,'rune_purple')
+    return m
+def wraith_cloak():
+    m=Model(diag=False,display='block')
+    m.box(3,13,5.5,13,14.5,10.5,'shadow_dark'); m.box(3.4,12,5.8,12.6,13,10.2,'shadow_purple')
+    for i in range(7):
+        y0=11-i*1.5; w=4.6+i*0.35
+        m.box(8-w,y0,6-i*0.0,8+w,y0+1.6,10,'shadow_dark' if i%2 else 'black')
+        m.box(8-w+0.6,y0,5.7,8+w-0.6,y0+1.6,6.1,'shadow_purple')
+    for x in (2.2,4.4,6.6,8.8,11.0,13.2): m.box(x-.6,0.6,5.8,x+.6,1.6,10.2,'black')
+    m.box(7,10.5,5.3,9,12.5,5.9,'cyan'); m.box(7.4,10.9,5.1,8.6,12.1,5.5,'cyan_light')
+    for (x,y) in [(4,6),(11.5,4.2),(9,8)]: m.box(x-.5,y,5.4,x+.5,y+1.2,5.9,'violet_glow')
+    m.box(6,14.5,6.2,10,16,9.8,'shadow_dark')
+    return m
+def titan_gauntlet():
+    m=Model(diag=False,display='block')
+    m.box(5,2,5,11,6,11,'iron_dark'); m.box(4.6,2,4.6,11.4,3.4,11.4,'leather'); m.box(5.4,5.5,5.4,10.6,6.4,10.6,'gold')
+    m.box(4,6,4,12,11,12,'iron'); m.box(3.8,8.8,3.8,12.2,9.6,12.2,'gold_dark')
+    for k in range(4):
+        x=4.4+k*2.0; m.box(x,11,4.6,x+1.7,13.4,6.8,'iron_dark'); m.box(x+0.15,13.4,4.75,x+1.55,14.4,6.65,'steel')
+        m.box(x,10.9,5.2,x+1.7,11.4,11,'iron_dark')
+    m.box(12,9,6,14.4,12,8.4,'iron_dark'); m.box(12.2,11.5,6.2,14.2,13.2,8.2,'steel')
+    m.box(6,7,3.6,10,10.4,4.1,'rune_purple'); m.box(6.8,7.8,3.4,9.2,9.6,3.8,'ember_orange')
+    for (x,z) in [(4,4),(12,4),(4,12),(12,12)]: m.box(x-.5,10.2,z-.5,x+.5,11.2,z+.5,'gold')
+    m.box(5,0.8,5,11,2,11,'iron_dark')
+    return m
+def spirit_lantern():
+    m=Model(diag=False,display='block')
+    m.box(5,2,5,11,3,11,'iron_dark'); m.box(5.6,3,5.6,10.4,4,10.4,'iron')
+    for (x,z) in [(5,5),(10,5),(5,10),(10,10)]: m.box(x,3,z,x+1,11.5,z+1,'iron_dark')
+    m.box(5.5,4,5.5,10.5,11,10.5,'cyan')
+    m.box(6.6,5,6.6,9.4,10,9.4,'cyan_light'); m.box(7.3,5.8,7.3,8.7,8.6,8.7,'light_w')
+    m.box(5,11,5,11,12.2,11,'iron'); m.box(5.8,12.2,5.8,10.2,13,10.2,'iron_dark')
+    m.box(7.2,13,7.2,8.8,15.4,8.8,'iron'); m.box(6.8,15.4,7.5,9.2,16.2,8.5,'iron_dark')
+    for (x,y,z) in [(3.4,7,8),(12.6,6,8),(8,8,3.4),(8,9,12.6),(4.5,10.5,4.5)]: m.box(x-.5,y-.5,z-.5,x+.5,y+.5,z+.5,'cyan_light')
+    m.box(5.4,3.1,5.4,10.6,3.8,10.6,'rune_purple')
+    return m
+BUILD.update({'storm_trident':storm_trident,'blood_scythe':blood_scythe,'chrono_clock':chrono_clock,'wraith_cloak':wraith_cloak,'titan_gauntlet':titan_gauntlet,'spirit_lantern':spirit_lantern})
