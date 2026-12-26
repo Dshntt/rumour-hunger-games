@@ -60,6 +60,7 @@ public class Abilities implements Listener {
     private final Map<String, Long> cd = new HashMap<>();
     private final Map<UUID, Long> pact = new HashMap<>(), rage = new HashMap<>(), empow = new HashMap<>(), noFall = new HashMap<>(), lastSneak = new HashMap<>();
     private final Map<UUID, Double> empowBonus = new HashMap<>();
+    private final Map<UUID, java.util.ArrayDeque<Object[]>> history = new HashMap<>();
     private final Map<UUID, BossBar[]> bars = new HashMap<>();
     private final Map<UUID, String> barsFor = new HashMap<>();
     private final NamespacedKey meteorKey;
@@ -70,7 +71,7 @@ public class Abilities implements Listener {
         this.meteorKey = new NamespacedKey(plugin, "meteor_arrow");
         new BukkitRunnable() {
             int n = 0;
-            @Override public void run() { n++; updateBars(); if (n % 5 == 0) flightTick(); }
+            @Override public void run() { n++; updateBars(); if (n % 5 == 0) flightTick(); if (n % 7 == 0) snapshots(); }
         }.runTaskTimer(plugin, 20L, 3L);
     }
 
@@ -264,6 +265,12 @@ public class Abilities implements Listener {
             case "life_staff" -> life(p, slot);
             case "void_orb" -> voidOrb(p, slot);
             case "berserker_axe" -> berserker(p, slot);
+            case "storm_trident" -> trident(p, slot);
+            case "blood_scythe" -> scythe(p, slot);
+            case "chrono_clock" -> chrono(p, slot);
+            case "wraith_cloak" -> wraith(p, slot);
+            case "titan_gauntlet" -> titan(p, slot);
+            case "spirit_lantern" -> lantern(p, slot);
             default -> { }
         }
     }
@@ -938,6 +945,307 @@ public class Abilities implements Listener {
             }
         }
         if (max < 0) return;
+    }
+
+
+    // ================= 6 new legendaries =================
+    private void snapshots() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.getGameMode() != GameMode.SURVIVAL) { history.remove(p.getUniqueId()); continue; }
+            java.util.ArrayDeque<Object[]> q = history.computeIfAbsent(p.getUniqueId(), k -> new java.util.ArrayDeque<>());
+            q.addLast(new Object[]{p.getLocation().clone(), p.getHealth()});
+            while (q.size() > 6) q.removeFirst();
+        }
+    }
+
+    private void trident(Player p, int slot) {
+        World w = p.getWorld();
+        switch (slot) {
+            case 0 -> {
+                Vector dir = p.getEyeLocation().getDirection().normalize();
+                noFall(p, 2500);
+                p.setVelocity(dir.clone().multiply(2.2).setY(Math.max(0.25, dir.getY() * 1.6)));
+                sound(p.getLocation(), Sound.ITEM_TRIDENT_THUNDER, 0.8f, 1.6f);
+                new BukkitRunnable() {
+                    int t = 0;
+                    final java.util.Set<UUID> hit = new HashSet<>();
+                    @Override public void run() {
+                        if (t++ >= 8 || !p.isOnline()) { cancel(); return; }
+                        w.spawnParticle(Particle.ELECTRIC_SPARK, p.getLocation().add(0, 1, 0), 25, 0.5, 0.6, 0.5, 0.2);
+                        w.spawnParticle(Particle.CLOUD, p.getLocation().add(0, 0.5, 0), 6, 0.3, 0.2, 0.3, 0.02);
+                        for (LivingEntity e : foes(p, p.getLocation().add(0, 1, 0), 2.2)) {
+                            if (!hit.add(e.getUniqueId())) continue;
+                            hurt(p, e, 6);
+                            effect(e, PotionEffectType.SLOWNESS, 40, 1);
+                            w.strikeLightningEffect(e.getLocation());
+                        }
+                    }
+                }.runTaskTimer(plugin, 1L, 2L);
+            }
+            case 1 -> {
+                Location c = aimPoint(p, 30);
+                sound(c, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.3f);
+                new BukkitRunnable() {
+                    int t = 0;
+                    @Override public void run() {
+                        if (t++ >= 8 || !p.isOnline()) { cancel(); return; }
+                        ring(c, 7, Particle.CLOUD, 40, null);
+                        for (int i = 0; i < 2; i++) {
+                            Location l = c.clone().add((rnd.nextDouble() - 0.5) * 12, 0, (rnd.nextDouble() - 0.5) * 12);
+                            l.setY(w.getHighestBlockYAt(l) + 1);
+                            bolt(p, l, 6, 2.5);
+                        }
+                    }
+                }.runTaskTimer(plugin, 0L, 10L);
+            }
+            default -> {
+                Location o = p.getLocation();
+                effect(p, PotionEffectType.SPEED, 120, 1);
+                for (int r = 1; r <= 8; r++) ring(o, r, Particle.ELECTRIC_SPARK, r * 6, null);
+                for (LivingEntity e : foes(p, o, 8)) {
+                    e.setVelocity(new Vector(0, 1.1, 0));
+                    hurt(p, e, 4);
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> { if (!e.isDead()) bolt(p, e.getLocation(), 6, 1.5); }, 12L);
+                }
+                sound(o, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1.2f, 0.8f);
+            }
+        }
+    }
+
+    private void scythe(Player p, int slot) {
+        World w = p.getWorld();
+        Location o = p.getLocation();
+        switch (slot) {
+            case 0 -> {
+                Vector dir = p.getEyeLocation().getDirection().setY(0).normalize();
+                int n = 0;
+                for (LivingEntity e : foes(p, o, 5)) {
+                    Vector to = e.getLocation().toVector().subtract(o.toVector()).setY(0);
+                    if (to.lengthSquared() > 0 && to.normalize().dot(dir) < 0.2) continue;
+                    hurt(p, e, 7);
+                    if (n++ < 3) p.setHealth(Math.min(p.getAttribute(Attribute.MAX_HEALTH).getValue(), p.getHealth() + 3));
+                }
+                for (int i = -2; i <= 2; i++) {
+                    Vector side = dir.clone().rotateAroundY(i * 0.4).multiply(3);
+                    w.spawnParticle(Particle.SWEEP_ATTACK, p.getEyeLocation().add(side), 1, 0, 0, 0, 0);
+                    w.spawnParticle(Particle.DUST, p.getEyeLocation().add(side), 8, 0.2, 0.2, 0.2, 0, new Particle.DustOptions(Color.fromRGB(180, 10, 40), 1.5f));
+                }
+                sound(o, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.7f);
+            }
+            case 1 -> {
+                LivingEntity t = aimOrNearest(p, 20);
+                if (t == null) { p.sendActionBar(Util.comp("&7No target")); cd.remove(ck(p, "blood_scythe", 1)); return; }
+                Vector v = p.getLocation().toVector().subtract(t.getLocation().toVector()).normalize().multiply(1.7).setY(0.45);
+                t.setVelocity(v);
+                hurt(p, t, 5);
+                effect(t, PotionEffectType.SLOWNESS, 50, 1);
+                Vector line = t.getLocation().toVector().subtract(p.getEyeLocation().toVector());
+                double len = line.length();
+                line.normalize();
+                for (double d = 0; d < len; d += 0.6) w.spawnParticle(Particle.SOUL, p.getEyeLocation().add(line.clone().multiply(d)), 1, 0, 0, 0, 0);
+                sound(o, Sound.ENTITY_FISHING_BOBBER_RETRIEVE, 1f, 0.6f);
+            }
+            default -> {
+                sound(o, Sound.ENTITY_WITHER_SPAWN, 0.6f, 1.6f);
+                new BukkitRunnable() {
+                    int t = 0;
+                    @Override public void run() {
+                        if (t++ >= 10 || !p.isOnline()) { cancel(); return; }
+                        Location c = p.getLocation();
+                        ring(c, 8, Particle.SOUL_FIRE_FLAME, 40, null);
+                        int heal = 0;
+                        for (LivingEntity e : foes(p, c, 8)) {
+                            hurt(p, e, 1.5);
+                            w.spawnParticle(Particle.DUST, e.getLocation().add(0, 1, 0), 6, 0.3, 0.5, 0.3, 0, new Particle.DustOptions(Color.fromRGB(170, 0, 30), 1.4f));
+                            if (heal < 4) heal++;
+                        }
+                        if (heal > 0) p.setHealth(Math.min(p.getAttribute(Attribute.MAX_HEALTH).getValue(), p.getHealth() + heal));
+                    }
+                }.runTaskTimer(plugin, 0L, 20L);
+            }
+        }
+    }
+
+    private void chrono(Player p, int slot) {
+        World w = p.getWorld();
+        Location o = p.getLocation();
+        switch (slot) {
+            case 0 -> {
+                effect(p, PotionEffectType.SPEED, 60, 1);
+                for (LivingEntity e : foes(p, o, 8)) { effect(e, PotionEffectType.SLOWNESS, 60, 2); effect(e, PotionEffectType.WEAKNESS, 60, 0); }
+                for (int r = 1; r <= 8; r++) ring(o, r, Particle.END_ROD, r * 5, null);
+                sound(o, Sound.BLOCK_BEACON_DEACTIVATE, 1f, 0.6f);
+            }
+            case 1 -> {
+                java.util.ArrayDeque<Object[]> q = history.get(p.getUniqueId());
+                if (q == null || q.isEmpty()) { p.sendActionBar(Util.comp("&7Nothing to rewind")); cd.remove(ck(p, "chrono_clock", 1)); return; }
+                Object[] s = q.peekFirst();
+                Location back = (Location) s[0];
+                double hp = (Double) s[1];
+                w.spawnParticle(Particle.REVERSE_PORTAL, o.clone().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.3);
+                p.teleport(back);
+                p.setFallDistance(0);
+                p.setHealth(Math.min(p.getAttribute(Attribute.MAX_HEALTH).getValue(), Math.max(p.getHealth(), hp)));
+                w.spawnParticle(Particle.REVERSE_PORTAL, back.clone().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.3);
+                sound(back, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1f, 1.8f);
+            }
+            default -> {
+                sound(o, Sound.ENTITY_WARDEN_HEARTBEAT, 1.5f, 0.5f);
+                for (int r = 1; r <= 10; r++) ring(o, r, Particle.END_ROD, r * 6, null);
+                List<LivingEntity> froze = foes(p, o, 10);
+                for (LivingEntity e : froze) {
+                    effect(e, PotionEffectType.SLOWNESS, 80, 6);
+                    effect(e, PotionEffectType.JUMP_BOOST, 80, 200);
+                    effect(e, PotionEffectType.WEAKNESS, 80, 3);
+                }
+                new BukkitRunnable() {
+                    int t = 0;
+                    @Override public void run() {
+                        if (t++ >= 16) { cancel(); return; }
+                        for (LivingEntity e : froze) {
+                            if (e.isDead()) continue;
+                            e.setVelocity(new Vector(0, Math.min(0, e.getVelocity().getY()), 0));
+                            w.spawnParticle(Particle.END_ROD, e.getLocation().add(0, 1, 0), 3, 0.3, 0.6, 0.3, 0);
+                        }
+                    }
+                }.runTaskTimer(plugin, 0L, 5L);
+            }
+        }
+    }
+
+    private void wraith(Player p, int slot) {
+        World w = p.getWorld();
+        Location o = p.getLocation();
+        switch (slot) {
+            case 0 -> {
+                Vector dir = p.getEyeLocation().getDirection().setY(0).normalize();
+                Location best = o.clone();
+                for (double d = 0.5; d <= 8; d += 0.5) {
+                    Location l = o.clone().add(dir.clone().multiply(d));
+                    if (l.getBlock().isPassable() && l.clone().add(0, 1, 0).getBlock().isPassable()) best = l;
+                }
+                w.spawnParticle(Particle.SOUL, o.clone().add(0, 1, 0), 30, 0.3, 0.7, 0.3, 0.05);
+                best.setDirection(p.getLocation().getDirection());
+                p.teleport(best);
+                w.spawnParticle(Particle.SOUL, best.clone().add(0, 1, 0), 30, 0.3, 0.7, 0.3, 0.05);
+                effect(p, PotionEffectType.INVISIBILITY, 60, 0);
+                effect(p, PotionEffectType.SPEED, 60, 1);
+                sound(best, Sound.ENTITY_PHANTOM_FLAP, 1f, 0.6f);
+            }
+            case 1 -> {
+                for (LivingEntity e : foes(p, o, 8)) {
+                    hurt(p, e, 4);
+                    effect(e, PotionEffectType.DARKNESS, 120, 0);
+                    effect(e, PotionEffectType.WEAKNESS, 80, 0);
+                    effect(e, PotionEffectType.SLOWNESS, 60, 0);
+                    w.spawnParticle(Particle.SOUL, e.getLocation().add(0, 1, 0), 20, 0.4, 0.8, 0.4, 0.05);
+                }
+                for (int r = 1; r <= 8; r++) ring(o, r, Particle.SOUL, r * 5, null);
+                sound(o, Sound.ENTITY_PHANTOM_AMBIENT, 1.5f, 0.5f);
+            }
+            default -> {
+                effect(p, PotionEffectType.INVISIBILITY, 120, 0);
+                effect(p, PotionEffectType.SPEED, 120, 2);
+                effect(p, PotionEffectType.RESISTANCE, 100, 3);
+                new BukkitRunnable() {
+                    int t = 0;
+                    @Override public void run() {
+                        if (t++ >= 12 || !p.isOnline()) { cancel(); return; }
+                        w.spawnParticle(Particle.SOUL, p.getLocation().add(0, 1, 0), 8, 0.4, 0.8, 0.4, 0.02);
+                    }
+                }.runTaskTimer(plugin, 0L, 10L);
+                sound(o, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.5f);
+            }
+        }
+    }
+
+    private void titan(Player p, int slot) {
+        World w = p.getWorld();
+        Location o = p.getLocation();
+        switch (slot) {
+            case 0 -> {
+                LivingEntity t = aim(p, 5);
+                if (t == null) { p.sendActionBar(Util.comp("&7Too far")); cd.remove(ck(p, "titan_gauntlet", 0)); return; }
+                hurt(p, t, 10);
+                t.setVelocity(p.getEyeLocation().getDirection().setY(0).normalize().multiply(2.0).setY(0.5));
+                w.spawnParticle(Particle.EXPLOSION, t.getLocation().add(0, 1, 0), 1);
+                sound(t.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1.5f, 0.6f);
+            }
+            case 1 -> {
+                sound(o, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.5f);
+                Location c = o.clone();
+                new BukkitRunnable() {
+                    int t = 0;
+                    @Override public void run() {
+                        if (t >= 3 || !p.isOnline()) { cancel(); return; }
+                        double r = 3 + t * 2;
+                        ring(c, r, Particle.CLOUD, (int) (r * 8), null);
+                        ring(c, r, Particle.EXPLOSION, (int) r * 2, null);
+                        for (LivingEntity e : foes(p, c, r)) {
+                            double d = e.getLocation().distance(c);
+                            if (d < r - 2.5) continue;
+                            hurt(p, e, 5);
+                            e.setVelocity(new Vector(0, 0.8, 0));
+                        }
+                        t++;
+                    }
+                }.runTaskTimer(plugin, 0L, 8L);
+            }
+            default -> {
+                effect(p, PotionEffectType.RESISTANCE, 200, 1);
+                effect(p, PotionEffectType.STRENGTH, 200, 1);
+                effect(p, PotionEffectType.ABSORPTION, 200, 2);
+                for (int r = 1; r <= 5; r++) ring(o, r, Particle.FLAME, r * 6, null);
+                sound(o, Sound.ENTITY_RAVAGER_ROAR, 1.2f, 0.6f);
+            }
+        }
+    }
+
+    private void lantern(Player p, int slot) {
+        World w = p.getWorld();
+        Location o = p.getLocation();
+        switch (slot) {
+            case 0 -> {
+                List<LivingEntity> near = new ArrayList<>(foes(p, o, 14));
+                near.sort(java.util.Comparator.comparingDouble(e -> e.getLocation().distanceSquared(o)));
+                if (near.isEmpty()) { p.sendActionBar(Util.comp("&7No targets")); cd.remove(ck(p, "spirit_lantern", 0)); return; }
+                for (int i = 0; i < Math.min(3, near.size()); i++) {
+                    LivingEntity e = near.get(i);
+                    hurt(p, e, 5);
+                    Vector line = e.getEyeLocation().toVector().subtract(p.getEyeLocation().toVector());
+                    double len = line.length();
+                    line.normalize();
+                    for (double d = 0; d < len; d += 0.5) w.spawnParticle(Particle.SOUL_FIRE_FLAME, p.getEyeLocation().add(line.clone().multiply(d)), 1, 0, 0, 0, 0);
+                    p.setHealth(Math.min(p.getAttribute(Attribute.MAX_HEALTH).getValue(), p.getHealth() + 1));
+                }
+                sound(o, Sound.ENTITY_PHANTOM_AMBIENT, 1f, 1.8f);
+            }
+            case 1 -> {
+                sound(o, Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
+                new BukkitRunnable() {
+                    int t = 0;
+                    @Override public void run() {
+                        if (t++ >= 32 || !p.isOnline()) { cancel(); return; }
+                        Location c = p.getLocation();
+                        for (int i = 0; i < 3; i++) {
+                            double a = t * 0.35 + i * 2 * Math.PI / 3;
+                            w.spawnParticle(Particle.SOUL_FIRE_FLAME, c.clone().add(Math.cos(a) * 2.5, 1.0 + Math.sin(t * 0.2 + i) * 0.5, Math.sin(a) * 2.5), 3, 0.05, 0.05, 0.05, 0.01);
+                        }
+                        if (t % 4 == 0) for (LivingEntity e : foes(p, c, 3.5)) { hurt(p, e, 3); w.spawnParticle(Particle.SOUL, e.getLocation().add(0, 1, 0), 8, 0.3, 0.5, 0.3, 0.05); }
+                    }
+                }.runTaskTimer(plugin, 0L, 5L);
+            }
+            default -> {
+                for (Player f : friends(p, o, 12)) {
+                    effect(f, PotionEffectType.ABSORPTION, 160, 1);
+                    effect(f, PotionEffectType.REGENERATION, 120, 1);
+                    effect(f, PotionEffectType.SPEED, 120, 0);
+                    w.spawnParticle(Particle.SOUL_FIRE_FLAME, f.getLocation().add(0, 1, 0), 30, 0.4, 0.8, 0.4, 0.05);
+                }
+                for (int r = 1; r <= 12; r += 2) ring(o, r, Particle.SOUL_FIRE_FLAME, r * 4, null);
+                sound(o, Sound.ITEM_TOTEM_USE, 1f, 1.8f);
+            }
+        }
     }
 
     // ================= void orb =================

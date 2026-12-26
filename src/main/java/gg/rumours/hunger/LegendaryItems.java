@@ -54,7 +54,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** 14 legendary items with abilities. They can only be crafted while inside a match. */
+/** 20 legendary items with abilities. They can only be crafted while inside a match. */
 public class LegendaryItems implements Listener {
 
     public static final class Def {
@@ -132,6 +132,24 @@ public class LegendaryItems implements Listener {
         add("berserker_axe", "Berserker Axe", NamedTextColor.DARK_RED, Material.IRON_AXE, "More damage the lower your health is.",
                 new String[]{"IRI","IDS"," S "}, Map.of('I', Material.IRON_INGOT, 'R', Material.REDSTONE, 'D', Material.DIAMOND, 'S', Material.STICK),
                 Map.of(Enchantment.SHARPNESS, 2));
+        add("storm_trident", "Storm Trident", NamedTextColor.AQUA, Material.TRIDENT, "Storm powers: dash, lightning rain, tempest.",
+                new String[]{"BLB","AEA"," R "}, Map.of('B', Material.BLUE_ICE, 'L', Material.LIGHTNING_ROD, 'A', Material.AMETHYST_SHARD, 'E', Material.ECHO_SHARD, 'R', Material.BLAZE_ROD),
+                Map.of(Enchantment.UNBREAKING, 1));
+        add("blood_scythe", "Blood Scythe", NamedTextColor.DARK_RED, Material.DIAMOND_HOE, "Reap souls and drink their health.",
+                new String[]{"NDD"," SG"," S "}, Map.of('N', Material.NETHERITE_SCRAP, 'D', Material.DIAMOND, 'G', Material.GHAST_TEAR, 'S', Material.STICK),
+                Map.of(Enchantment.SHARPNESS, 2));
+        add("chrono_clock", "Chrono Clock", NamedTextColor.YELLOW, Material.CLOCK, "Slow, rewind and stop time.",
+                new String[]{"GEG","ACA","GEG"}, Map.of('G', Material.GOLD_INGOT, 'E', Material.ECHO_SHARD, 'A', Material.AMETHYST_SHARD, 'C', Material.CLOCK),
+                Map.of(Enchantment.UNBREAKING, 1));
+        add("wraith_cloak", "Wraith Cloak", NamedTextColor.DARK_GRAY, Material.BLACK_BANNER, "Phase through walls and vanish.",
+                new String[]{"PEP","PNP","P P"}, Map.of('P', Material.PHANTOM_MEMBRANE, 'E', Material.ECHO_SHARD, 'N', Material.NETHERITE_SCRAP),
+                Map.of(Enchantment.UNBREAKING, 1));
+        add("titan_gauntlet", "Titan Gauntlet", NamedTextColor.GOLD, Material.IRON_PICKAXE, "Crushing punches and earthquakes.",
+                new String[]{"ONO","IDI","I I"}, Map.of('O', Material.OBSIDIAN, 'N', Material.NETHERITE_SCRAP, 'I', Material.IRON_INGOT, 'D', Material.DIAMOND),
+                Map.of(Enchantment.SHARPNESS, 1));
+        add("spirit_lantern", "Spirit Lantern", NamedTextColor.DARK_AQUA, Material.SOUL_LANTERN, "Spirits that hurt foes and heal friends.",
+                new String[]{" I ","TAT","EIE"}, Map.of('I', Material.IRON_INGOT, 'T', Material.GHAST_TEAR, 'A', Material.AMETHYST_SHARD, 'E', Material.EMERALD),
+                Map.of(Enchantment.UNBREAKING, 1));
     }
 
     public List<String> ids() { return new ArrayList<>(defs.keySet()); }
