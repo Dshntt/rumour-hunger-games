@@ -21,6 +21,33 @@ for n in models.BUILD:
         wj(f'assets/rumours/items/{n}.json',{"model":{"type":"minecraft:condition","property":"minecraft:using_item","on_false":mod(n),
           "on_true":{"type":"minecraft:range_dispatch","property":"minecraft:use_duration","scale":0.05,
           "entries":[{"threshold":0.65,"model":mod(f'{n}_pulling_1')},{"threshold":0.9,"model":mod(f'{n}_pulling_2')}],"fallback":mod(f'{n}_pulling_0')}}})
+    elif n=='storm_trident':
+        a=emit(n,hdmodels.get(n),n); atl[n]=a
+        base=json.load(open(f'{OUT}/assets/rumours/models/item/{n}.json'))
+        TH={"thirdperson_righthand":{"rotation":[0,60,0],"translation":[11,17,-2]},"thirdperson_lefthand":{"rotation":[0,60,0],"translation":[3,17,12]},
+            "firstperson_righthand":{"rotation":[0,-90,25],"translation":[-3,17,1]},"firstperson_lefthand":{"rotation":[0,90,-25],"translation":[13,17,1]}}
+        TT={"thirdperson_righthand":{"rotation":[0,90,180],"translation":[8,-17,9]},"thirdperson_lefthand":{"rotation":[0,90,180],"translation":[8,-17,-7]},
+            "firstperson_righthand":{"rotation":[0,-90,25],"translation":[-3,17,1]},"firstperson_lefthand":{"rotation":[0,90,-25],"translation":[13,17,1]}}
+        for suffix,disp in (('hand',TH),('throw',TT)):
+            m2=json.loads(json.dumps(base))
+            for e in m2['elements']:
+                e.pop('rotation',None); e['from'][1]-=10.4; e['to'][1]-=10.4
+            m2['display']=disp; m2['gui_light']='front'
+            wj(f'assets/rumours/models/item/{n}_{suffix}.json',m2)
+        wj(f'assets/rumours/items/{n}.json',{"model":{"type":"minecraft:select","property":"minecraft:display_context",
+          "cases":[{"when":["gui","ground","fixed","on_shelf"],"model":mod(n)}],
+          "fallback":{"type":"minecraft:condition","property":"minecraft:using_item","on_false":mod(f'{n}_hand'),"on_true":mod(f'{n}_throw')}}})
+    elif n=='grapple_hook':
+        a=emit(n,hdmodels.get(n),n); atl[n]=a
+        mj=json.load(open(f'{OUT}/assets/rumours/models/item/{n}.json'))
+        ROD={"thirdperson_righthand":{"rotation":[0,90,55],"translation":[0,4.0,2.5],"scale":[0.85,0.85,0.85]},
+             "thirdperson_lefthand":{"rotation":[0,-90,-55],"translation":[0,4.0,2.5],"scale":[0.85,0.85,0.85]},
+             "firstperson_righthand":{"rotation":[0,90,25],"translation":[0,1.6,0.8],"scale":[0.68,0.68,0.68]},
+             "firstperson_lefthand":{"rotation":[0,-90,-25],"translation":[0,1.6,0.8],"scale":[0.68,0.68,0.68]},
+             "ground":{"translation":[0,2,0],"scale":[0.5,0.5,0.5]},"fixed":{"scale":[0.9,0.9,0.9]}}
+        mj['display']=ROD
+        wj(f'assets/rumours/models/item/{n}.json',mj)
+        wj(f'assets/rumours/items/{n}.json',{"model":{"type":"minecraft:condition","property":"minecraft:fishing_rod/cast","on_false":mod(n),"on_true":mod(n)}})
     else:
         atl[n]=emit(n,hdmodels.get(n),n)
         wj(f'assets/rumours/items/{n}.json',{"model":mod(n)})

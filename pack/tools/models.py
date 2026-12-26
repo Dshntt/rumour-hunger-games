@@ -100,15 +100,42 @@ def hermes_boots():
     return m
 def guardian_chestplate():
     m=Model(diag=False,display='block')
-    m.box(4,2,6,12,12.5,10,'iron'); m.box(3.8,2,5.8,12.2,3.4,10.2,'leather'); m.box(7,1.9,5.7,9,3.5,10.3,'gold')
-    m.box(5,12.5,6.6,11,13.5,9.4,'iron_dark'); m.box(6,13,7,10,14,9,'black')
-    for x0,x1 in ((0.8,4.3),(11.7,15.2)):
-        m.box(x0,9,5.2,x1,13,10.8,'iron_dark'); m.box(x0,12.2,5,x1,13.4,11,'green'); m.box(x0+0.4,5.5,6,x1-0.4,9,10,'iron')
-        m.box(x0+0.2,5.2,5.8,x1-0.2,6,10.2,'gold')
-    for z0,z1 in ((5.6,6.0),(10.0,10.4)):
-        m.box(6,5,z0,10,10,z1,'green_dark'); m.box(6.6,5.6,z0-0.01 if z0<8 else z0,9.4,9.4,z1,'green')
-        m.box(7.3,6.8,min(z0,z1)-0.3 if z0<8 else z0,8.7,8.2,max(z1,z0+0.7) if z0>8 else z0+0.4,'gold')
-    m.box(4,8,5.7,12,8.6,10.3,'steel_lo')
+    B=m.box
+    # core cuirass + side plates + belt
+    B(3.2,2.6,5.3,12.8,13.0,10.7,'iron'); B(2.6,3.2,5.7,3.4,11.6,10.3,'iron_dark'); B(12.6,3.2,5.7,13.4,11.6,10.3,'iron_dark')
+    B(3.0,2.2,5.1,13.0,3.5,10.9,'leather'); B(3.0,2.0,5.0,13.0,2.3,11.0,'gold')
+    # layered breast plates (front)
+    B(3.6,8.0,4.7,12.4,12.6,5.5,'steel'); B(4.0,8.0,4.4,12.0,8.6,4.8,'gold'); B(4.2,9.2,4.3,7.6,12.2,4.7,'steel_hi'); B(8.4,9.2,4.3,11.8,12.2,4.7,'steel_hi')
+    for y0,y1,c in ((6.4,7.9,'steel'),(4.9,6.3,'iron_dark'),(3.6,4.8,'steel')):
+        B(4.0,y0,4.8,12.0,y1,5.3,c); B(3.9,y0,4.7,12.1,y0+0.25,5.2,'gold')
+    B(7.3,3.2,4.3,8.7,12.6,4.9,'steel_hi')
+    # glowing guardian gem in a gold frame
+    B(6.0,7.6,4.0,10.0,11.6,4.5,'gold'); B(6.5,8.1,3.75,9.5,11.1,4.1,'venom_dark'); B(6.9,8.5,3.5,9.1,10.7,3.9,'venom'); B(7.5,9.1,3.3,8.5,10.1,3.6,'light_w')
+    # gorget / neck with spikes
+    B(5.4,12.6,5.8,10.6,13.7,10.2,'iron_dark'); B(6.3,12.8,6.7,9.7,13.9,9.3,'black')
+    for x,z in ((5.4,5.8),(10.0,5.8),(5.4,9.6),(10.0,9.6)):
+        B(x,13.7,z,x+0.6,15.0,z+0.6,'steel'); B(x+0.15,15.0,z+0.15,x+0.45,15.8,z+0.45,'steel_hi')
+    # pauldrons: three stacked domes, spike, gem, mirrored
+    for sg in (0,1):
+        def X(a,b): return (a,b) if sg==0 else (16-b,16-a)
+        def P(xa,ya,za,xb,yb,zb,c):
+            x0,x1=X(xa,xb); B(x0,ya,za,x1,yb,zb,c)
+        P(0.5,11.5,4.9,4.4,12.8,11.1,'iron'); P(0.2,10.3,4.5,4.0,11.6,11.5,'steel'); P(0.0,9.1,4.2,3.6,10.4,11.8,'iron_dark')
+        P(0.0,8.7,4.2,3.6,9.2,11.8,'gold'); P(0.1,12.8,5.4,3.6,13.2,10.6,'green_dark')
+        P(1.5,13.2,7.2,2.7,15.0,8.8,'steel'); P(1.8,15.0,7.5,2.4,16.0,8.5,'steel_hi')
+        P(0.0,10.4,7.0,0.3,11.7,9.0,'venom')
+        # upper arm guard hanging below pauldron
+        P(0.6,5.4,5.3,3.2,8.6,10.7,'iron_dark'); P(0.6,6.8,5.1,3.2,7.5,10.9,'green'); P(0.5,5.2,5.2,3.3,5.7,10.8,'gold')
+        P(0.9,5.9,4.9,2.9,8.2,5.3,'steel_lo')
+        # tasset hanging from belt
+        P(3.4,0.4,4.9,6.2,2.3,5.6,'iron'); P(3.4,0.2,4.8,6.2,0.6,5.7,'gold')
+    B(6.4,0.2,4.9,9.6,2.3,5.7,'iron_dark'); B(6.4,0.0,4.8,9.6,0.4,5.8,'gold')
+    # belt buckle with gem
+    B(6.6,2.0,4.6,9.4,3.6,5.2,'gold'); B(7.4,2.4,4.4,8.6,3.2,4.7,'venom')
+    # back: spine ridge, shoulder blades, rune emblem, cape
+    B(7.3,3.2,10.7,8.7,12.6,11.4,'steel_hi'); B(4.0,8.0,10.7,7.1,12.4,11.3,'steel'); B(8.9,8.0,10.7,12.0,12.4,11.3,'steel')
+    B(6.2,4.6,11.3,9.8,8.0,11.7,'rune_purple')
+    B(4.2,0.3,11.3,11.8,8.4,11.9,'red'); B(4.2,8.2,11.1,11.8,8.7,12.0,'gold'); B(4.6,0.0,11.4,11.4,0.5,11.8,'gold')
     return m
 def venom_dagger():
     m=Model()

@@ -12,6 +12,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
+import org.bukkit.World;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.enchantments.Enchantment;
@@ -574,7 +575,7 @@ public class LegendaryItems implements Listener {
                     if (held.isEmpty()) continue;
                     Location loc = p.getLocation().add(Math.cos(ang) * 0.8, 1.0 + Math.sin(ang * 0.5) * 0.4, Math.sin(ang) * 0.8);
                     for (String id : held) {
-                        aura(p, id, loc);
+                        aura(p, id, loc, ang, n);
                     }
                     if (n % 3 == 0) {
                         if ("hermes_boots".equals(b)) p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 1, true, false, false));
@@ -585,25 +586,54 @@ public class LegendaryItems implements Listener {
         }.runTaskTimer(plugin, 20L, 3L);
     }
 
-    private void aura(Player p, String id, Location c) {
-        switch (id) {
-            case "ember_blade" -> c.getWorld().spawnParticle(Particle.FLAME, c, 2, 0.05, 0.05, 0.05, 0.01);
-            case "frost_axe" -> c.getWorld().spawnParticle(Particle.SNOWFLAKE, c, 2, 0.05, 0.05, 0.05, 0.01);
-            case "vampire_dagger" -> c.getWorld().spawnParticle(Particle.DUST, c, 2, 0.05, 0.05, 0.05, 0,
-                    new Particle.DustOptions(Color.fromRGB(150, 0, 30), 1.2f));
-            case "thunder_staff" -> c.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, c, 2, 0.05, 0.05, 0.05, 0.02);
-            case "shadow_blade" -> c.getWorld().spawnParticle(Particle.PORTAL, c, 3, 0.1, 0.1, 0.1, 0.2);
-            case "gravity_hammer" -> c.getWorld().spawnParticle(Particle.SMOKE, c, 2, 0.1, 0.1, 0.1, 0.01);
-            case "phoenix_bow" -> c.getWorld().spawnParticle(Particle.FLAME, c, 2, 0.05, 0.05, 0.05, 0.02);
-            case "hermes_boots" -> p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 0.1, 0), 2, 0.15, 0.02, 0.15, 0.01);
-            case "guardian_chestplate" -> c.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, c, 1, 0.1, 0.1, 0.1, 0);
-            case "venom_dagger" -> c.getWorld().spawnParticle(Particle.WITCH, c, 2, 0.05, 0.05, 0.05, 0.01);
-            case "grapple_hook" -> c.getWorld().spawnParticle(Particle.CRIT, c, 1, 0.05, 0.05, 0.05, 0.01);
-            case "life_staff" -> c.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, c, 2, 0.1, 0.1, 0.1, 0);
-            case "void_orb" -> c.getWorld().spawnParticle(Particle.REVERSE_PORTAL, c, 3, 0.1, 0.1, 0.1, 0.05);
-            case "berserker_axe" -> c.getWorld().spawnParticle(Particle.DUST, c, 2, 0.05, 0.05, 0.05, 0,
-                    new Particle.DustOptions(Color.fromRGB(200, 30, 0), 1.2f));
-            default -> {}
+    /** id -> {colour from, colour to, accent particle}. */
+    private static Object[] look(String id) {
+        return switch (id) {
+            case "ember_blade" -> new Object[]{Color.fromRGB(255, 110, 0), Color.fromRGB(255, 235, 90), Particle.FLAME};
+            case "frost_axe" -> new Object[]{Color.fromRGB(110, 220, 255), Color.WHITE, Particle.SNOWFLAKE};
+            case "vampire_dagger" -> new Object[]{Color.fromRGB(180, 0, 40), Color.fromRGB(50, 0, 10), Particle.CRIMSON_SPORE};
+            case "thunder_staff" -> new Object[]{Color.fromRGB(255, 240, 90), Color.fromRGB(110, 170, 255), Particle.ELECTRIC_SPARK};
+            case "shadow_blade" -> new Object[]{Color.fromRGB(120, 50, 210), Color.fromRGB(15, 0, 35), Particle.PORTAL};
+            case "gravity_hammer" -> new Object[]{Color.fromRGB(150, 150, 175), Color.fromRGB(40, 40, 60), Particle.LARGE_SMOKE};
+            case "phoenix_bow" -> new Object[]{Color.fromRGB(255, 80, 0), Color.fromRGB(255, 210, 40), Particle.FLAME};
+            case "hermes_boots" -> new Object[]{Color.WHITE, Color.fromRGB(140, 240, 255), Particle.CLOUD};
+            case "guardian_chestplate" -> new Object[]{Color.fromRGB(60, 235, 90), Color.fromRGB(255, 215, 60), Particle.HAPPY_VILLAGER};
+            case "venom_dagger" -> new Object[]{Color.fromRGB(150, 235, 50), Color.fromRGB(25, 90, 25), Particle.WITCH};
+            case "grapple_hook" -> new Object[]{Color.fromRGB(230, 210, 150), Color.fromRGB(255, 215, 60), Particle.CRIT};
+            case "life_staff" -> new Object[]{Color.fromRGB(255, 120, 200), Color.fromRGB(120, 255, 160), Particle.HAPPY_VILLAGER};
+            case "void_orb" -> new Object[]{Color.fromRGB(160, 70, 255), Color.fromRGB(10, 0, 30), Particle.REVERSE_PORTAL};
+            case "berserker_axe" -> new Object[]{Color.fromRGB(230, 20, 0), Color.fromRGB(80, 0, 0), Particle.SMALL_FLAME};
+            case "storm_trident" -> new Object[]{Color.fromRGB(60, 170, 255), Color.WHITE, Particle.ELECTRIC_SPARK};
+            case "blood_scythe" -> new Object[]{Color.fromRGB(210, 0, 40), Color.fromRGB(20, 0, 0), Particle.SCULK_SOUL};
+            case "chrono_clock" -> new Object[]{Color.fromRGB(255, 200, 60), Color.fromRGB(140, 100, 255), Particle.ENCHANT};
+            case "wraith_cloak" -> new Object[]{Color.fromRGB(120, 255, 220), Color.fromRGB(20, 60, 60), Particle.SOUL};
+            case "titan_gauntlet" -> new Object[]{Color.fromRGB(190, 190, 190), Color.fromRGB(255, 120, 40), Particle.LARGE_SMOKE};
+            case "spirit_lantern" -> new Object[]{Color.fromRGB(80, 220, 255), Color.fromRGB(210, 255, 255), Particle.SOUL_FIRE_FLAME};
+            default -> null;
+        };
+    }
+
+    private void aura(Player p, String id, Location c, double ang, int n) {
+        Object[] lk = look(id);
+        if (lk == null) return;
+        World w = c.getWorld();
+        Particle.DustTransition dt = new Particle.DustTransition((Color) lk[0], (Color) lk[1], 1.1f);
+        // double helix that climbs around the player
+        for (int k = 0; k < 2; k++) {
+            double a = ang * 1.3 + k * Math.PI;
+            double h = 0.1 + (((n * 0.05) + k * 0.5) % 1.0) * 1.9;
+            Location l = p.getLocation().add(Math.cos(a) * 0.7, h, Math.sin(a) * 0.7);
+            w.spawnParticle(Particle.DUST_COLOR_TRANSITION, l, 1, 0, 0, 0, 0, dt);
+        }
+        // signature particle on the orbiting point
+        if ("hermes_boots".equals(id)) w.spawnParticle((Particle) lk[2], p.getLocation().add(0, 0.1, 0), 2, 0.15, 0.02, 0.15, 0.01);
+        else w.spawnParticle((Particle) lk[2], c, 1, 0.08, 0.08, 0.08, 0.01);
+        // ground ring pulse
+        if (n % 7 == 0) {
+            for (int i = 0; i < 14; i++) {
+                double a = i * Math.PI * 2 / 14;
+                w.spawnParticle(Particle.DUST_COLOR_TRANSITION, p.getLocation().add(Math.cos(a) * 0.9, 0.08, Math.sin(a) * 0.9), 1, 0, 0, 0, 0, dt);
+            }
         }
     }
 }

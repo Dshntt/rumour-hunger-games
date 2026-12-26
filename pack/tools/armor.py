@@ -64,22 +64,39 @@ def chest():
             u0=px.min()
             iron=mat('iron',px,py,2); dark=mat('iron_dark',px,py,3); gold=mat('gold',px,py,4)
             green=mat('green',px,py,5); gdk=mat('green_dark',px,py,6); lea=mat('leather',px,py,7)
+            stl=mat('steel',px,py,8); sth=mat('steel_hi',px,py,9); red=mat('red',px,py,10); ven=mat('venom',px,py,11); vdk=mat('venom_dark',px,py,12)
             xr=(px-u0)/w; yr=(py-py.min())/h
             out=iron.copy()
             if part=='body':
                 out=blend(out,dark,((yr>0.55)&(yr<0.62)).astype(float))             # belt line
                 out=blend(out,lea,(yr>0.92).astype(float))
+                seg=((np.floor(yr*12)%2)==0)&(yr>0.62)&(yr<0.92)
+                out=blend(out,stl,seg.astype(float))
+                out=blend(out,gold,((((yr*12)%1)<0.1)&(yr>0.62)&(yr<0.92)).astype(float))
+                if face in('front','right','left'):
+                    out=blend(out,stl,((yr>0.07)&(yr<0.5)&(np.abs(xr-0.5)>0.22)).astype(float)*0.8)
+                riv=(((px*2)%2)<0.5)&(((py*2)%2)<0.5)&(((yr>0.1)&(yr<0.14))|((yr>0.55)&(yr<0.6)))
+                out=blend(out,gold,riv.astype(float))
                 out=blend(out,gold,(yr<0.07).astype(float))
                 if face=='front':
                     dx=np.abs(xr-0.5); dy=np.abs(yr-0.35)
                     out=blend(out,gold,((dx<0.2)&(dy<0.2)).astype(float))
                     out=blend(out,gdk,((dx<0.16)&(dy<0.16)).astype(float))
-                    out=blend(out,green,((dx<0.11)&(dy<0.11)).astype(float))
+                    out=blend(out,vdk,((dx<0.13)&(dy<0.13)).astype(float))
+                    out=blend(out,ven,((dx<0.10)&(dy<0.10)).astype(float))
+                    out=blend(out,sth,((dx<0.04)&(dy<0.04)).astype(float))
                     out=blend(out,gold,(np.abs(xr-0.5)<0.03)*(yr>0.5)*(yr<0.9)*1.0)
                 if face=='back':
-                    out=blend(out,dark,((np.abs(xr-0.5)<0.12)&(yr>0.1)&(yr<0.7)).astype(float))
+                    out=blend(out,red,((xr>0.1)&(xr<0.9)&(yr>0.14)&(yr<0.97)).astype(float))
+                    out=blend(out,gold,((xr>0.1)&(xr<0.9)&(yr>=0.12)&(yr<0.17)).astype(float))
+                    out=blend(out,gold,((xr>0.1)&(xr<0.9)&(yr>=0.93)).astype(float))
+                    out=blend(out,sth,((np.abs(xr-0.5)<0.05)&(yr>0.0)&(yr<0.14)).astype(float))
+                    out=blend(out,ven,((np.abs(xr-0.5)<0.12)&(np.abs(yr-0.5)<0.12)).astype(float))
             else:  # arm / shoulder
                 out=blend(out,dark,(yr<0.38).astype(float))
+                out=blend(out,sth,(yr<0.12).astype(float)); out=blend(out,stl,((yr>=0.12)&(yr<0.24)).astype(float))
+                out=blend(out,gdk,((yr>=0.24)&(yr<0.34)).astype(float))
+                out=blend(out,gold,((((px*2)%2)<0.5)&(((py*2)%2)<0.5)&(yr>0.05)&(yr<0.1)).astype(float))
                 out=blend(out,gold,((yr>=0.36)&(yr<0.44)).astype(float))
                 out=blend(out,green,((np.abs(xr-0.5)<0.22)&(yr>0.08)&(yr<0.30)).astype(float))
                 out=blend(out,lea,(yr>0.9).astype(float))
