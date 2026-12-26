@@ -8,6 +8,7 @@ team-mode: true             # true = duos/teams, false = everyone solo
 team-size: 2
 allow-block-break: true     # mining phase
 map:
+  generator: "custom"       # custom = my biome map | vanilla = normal Minecraft world with villages etc | or a plugin generator like "Terra:OVERWORLD" / "TerraformGenerator"
   radius-chunks: 48         # map size for /hg arena generate (48 = about 1550 blocks wide)
 center-chest-radius: 12     # chests this close to the cornucopia use the "center" loot tier
 

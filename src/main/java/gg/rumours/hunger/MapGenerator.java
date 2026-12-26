@@ -32,8 +32,12 @@ public class MapGenerator {
         busy = true;
         final int RADIUS_CHUNKS = Math.max(8, plugin.getConfig().getInt("map.radius-chunks", 48));
         long seed = System.nanoTime();
-        World w = new WorldCreator(wname).generator(new HgChunkGenerator(seed)).seed(seed)
-                .environment(World.Environment.NORMAL).generateStructures(false).createWorld();
+        String gen = plugin.getConfig().getString("map.generator", "custom");
+        WorldCreator wc = new WorldCreator(wname).seed(seed).environment(World.Environment.NORMAL);
+        if (gen.equalsIgnoreCase("custom")) wc.generator(new HgChunkGenerator(seed)).generateStructures(false);
+        else if (gen.equalsIgnoreCase("vanilla")) wc.generateStructures(true);
+        else wc.generator(gen).generateStructures(true);
+        World w = wc.createWorld();
         if (w == null) { busy = false; Util.send(admin, "Could not create the world."); return; }
         w.setDifficulty(Difficulty.PEACEFUL);
         w.setTime(6000);
@@ -81,6 +85,20 @@ public class MapGenerator {
 
     private void build(World w, Player admin, String name) {
         int y = HgChunkGenerator.CENTER_Y;
+        if (!plugin.getConfig().getString("map.generator", "custom").equalsIgnoreCase("custom")) {
+            // vanilla / Terra / TerraformGenerator terrain: flatten the middle so the cornucopia and pads fit
+            y = Math.max(66, w.getHighestBlockYAt(0, 0, org.bukkit.HeightMap.WORLD_SURFACE));
+            for (int x = -34; x <= 34; x++) {
+                for (int z = -34; z <= 34; z++) {
+                    if (x * x + z * z > 34 * 34) continue;
+                    for (int h = y - 8; h < y; h++) {
+                        Block b = at(w, x, h, z);
+                        if (!b.getType().isSolid()) b.setType(Material.DIRT);
+                    }
+                    for (int h = y; h <= y + 16; h++) at(w, x, h, z).setType(Material.AIR);
+                }
+            }
+        }
         // cornucopia platform: round, quartz rim, gold centre
         for (int x = -11; x <= 11; x++) {
             for (int z = -11; z <= 11; z++) {
