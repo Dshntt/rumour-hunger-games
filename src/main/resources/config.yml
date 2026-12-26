@@ -31,6 +31,7 @@ events:
 rewards:
   coins-per-kill: 10
   coins-win: 100
+  coins-mvp: 20
   coins-participation: 5
 
 chest-items: {min: 3, max: 6}
@@ -152,3 +153,30 @@ resource-pack:
   use-models: true
   url: "https://github.com/Dshntt/rumour-hunger-games/raw/main/pack/RumourPack.zip"
   sha1: "8188e2ff742b4f72d62874b055ffc4062f8e4b6f"
+
+# ---------------- extra features ----------------
+bounty:
+  min-streak: 3             # kills in a row before a bounty is placed
+  reward: 50                # coins for killing the bounty target
+
+mutations:
+  enabled: true
+  chance: 0.7               # chance a match gets a random mutation
+  # names: glowing, double_jump, low_gravity, speedy, big_hearts, vampirism (force next match with /hg mutation <name>)
+
+lucky-blocks:
+  count: 25                 # yellow glazed terracotta blocks per match, 0 = off
+
+ranked:
+  enabled: true
+  min-players: 2            # matches with fewer players do not change rating
+
+discord:
+  enabled: true
+  webhook-url: ""           # paste a Discord channel webhook URL here
+  username: "Rumour Hunger Games"
+
+web:
+  enabled: false            # JSON leaderboard for the website: /api/leaderboard?stat=kills and /api/status
+  port: 8765
+  limit: 25

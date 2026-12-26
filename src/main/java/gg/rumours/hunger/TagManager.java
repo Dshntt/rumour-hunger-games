@@ -62,9 +62,8 @@ public class TagManager {
     }
 
     public void apply(Player p) {
-        Component c = Util.comp(full(p));
-        p.displayName(c);
-        p.playerListName(c);
+        p.displayName(Util.comp(full(p)));
+        p.playerListName(Util.comp(full(p) + " &8[" + plugin.progress().tierTag(p.getUniqueId()) + "&8]"));
     }
 
     public void applyAll() {

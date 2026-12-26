@@ -15,6 +15,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.scoreboard.Criteria;
@@ -46,6 +47,14 @@ public class Game {
     public final Map<UUID, Integer> team = new HashMap<>();
     public final Map<UUID, Integer> kills = new HashMap<>();
     public final Set<String> filled = new HashSet<>();
+    public final Set<String> lucky = new HashSet<>();
+    public final Set<UUID> starters = new LinkedHashSet<>();
+    public final List<UUID> eliminated = new ArrayList<>();
+    public final Map<UUID, Double> damage = new HashMap<>();
+    public final Map<UUID, Integer> streak = new HashMap<>();
+    public final Map<UUID, Integer> coinStart = new HashMap<>();
+    public UUID bounty;
+    public String mutation;
     private final Map<UUID, Scoreboard> boards = new HashMap<>();
     private final Random rnd = new Random();
     private final BukkitTask task;
@@ -130,6 +139,10 @@ public class Game {
         p.setExp(0f);
         p.setFallDistance(0f);
         p.setGameMode(mode);
+        if (p.getAttribute(Attribute.MAX_HEALTH) != null) p.getAttribute(Attribute.MAX_HEALTH).setBaseValue(20.0);
+        p.setHealth(20.0);
+        p.setAllowFlight(false);
+        p.setFlying(false);
     }
 
     // ---------- ticking ----------
@@ -208,7 +221,20 @@ public class Game {
         }
         filled.clear();
         kills.clear();
+        damage.clear();
+        streak.clear();
+        eliminated.clear();
+        coinStart.clear();
+        starters.clear();
+        bounty = null;
+        for (UUID id : alive) { starters.add(id); coinStart.put(id, plugin.stats().coins(id)); }
         elapsed = 0;
+        plugin.mutations().roll(this);
+        plugin.lucky().place(this);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> { if (world != null && active()) plugin.mutations().apply(this); }, 20L * 9);
+        plugin.votes().clear();
+        plugin.discord().send("\ud83c\udfae Match started on " + arena.name,
+                "**Players:** " + alive.size() + (mutation != null ? "\n**Mutation:** " + mutation.replace('_', ' ') : ""), 0x2ECC71);
         state = State.GRACE;
         forced = false;
         plugin.effects().cage(this);
@@ -371,12 +397,16 @@ public class Game {
 
     private void eliminate(Player victim, Player killer, String msg) {
         alive.remove(victim.getUniqueId());
+        eliminated.add(victim.getUniqueId());
         plugin.stats().addDeath(victim.getUniqueId());
         if (killer != null && !killer.equals(victim)) {
             kills.merge(killer.getUniqueId(), 1, Integer::sum);
             plugin.stats().addKill(killer.getUniqueId());
             plugin.stats().addCoins(killer.getUniqueId(), cfgInt("rewards.coins-per-kill", 10));
+            plugin.progress().quest(killer.getUniqueId(), "kills", 1);
         }
+        plugin.bounties().onKill(this, killer, victim);
+        plugin.spectator().onDeath(victim, this);
         plugin.effects().kill(victim, killer);
         victim.setGameMode(GameMode.SPECTATOR);
         plugin.effects().killcam(victim, killer, this);
@@ -408,6 +438,8 @@ public class Game {
             }
         }
         plugin.stats().save();
+        plugin.bounties().clear(this);
+        plugin.progress().finish(this, winners);
         plugin.effects().win(this, winners);
         broadcast("&6&l" + (names.isEmpty() ? "Nobody won this match." : "WINNER: &e" + String.join(", ", names)));
         broadcast("&7Returning to the lobby in 10 seconds...");
@@ -430,6 +462,13 @@ public class Game {
         team.clear();
         kills.clear();
         filled.clear();
+        lucky.clear();
+        starters.clear();
+        eliminated.clear();
+        damage.clear();
+        streak.clear();
+        bounty = null;
+        mutation = null;
         boards.clear();
         world = null;
         state = State.WAITING;
@@ -464,6 +503,7 @@ public class Game {
                 case WAITING -> {
                     l.add("&fPlayers: &e" + players.size() + "/" + cfgInt("max-players", 24));
                     l.add("&fWaiting for players...");
+                    l.add("&fLevel: &e" + plugin.progress().level(id) + " &7" + plugin.progress().tierTag(id));
                 }
                 case STARTING -> {
                     l.add("&fPlayers: &e" + players.size());
@@ -475,6 +515,8 @@ public class Game {
                     l.add("&fKills: &c" + kills.getOrDefault(id, 0));
                     if (world != null) l.add("&fBorder: &6" + (int) world.getWorldBorder().getSize());
                     l.add("&fTime: &b" + fmt(elapsed));
+                    if (mutation != null) l.add("&dMutation: &f" + mutation.replace('_', ' '));
+                    if (bounty != null) l.add("&cBounty: &f" + plugin.stats().name(bounty));
                 }
             }
             l.add("&r&r");

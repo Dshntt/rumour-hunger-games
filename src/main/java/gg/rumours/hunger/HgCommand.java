@@ -122,6 +122,36 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                 if (a.length < 2 || legend.create(a[1]) == null) { Util.send(s, "Items: " + String.join(", ", legend.ids())); return true; }
                 p.getInventory().addItem(legend.create(a[1]));
             }
+            case "quests" -> { if (s instanceof Player p) plugin.menus().openQuests(p); }
+            case "profile" -> { if (s instanceof Player p) plugin.menus().openProfile(p); }
+            case "vote" -> {
+                if (!(s instanceof Player p)) return true;
+                if (a.length > 1) {
+                    boolean ok = false;
+                    for (Arena ar : plugin.arenas().all()) if (ar.ready() && ar.name.equalsIgnoreCase(a[1])) ok = true;
+                    if (!ok) { Util.send(s, "No such arena."); return true; }
+                    plugin.votes().vote(p.getUniqueId(), a[1]);
+                    Util.send(s, "Voted for &e" + a[1]);
+                } else plugin.menus().openVote(p);
+            }
+            case "spectate" -> {
+                if (!(s instanceof Player p)) return true;
+                Game g = plugin.games().byPlayer(p.getUniqueId());
+                if (g == null || !g.active()) { Util.send(s, "You are not in a running match."); return true; }
+                plugin.menus().openSpectate(p);
+            }
+            case "again" -> {
+                if (!(s instanceof Player p)) return true;
+                Game g = plugin.games().byPlayer(p.getUniqueId());
+                if (g != null) g.leave(p, false);
+                plugin.autoJoin(p);
+            }
+            case "mutation" -> {
+                if (!admin(s)) return true;
+                if (a.length < 2) { Util.send(s, "Usage: /hg mutation <name|none>  Names: " + String.join(", ", plugin.mutations().names())); return true; }
+                plugin.mutations().force(a[1].toLowerCase());
+                Util.send(s, "The next match will use mutation: " + a[1]);
+            }
             case "recipes", "guide" -> { if (s instanceof Player p) { if (a[0].equalsIgnoreCase("guide")) plugin.menus().openGuide(p); else plugin.menus().openRecipes(p); } }
             case "legends" -> { if (s instanceof Player p) plugin.menus().openRecipes(p); }
             case "cosmetics" -> { if (s instanceof Player p) plugin.menus().openCosmetics(p); }
@@ -129,7 +159,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
             case "top" -> {
                 if (s instanceof Player pl && a.length == 1) { plugin.menus().openTop(pl); return true; }
                 String f = a.length > 1 ? a[1].toLowerCase() : "kills";
-                if (!List.of("kills", "wins", "coins", "games").contains(f)) f = "kills";
+                if (!List.of("kills", "wins", "coins", "games", "elo", "level").contains(f)) f = "kills";
                 Util.send(s, "&6Top " + f + ":");
                 int i = 1;
                 for (var en : plugin.stats().top(f, 10)) s.sendMessage(Util.c("&7#" + i++ + " &f" + en.getKey() + " &8- &e" + en.getValue()));
@@ -231,11 +261,16 @@ public class HgCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
-            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide")) out.add(x);
-            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event"));
+            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again")) out.add(x);
+            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("join") || a[0].equalsIgnoreCase("start") || a[0].equalsIgnoreCase("stop"))) {
+            for (Arena ar : plugin.arenas().all()) out.add(ar.name);
+        } else if (a.length == 2 && a[0].equalsIgnoreCase("mutation")) {
+            out.addAll(plugin.mutations().names());
+            out.add("none");
+        } else if (a.length == 2 && a[0].equalsIgnoreCase("vote")) {
             for (Arena ar : plugin.arenas().all()) out.add(ar.name);
         } else if (a.length == 2 && a[0].equalsIgnoreCase("event")) {
             out.addAll(plugin.events().names());
@@ -244,7 +279,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
         } else if (a.length == 3 && a[0].equalsIgnoreCase("team") && a[1].equalsIgnoreCase("invite")) {
             for (Player op : Bukkit.getOnlinePlayers()) out.add(op.getName());
         } else if (a.length == 2 && a[0].equalsIgnoreCase("top")) {
-            out.addAll(List.of("kills", "wins", "coins", "games"));
+            out.addAll(List.of("kills", "wins", "coins", "games", "elo", "level"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("arena")) {
             out.addAll(List.of("generate", "create", "setcornucopia", "addspawn", "clearspawns", "info", "delete"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("give")) {

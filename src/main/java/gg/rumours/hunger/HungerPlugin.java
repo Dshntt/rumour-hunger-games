@@ -20,6 +20,14 @@ public class HungerPlugin extends JavaPlugin {
     private MapGenerator mapgen;
     private Extras extras;
     private RandomEvents events;
+    private Progress progress;
+    private Bounties bounties;
+    private Mutations mutations;
+    private LuckyBlocks lucky;
+    private MapVote votes;
+    private Spectator spectator;
+    private Discord discord;
+    private WebApi web;
 
     @Override
     public void onEnable() {
@@ -35,11 +43,22 @@ public class HungerPlugin extends JavaPlugin {
         mapgen = new MapGenerator(this);
         extras = new Extras(this);
         events = new RandomEvents(this);
+        progress = new Progress(this);
+        bounties = new Bounties(this);
+        mutations = new Mutations(this);
+        lucky = new LuckyBlocks(this);
+        votes = new MapVote(this);
+        spectator = new Spectator(this);
+        discord = new Discord(this);
         games = new GameManager(this);
         getServer().getPluginManager().registerEvents(new GameListener(this), this);
         getServer().getPluginManager().registerEvents(legend, this);
         getServer().getPluginManager().registerEvents(menus, this);
         getServer().getPluginManager().registerEvents(extras, this);
+        getServer().getPluginManager().registerEvents(progress, this);
+        getServer().getPluginManager().registerEvents(mutations, this);
+        getServer().getPluginManager().registerEvents(lucky, this);
+        if (getConfig().getBoolean("web.enabled", false)) { web = new WebApi(this); web.start(); }
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);
         legend.startTrails();
         getServer().getScheduler().runTaskTimer(this, () -> tags.refreshTabText(), 100L, 100L);
@@ -55,6 +74,7 @@ public class HungerPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (games != null) games.stopAll();
+        if (web != null) web.stop();
         if (stats != null) stats.save();
     }
 
@@ -70,6 +90,14 @@ public class HungerPlugin extends JavaPlugin {
     public MapGenerator mapgen() { return mapgen; }
     public Extras extras() { return extras; }
     public RandomEvents events() { return events; }
+    public Progress progress() { return progress; }
+    public Bounties bounties() { return bounties; }
+    public Mutations mutations() { return mutations; }
+    public LuckyBlocks lucky() { return lucky; }
+    public MapVote votes() { return votes; }
+    public Spectator spectator() { return spectator; }
+    public Discord discord() { return discord; }
+    public WebApi web() { return web; }
 
     /**
      * Where players wait between matches. If /hg setlobby was used, that spot is used.
@@ -96,7 +124,8 @@ public class HungerPlugin extends JavaPlugin {
     public void autoJoin(Player p) {
         if (!getConfig().getBoolean("auto-join-match", true)) return;
         if (games.byPlayer(p.getUniqueId()) != null) return;
-        Game g = games.findJoinable();
+        Game g = votes.pick();
+        if (g == null) g = games.findJoinable();
         if (g == null) {
             Util.send(p, "A match is in progress or no arena is set up. You will join the next match automatically.");
             return;
@@ -106,5 +135,6 @@ public class HungerPlugin extends JavaPlugin {
 
     public void autoJoinAll() {
         for (Player p : Bukkit.getOnlinePlayers()) autoJoin(p);
+        votes.clear();
     }
 }

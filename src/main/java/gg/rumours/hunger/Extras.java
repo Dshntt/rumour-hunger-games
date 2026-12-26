@@ -112,6 +112,10 @@ public class Extras implements Listener {
 
     // ---------- tracker ----------
     private Player nearestEnemy(Player p, Game g) {
+        if (g.bounty != null && !g.bounty.equals(p.getUniqueId())) {
+            Player b = Bukkit.getPlayer(g.bounty);
+            if (b != null && g.alive.contains(g.bounty) && !g.sameTeam(p, b) && b.getWorld().equals(p.getWorld())) return b;
+        }
         Player best = null;
         double bd = Double.MAX_VALUE;
         for (UUID id : g.alive) {

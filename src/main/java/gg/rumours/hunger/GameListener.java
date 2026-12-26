@@ -104,6 +104,7 @@ public class GameListener implements Listener {
         else if (h instanceof DoubleChest dc && dc.getLeftSide() instanceof Chest c2) b = c2.getBlock();
         if (b == null || !b.getWorld().equals(g.world)) return;
         if (g.filled.add(Game.key(b))) {
+            plugin.progress().quest(p.getUniqueId(), "chests", 1);
             double radius = plugin.getConfig().getDouble("center-chest-radius", 12);
             var corn = g.cornucopia();
             double dx = b.getX() - corn.getX(), dz = b.getZ() - corn.getZ();

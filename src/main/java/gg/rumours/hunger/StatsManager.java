@@ -27,6 +27,11 @@ public class StatsManager {
     public int get(UUID id, String f) { return y.getInt(k(id, f), 0); }
     private void add(UUID id, String f, int n) { y.set(k(id, f), get(id, f) + n); }
 
+    public void inc(UUID id, String f, int n) { add(id, f, n); }
+    public void setInt(UUID id, String f, int v) { y.set(k(id, f), v); }
+    public boolean has(UUID id, String f) { return y.contains(k(id, f)); }
+    public String getStr(UUID id, String f) { return y.getString(k(id, f)); }
+    public void setStr(UUID id, String f, String v) { y.set(k(id, f), v); }
     public void addKill(UUID id) { add(id, "kills", 1); }
     public void addWin(UUID id) { add(id, "wins", 1); }
     public void addDeath(UUID id) { add(id, "deaths", 1); }

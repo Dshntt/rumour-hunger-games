@@ -116,6 +116,9 @@ public class MenuManager implements Listener {
         o[0].setItem(13, item(Material.ENDER_CHEST, "&5&lCOSMETICS", "&7Kill effects, trails and win effects"));
         o[0].setItem(22, item(Material.BOOK, "&e&lLEGENDARY RECIPES", "&7See every legendary and how to craft it"));
         o[0].setItem(21, item(Material.KNOWLEDGE_BOOK, "&b&lGAME GUIDE", "&7Phases, border, events, items"));
+        o[0].setItem(19, item(Material.WRITABLE_BOOK, "&a&lDAILY QUESTS", "&7Finish quests for coins and XP"));
+        o[0].setItem(20, item(Material.PLAYER_HEAD, "&f&lPROFILE", "&7Level, rating and stats"));
+        o[0].setItem(23, item(Material.FILLED_MAP, "&e&lVOTE NEXT MAP", "&7Pick the next arena"));
         o[0].setItem(14, item(Material.ENCHANTED_BOOK, "&6&lLEADERBOARDS", "&7Kills, wins, games and coins"));
         o[0].setItem(15, item(Material.WHITE_BANNER, "&b&lTEAM", "&7Create or manage your party"));
         o[0].setItem(16, item(Material.PAPER, "&f&lYOUR STATS",
@@ -322,7 +325,7 @@ public class MenuManager implements Listener {
 
     public void openTop(Player p, String field) {
         Inventory[] o = new Inventory[1];
-        String label = switch (field) { case "wins" -> "Wins"; case "games" -> "Games played"; case "coins" -> "Coins"; default -> "Kills"; };
+        String label = switch (field) { case "wins" -> "Wins"; case "games" -> "Games played"; case "coins" -> "Coins"; case "elo" -> "Rating"; case "level" -> "Level"; default -> "Kills"; };
         MenuHolder h = holder("top", 54, "&6&lLeaderboard: " + label, o);
         h.data.add(field);
         int[] slots = {13, 21, 23, 29, 30, 31, 32, 33, 38, 42};
@@ -330,19 +333,88 @@ public class MenuManager implements Listener {
         int i = 0;
         for (Map.Entry<String, Integer> e : plugin.stats().top(field, 10)) {
             String t = (i < 3 ? medal[i] : "&7#" + (i + 1) + " ") + "&f" + e.getKey();
-            o[0].setItem(slots[i], head(e.getKey(), t, "&7" + label + ": &e" + e.getValue()));
+            o[0].setItem(slots[i], head(e.getKey(), t, "&7" + label + ": &e" + e.getValue()
+                    + (field.equals("elo") ? " &7(" + Progress.tierColor(e.getValue()) + Progress.tierName(e.getValue()) + "&7)" : "")));
             i++;
         }
         if (i == 0) o[0].setItem(22, item(Material.BARRIER, "&7No data yet", "&7Play a match to appear here"));
         UUID id = p.getUniqueId();
         int rank = plugin.stats().rank(id, field);
-        o[0].setItem(45, head(p.getName(), "&b&lYou", "&7" + label + ": &e" + plugin.stats().get(id, field),
+        int myVal = field.equals("elo") ? plugin.progress().elo(id) : plugin.stats().get(id, field);
+        o[0].setItem(45, head(p.getName(), "&b&lYou", "&7" + label + ": &e" + myVal,
                 "&7Rank: &e" + (rank < 0 ? "unranked" : "#" + rank)));
+        o[0].setItem(46, item(Material.AMETHYST_SHARD, (field.equals("elo") ? "&a" : "&d") + "&lRating"));
+        o[0].setItem(51, item(Material.EXPERIENCE_BOTTLE, (field.equals("level") ? "&a" : "&b") + "&lLevel"));
         o[0].setItem(47, item(Material.DIAMOND_SWORD, (field.equals("kills") ? "&a" : "&c") + "&lKills"));
         o[0].setItem(48, item(Material.NETHER_STAR, (field.equals("wins") ? "&a" : "&6") + "&lWins"));
         o[0].setItem(49, item(Material.CLOCK, (field.equals("games") ? "&a" : "&e") + "&lGames"));
         o[0].setItem(50, item(Material.GOLD_INGOT, (field.equals("coins") ? "&a" : "&e") + "&lCoins"));
         o[0].setItem(53, item(Material.ARROW, "&7Back"));
+        p.openInventory(o[0]);
+    }
+
+    public void openQuests(Player p) {
+        Inventory[] o = new Inventory[1];
+        holder("quests", 27, "&a&lDaily quests", o);
+        UUID id = p.getUniqueId();
+        int i = 11;
+        for (Progress.Quest q : Progress.QUESTS) {
+            if (i == 16) i = 12;
+            int cur = plugin.progress().questProgress(id, q);
+            boolean done = plugin.progress().questDone(id, q);
+            ItemStack it = item(q.icon(), (done ? "&a&l\u2714 " : "&e&l") + q.name(),
+                    "&7Progress: &f" + cur + "/" + q.goal(), "&7Reward: &6" + q.coins() + " coins &7+ &b" + q.xp() + " xp",
+                    done ? "&aCompleted" : "&7Resets every day");
+            o[0].setItem(i++, done ? glint(it) : it);
+        }
+        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        p.openInventory(o[0]);
+    }
+
+    public void openProfile(Player p) {
+        Inventory[] o = new Inventory[1];
+        holder("profile", 27, "&f&lProfile: " + p.getName(), o);
+        UUID id = p.getUniqueId();
+        StatsManager st = plugin.stats();
+        Progress pr = plugin.progress();
+        int lvl = pr.level(id), xp = st.get(id, "xp");
+        int need = pr.xpForLevel(lvl + 1) - xp;
+        int kills = st.get(id, "kills"), deaths = st.get(id, "deaths");
+        String kd = deaths == 0 ? String.valueOf(kills) : String.format("%.2f", kills / (double) deaths);
+        o[0].setItem(10, head(p.getName(), "&f&l" + p.getName(), "&7Level: &e" + lvl, "&7XP: &b" + xp + " &7(" + need + " to next level)"));
+        o[0].setItem(12, item(Material.AMETHYST_SHARD, "&d&lRanked rating", "&7Rating: &e" + pr.elo(id), "&7Tier: " + pr.tierTag(id),
+                "&8Bronze, Silver, Gold, Platinum,", "&8Diamond, Champion"));
+        o[0].setItem(14, item(Material.DIAMOND_SWORD, "&c&lCombat", "&7Kills: &e" + kills, "&7Deaths: &e" + deaths, "&7K/D: &e" + kd));
+        o[0].setItem(16, item(Material.NETHER_STAR, "&6&lMatches", "&7Wins: &e" + st.get(id, "wins"), "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)));
+        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        p.openInventory(o[0]);
+    }
+
+    public void openVote(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("vote", 27, "&e&lVote next map", o);
+        int slot = 10;
+        for (Arena a : plugin.arenas().all()) {
+            if (!a.ready() || slot > 16) continue;
+            o[0].setItem(slot++, item(Material.FILLED_MAP, "&e&l" + a.name, "&7Votes: &f" + plugin.votes().count(a.name), "&aClick to vote"));
+            h.data.add(a.name);
+        }
+        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        p.openInventory(o[0]);
+    }
+
+    public void openSpectate(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("spec", 54, "&b&lSpectate players", o);
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        int slot = 0;
+        if (g != null) for (UUID id : g.alive) {
+            Player t = Bukkit.getPlayer(id);
+            if (t == null || slot >= 45) continue;
+            o[0].setItem(slot++, head(t.getName(), "&f" + t.getName(), "&7Health: &c" + (int) t.getHealth(), "&7Kills: &e" + g.kills.getOrDefault(id, 0), "&aClick to teleport"));
+            h.data.add(t.getName());
+        }
+        o[0].setItem(49, item(Material.BARRIER, "&cClose"));
         p.openInventory(o[0]);
     }
 
@@ -433,6 +505,10 @@ public class MenuManager implements Listener {
                     case 13 -> openCosmetics(p);
                     case 22 -> openRecipes(p);
                     case 21 -> openGuide(p);
+                    case 19 -> openQuests(p);
+                    case 20 -> openProfile(p);
+                    case 23 -> openVote(p);
+                    case 16 -> openProfile(p);
                     case 14 -> openTop(p);
                     case 15 -> openTeam(p);
                     default -> {}
@@ -487,6 +563,8 @@ public class MenuManager implements Listener {
             }
             case "top" -> {
                 switch (slot) {
+                    case 46 -> openTop(p, "elo");
+                    case 51 -> openTop(p, "level");
                     case 47 -> openTop(p, "kills");
                     case 48 -> openTop(p, "wins");
                     case 49 -> openTop(p, "games");
@@ -502,6 +580,22 @@ public class MenuManager implements Listener {
             }
             case "recipe" -> { if (slot == 40) openRecipes(p); }
             case "guide" -> { if (slot == 31) openMain(p); }
+            case "quests", "profile" -> { if (slot == 22) openMain(p); }
+            case "vote" -> {
+                if (slot == 22) { openMain(p); return; }
+                if (slot >= 10 && slot - 10 < h.data.size()) {
+                    plugin.votes().vote(id, h.data.get(slot - 10));
+                    Util.send(p, "Voted for &e" + h.data.get(slot - 10));
+                    openVote(p);
+                }
+            }
+            case "spec" -> {
+                if (slot == 49) { p.closeInventory(); return; }
+                if (slot >= 0 && slot < h.data.size()) {
+                    Player t = Bukkit.getPlayerExact(h.data.get(slot));
+                    if (t != null) { p.teleport(t.getLocation().add(0, 2, 0)); p.closeInventory(); }
+                }
+            }
             case "cos" -> {
                 switch (slot) {
                     case 11 -> openCosCat(p, "kill");

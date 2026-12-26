@@ -265,6 +265,7 @@ public class LegendaryItems implements Listener {
         if (!(e.getWhoClicked() instanceof Player p)) return;
         Game g = plugin.games().byPlayer(p.getUniqueId());
         if (g == null) return;
+        plugin.progress().quest(p.getUniqueId(), "craft", 1);
         Def d = defs.get(k.getKey().getKey());
         for (UUID id : g.players) {
             Player t = Bukkit.getPlayer(id);
