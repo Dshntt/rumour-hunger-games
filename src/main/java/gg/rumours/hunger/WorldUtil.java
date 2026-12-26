@@ -58,7 +58,7 @@ public final class WorldUtil {
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
                 String n = file.getFileName().toString();
-                if (n.equals("uid.dat") || n.equals("session.lock")) return FileVisitResult.CONTINUE;
+                if (n.equals("uid.dat") || n.equals("session.lock") || n.equals("paper-world.yml")) return FileVisitResult.CONTINUE;
                 Files.copy(file, dst.resolve(src.relativize(file).toString()), StandardCopyOption.REPLACE_EXISTING);
                 return FileVisitResult.CONTINUE;
             }
