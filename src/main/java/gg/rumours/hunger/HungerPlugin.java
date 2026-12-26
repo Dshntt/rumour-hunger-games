@@ -64,7 +64,7 @@ public class HungerPlugin extends JavaPlugin {
         if (getConfig().getBoolean("web.enabled", false)) { web = new WebApi(this); web.start(); }
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);
         legend.startTrails();
-        getServer().getScheduler().runTaskTimer(this, () -> tags.refreshTabText(), 100L, 100L);
+        getServer().getScheduler().runTaskTimer(this, () -> tags.applyAll(), 100L, 60L);
         getServer().getScheduler().runTaskTimer(this, () -> stats.save(), 6000L, 6000L);
         getServer().getScheduler().runTaskLater(this, () -> tags.applyAll(), 20L);
         legend.registerRecipes();

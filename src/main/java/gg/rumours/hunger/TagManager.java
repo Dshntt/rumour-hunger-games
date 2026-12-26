@@ -67,17 +67,32 @@ public class TagManager {
     }
 
     public void applyAll() {
-        for (Player p : Bukkit.getOnlinePlayers()) apply(p);
+        List<Player> free = new java.util.ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            apply(p);
+            if (plugin.games().byPlayer(p.getUniqueId()) == null) free.add(p);
+        }
+        // players outside a match use the main scoreboard: keep their tab sorted by rank too
+        nametags(Bukkit.getScoreboardManager().getMainScoreboard(), free);
         refreshTabText();
     }
 
     public void refreshTabText() {
         String header = plugin.getConfig().getString("tab.header", "&c&lRUMOUR HUNGER GAMES");
         String footer = plugin.getConfig().getString("tab.footer", "&7rumours.foflare.com");
+        int online = Bukkit.getOnlinePlayers().size();
+        double tps = Math.min(20.0, Bukkit.getTPS()[0]);
         for (Player p : Bukkit.getOnlinePlayers()) {
+            Game g = plugin.games().byPlayer(p.getUniqueId());
+            String mid = g == null || !g.active()
+                    ? "&7Online: &f" + online
+                    : "&7Alive: &a" + g.alive.size() + " &8| &7Online: &f" + online;
+            String stat = g == null || !g.active()
+                    ? "&7Ping: &a" + p.getPing() + "ms &8| &7TPS: &a" + String.format("%.1f", tps)
+                    : "&7Kills: &c" + g.kills.getOrDefault(p.getUniqueId(), 0) + " &8| &7Ping: &a" + p.getPing() + "ms &8| &7TPS: &a" + String.format("%.1f", tps);
             p.sendPlayerListHeaderAndFooter(
-                    Util.comp(header + "\n&7Online: &f" + Bukkit.getOnlinePlayers().size()),
-                    Util.comp(footer + "\n&7Ping: &a" + p.getPing() + "ms"));
+                    Util.comp(header + "\n" + mid),
+                    Util.comp(stat + "\n" + footer));
         }
     }
 
