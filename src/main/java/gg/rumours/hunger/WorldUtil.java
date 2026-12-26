@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -17,10 +19,35 @@ import java.nio.file.attribute.BasicFileAttributes;
 public final class WorldUtil {
     private WorldUtil() {}
 
+    /** Finds a world's folder: loaded world first, then the classic layout, then world/dimensions/&lt;namespace&gt;/&lt;name&gt; (newer Paper). */
+    public static File folderOf(String name) {
+        World loaded = Bukkit.getWorld(name);
+        if (loaded != null) return loaded.getWorldFolder();
+        File classic = new File(Bukkit.getWorldContainer(), name);
+        if (classic.isDirectory()) return classic;
+        List<File> levels = new ArrayList<>();
+        if (!Bukkit.getWorlds().isEmpty()) levels.add(new File(Bukkit.getWorldContainer(), Bukkit.getWorlds().get(0).getName()));
+        levels.add(new File(Bukkit.getWorldContainer(), "world"));
+        for (File lvl : levels) {
+            File dims = new File(lvl, "dimensions");
+            File[] spaces = dims.listFiles(File::isDirectory);
+            if (spaces == null) continue;
+            for (File ns : spaces) {
+                File f = new File(ns, name);
+                if (f.isDirectory()) return f;
+            }
+        }
+        return null;
+    }
+
     public static World clone(String template, String newName) throws IOException {
-        Path src = new File(Bukkit.getWorldContainer(), template).toPath();
-        Path dst = new File(Bukkit.getWorldContainer(), newName).toPath();
-        if (!Files.isDirectory(src)) throw new IOException("Template world folder not found: " + template);
+        World tw = Bukkit.getWorld(template);
+        if (tw != null) tw.save();
+        File srcDir = folderOf(template);
+        if (srcDir == null) throw new IOException("Template world folder not found: " + template);
+        Path src = srcDir.toPath();
+        File parent = srcDir.getParentFile() != null ? srcDir.getParentFile() : Bukkit.getWorldContainer();
+        Path dst = new File(parent, newName).toPath();
         Files.walkFileTree(src, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
@@ -45,8 +72,8 @@ public final class WorldUtil {
     public static void delete(World w) {
         if (w == null) return;
         String name = w.getName();
+        File dir = w.getWorldFolder();
         Bukkit.unloadWorld(w, false);
-        File dir = new File(Bukkit.getWorldContainer(), name);
         try {
             if (!dir.exists()) return;
             Files.walkFileTree(dir.toPath(), new SimpleFileVisitor<>() {

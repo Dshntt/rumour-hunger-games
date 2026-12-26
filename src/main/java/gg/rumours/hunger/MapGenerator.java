@@ -26,7 +26,7 @@ public class MapGenerator {
     public void generate(Player admin, String name) {
         if (busy) { Util.send(admin, "A map is already being generated."); return; }
         String wname = "hgmap_" + name.toLowerCase();
-        if (Bukkit.getWorld(wname) != null || new File(Bukkit.getWorldContainer(), wname).exists()) {
+        if (Bukkit.getWorld(wname) != null || WorldUtil.folderOf(wname) != null) {
             Util.send(admin, "A world called " + wname + " already exists. Pick another name.");
             return;
         }
