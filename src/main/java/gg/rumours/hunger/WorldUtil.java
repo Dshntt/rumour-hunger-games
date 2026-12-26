@@ -63,8 +63,17 @@ public final class WorldUtil {
                 return FileVisitResult.CONTINUE;
             }
         });
-        World w = new WorldCreator(newName).createWorld();
-        if (w == null) throw new IOException("Could not load world " + newName);
+        World w;
+        try {
+            w = new WorldCreator(newName).createWorld();
+        } catch (Throwable t) {
+            Bukkit.getLogger().log(java.util.logging.Level.SEVERE, "[HG] createWorld failed for " + newName + " (copied from " + srcDir + " to " + dst + ")", t);
+            throw new IOException("Could not load world " + newName + ": " + t);
+        }
+        if (w == null) {
+            Bukkit.getLogger().severe("[HG] createWorld returned null for " + newName + ". Copied from " + srcDir + " to " + dst + ". Files in copy: " + java.util.Arrays.toString(dst.toFile().list()));
+            throw new IOException("Could not load world " + newName + " (see console)");
+        }
         w.setAutoSave(false);
         return w;
     }
