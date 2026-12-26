@@ -18,6 +18,10 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.FishHook;
+import org.bukkit.entity.Item;
+import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.event.player.PlayerAnimationEvent;
+import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -460,6 +464,58 @@ public class LegendaryItems implements Listener {
         p.getWorld().spawnParticle(Particle.CRIT, hook.getLocation(), 20, 0.3, 0.3, 0.3, 0.2);
     }
 
+    // ---------- swing arcs and dropped-item glow ----------
+    @EventHandler
+    public void onSwing(PlayerAnimationEvent e) {
+        if (e.getAnimationType() != PlayerAnimationType.ARM_SWING) return;
+        Player p = e.getPlayer();
+        String id = idOf(p.getInventory().getItemInMainHand());
+        if (id == null) return;
+        Location eye = p.getEyeLocation();
+        Vector base = eye.getDirection().setY(0);
+        if (base.lengthSquared() < 0.0001) return;
+        base.normalize();
+        for (int a = -70; a <= 70; a += 10) {
+            Vector d = base.clone().rotateAroundY(Math.toRadians(a));
+            double lift = 0.25 - Math.abs(a) / 280.0;
+            Location pt = eye.clone().add(d.multiply(2.1)).add(0, lift - 0.4, 0);
+            switch (id) {
+                case "ember_blade" -> { pt.getWorld().spawnParticle(Particle.FLAME, pt, 2, 0.04, 0.04, 0.04, 0.01); if (a % 30 == 0) pt.getWorld().spawnParticle(Particle.LAVA, pt, 1); }
+                case "frost_axe" -> pt.getWorld().spawnParticle(Particle.SNOWFLAKE, pt, 3, 0.05, 0.05, 0.05, 0.01);
+                case "vampire_dagger" -> pt.getWorld().spawnParticle(Particle.DUST, pt, 2, 0.03, 0.03, 0.03, 0, new Particle.DustOptions(Color.fromRGB(170, 10, 40), 1.3f));
+                case "shadow_blade" -> { pt.getWorld().spawnParticle(Particle.PORTAL, pt, 3, 0.05, 0.05, 0.05, 0.3); pt.getWorld().spawnParticle(Particle.DUST, pt, 1, 0, 0, 0, 0, new Particle.DustOptions(Color.fromRGB(150, 90, 255), 1.2f)); }
+                case "gravity_hammer" -> pt.getWorld().spawnParticle(Particle.CLOUD, pt, 1, 0.05, 0.05, 0.05, 0.02);
+                case "venom_dagger" -> pt.getWorld().spawnParticle(Particle.WITCH, pt, 2, 0.04, 0.04, 0.04, 0.01);
+                case "berserker_axe" -> { pt.getWorld().spawnParticle(Particle.CRIT, pt, 2, 0.04, 0.04, 0.04, 0.1); pt.getWorld().spawnParticle(Particle.DUST, pt, 1, 0, 0, 0, 0, new Particle.DustOptions(Color.fromRGB(200, 20, 20), 1.3f)); }
+                case "thunder_staff" -> pt.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, pt, 2, 0.05, 0.05, 0.05, 0.05);
+                default -> {}
+            }
+        }
+    }
+
+    @EventHandler
+    public void onItemSpawn(ItemSpawnEvent e) {
+        Item it = e.getEntity();
+        String id = idOf(it.getItemStack());
+        if (id == null || !defs.containsKey(id)) return;
+        it.setGlowing(true);
+        it.customName(Component.text(defs.get(id).name, defs.get(id).color, TextDecoration.BOLD));
+        it.setCustomNameVisible(true);
+    }
+
+    private void itemBeacons() {
+        for (Game g : plugin.games().all()) {
+            if (g.world == null) continue;
+            for (Item it : g.world.getEntitiesByClass(Item.class)) {
+                String id = idOf(it.getItemStack());
+                if (id == null) continue;
+                Location l = it.getLocation().add(0, 0.6, 0);
+                l.getWorld().spawnParticle(Particle.END_ROD, l, 3, 0.1, 1.2, 0.1, 0.01);
+                l.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, l, 2, 0.3, 0.4, 0.3, 0.05);
+            }
+        }
+    }
+
     // ---------- auras and worn effects ----------
     public void startTrails() {
         new BukkitRunnable() {
@@ -468,6 +524,7 @@ public class LegendaryItems implements Listener {
             @Override public void run() {
                 ang += 0.7;
                 n++;
+                if (n % 5 == 0) itemBeacons();
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     List<String> held = new ArrayList<>();
                     String a = idOf(p.getInventory().getItemInMainHand());
