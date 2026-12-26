@@ -3,7 +3,7 @@ lobby-world: world         # only used if you run /hg setlobby; otherwise player
 min-players: 2
 max-players: 24
 countdown-seconds: 30
-grace-seconds: 60           # 1 minute mining phase, no PvP
+brawl-seconds: 90           # PvP is ON for the first 1:30, then 30 min mining phase (no PvP), then deathmatch
 team-mode: true             # true = duos/teams, false = everyone solo
 team-size: 2
 allow-block-break: true     # mining phase
@@ -13,15 +13,10 @@ center-chest-radius: 12     # chests this close to the cornucopia use the "cente
 
 border:
   initial-size: 1500
-  stages:                   # "at" = seconds since the match started (whole game is about 45 min)
-    - {at: 300, size: 1000, duration: 240}
-    - {at: 720, size: 600, duration: 300}
-    - {at: 1200, size: 300, duration: 300}
-    - {at: 1680, size: 150, duration: 240}
-    - {at: 2100, size: 60, duration: 240}
-  deathmatch-at: 2400
+  stages: []                # border stays at full size during the mining phase
+  deathmatch-at: 1890      # 90s brawl + 30 min mining
   deathmatch-size: 20
-  deathmatch-duration: 240
+  deathmatch-duration: 900   # 15 min deathmatch, border closes the whole time
 
 events:
   random:

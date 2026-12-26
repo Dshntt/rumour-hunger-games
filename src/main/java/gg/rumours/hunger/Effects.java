@@ -60,7 +60,7 @@ public class Effects {
     }
 
     public void gamesBegin(Game g) {
-        titleAll(g, "&c&lMAY THE ODDS BE", "&7Mining phase: no PvP for 1 min!", Sound.ENTITY_ENDER_DRAGON_GROWL, 1f);
+        titleAll(g, "&c&lMAY THE ODDS BE", "&7PvP is ON for 1:30, then mining phase", Sound.ENTITY_ENDER_DRAGON_GROWL, 1f);
     }
 
     public void pvpOn(Game g) {
@@ -404,13 +404,19 @@ public class Effects {
         String text;
         float progress;
         int el = g.elapsed();
-        int grace = plugin.getConfig().getInt("grace-seconds", 60);
+        int grace = plugin.getConfig().getInt("brawl-seconds", 90);
+        int dmAt = plugin.getConfig().getInt("border.deathmatch-at", 1890);
         WorldBorder wb = g.world.getWorldBorder();
         BossBar.Color color = BossBar.Color.GREEN;
-        if (g.state == Game.State.GRACE) {
+        if (g.state == Game.State.FIGHT) {
             int left = Math.max(0, grace - el);
-            text = "&a&l\u26cf MINING &7PvP in &f" + Util.fmt(left);
+            text = "&c&l\u2694 BRAWL &7PvP ON, mining in &f" + Util.fmt(left);
             progress = grace == 0 ? 0f : (float) left / grace;
+            color = BossBar.Color.RED;
+        } else if (g.state == Game.State.GRACE) {
+            int left = Math.max(0, dmAt - el);
+            text = "&a&l\u26cf MINING &7PvP off, deathmatch in &f" + Util.fmt(left);
+            progress = dmAt <= grace ? 0f : Math.min(1f, (float) left / (dmAt - grace));
         } else {
             int next = Integer.MAX_VALUE;
             int prev = grace;
@@ -419,7 +425,7 @@ public class Effects {
                 if (at > el && at < next) next = at;
                 if (at <= el && at > prev) prev = at;
             }
-            int dm = plugin.getConfig().getInt("border.deathmatch-at", 1800);
+            int dm = plugin.getConfig().getInt("border.deathmatch-at", 1890);
             if (g.state != Game.State.DEATHMATCH && dm > el && dm < next) next = dm;
             if (g.state == Game.State.DEATHMATCH) {
                 text = "&4&lDEATHMATCH &7Border: &f" + (int) wb.getSize();

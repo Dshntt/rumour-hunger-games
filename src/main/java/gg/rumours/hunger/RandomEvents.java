@@ -30,7 +30,7 @@ public class RandomEvents {
 
     public void tick(Game g, int elapsed) {
         if (!plugin.getConfig().getBoolean("events.random.enabled", true)) return;
-        if (g.state != Game.State.FIGHT) return;
+        if (g.state != Game.State.FIGHT && g.state != Game.State.GRACE) return;
         int first = plugin.getConfig().getInt("events.random.first-at", 420);
         int every = Math.max(30, plugin.getConfig().getInt("events.random.every", 240));
         if (elapsed >= first && (elapsed - first) % every == 0) trigger(g, NAMES[rnd.nextInt(NAMES.length)]);

@@ -235,10 +235,10 @@ public class Game {
         plugin.votes().clear();
         plugin.discord().send("\ud83c\udfae Match started on " + arena.name,
                 "**Players:** " + alive.size() + (mutation != null ? "\n**Mutation:** " + mutation.replace('_', ' ') : ""), 0x2ECC71);
-        state = State.GRACE;
+        state = State.FIGHT;
         forced = false;
         plugin.effects().cage(this);
-        broadcast("&a&l\u26cf MINING PHASE! &7No PvP for &e" + fmt(cfgInt("grace-seconds", 60)) + "&7. Mine, craft, loot!");
+        broadcast("&c&l\u2694 BRAWL! &7PvP is ON for &e" + fmt(cfgInt("brawl-seconds", 90)) + "&7. Grab loot fast!");
     }
 
     private void assignTeams() {
@@ -289,10 +289,9 @@ public class Game {
     }
 
     private void runMatch() {
-        if (state == State.GRACE && elapsed >= cfgInt("grace-seconds", 60)) {
-            state = State.FIGHT;
-            broadcast("&c&l\u2694 PvP is ON! &7Fight!");
-            plugin.effects().pvpOn(this);
+        if (state == State.FIGHT && elapsed >= cfgInt("brawl-seconds", 90)) {
+            state = State.GRACE;
+            broadcast("&a&l\u26cf MINING PHASE! &7PvP is OFF. Mine, craft, grind. Deathmatch in &e" + fmt(Math.max(0, cfgInt("border.deathmatch-at", 1890) - elapsed)) + "&7.");
         }
         WorldBorder wb = world.getWorldBorder();
         for (Map<?, ?> m : plugin.getConfig().getMapList("border.stages")) {
@@ -305,7 +304,7 @@ public class Game {
                 plugin.effects().borderShrink(this, (int) size);
             }
         }
-        int dm = cfgInt("border.deathmatch-at", 2400);
+        int dm = cfgInt("border.deathmatch-at", 1890);
         if (state != State.DEATHMATCH && dm > 0 && elapsed >= dm) {
             state = State.DEATHMATCH;
             wb.setSize(plugin.getConfig().getDouble("border.deathmatch-size", 20), cfgInt("border.deathmatch-duration", 90));
@@ -517,10 +516,13 @@ public class Game {
                     l.add("&6\u2605 &fLevel: &e" + plugin.progress().level(id));
                 }
                 default -> {
-                    int grace = cfgInt("grace-seconds", 60);
-                    if (state == State.GRACE) {
-                        l.add("&a&l\u26cf MINING PHASE");
-                        l.add("&e\u231b &fPvP on in: &e" + fmt(Math.max(0, grace - elapsed)));
+                    int brawl = cfgInt("brawl-seconds", 90);
+                    if (state == State.FIGHT) {
+                        l.add("&c&l\u2694 BRAWL &7(PvP ON)");
+                        l.add("&e\u231b &fMining in: &e" + fmt(Math.max(0, brawl - elapsed)));
+                    } else if (state == State.GRACE) {
+                        l.add("&a&l\u26cf MINING PHASE &7(no PvP)");
+                        l.add("&e\u231b &fDeathmatch in: &c" + fmt(Math.max(0, cfgInt("border.deathmatch-at", 1890) - elapsed)));
                     } else if (state == State.DEATHMATCH) {
                         l.add("&4&l\u2620 DEATHMATCH");
                     } else {
@@ -541,7 +543,7 @@ public class Game {
                             int at = ((Number) m.get("at")).intValue();
                             if (at > elapsed && (nextAt < 0 || at < nextAt)) { nextAt = at; nextSize = ((Number) m.get("size")).intValue(); }
                         }
-                        int dm = cfgInt("border.deathmatch-at", 2400);
+                        int dm = cfgInt("border.deathmatch-at", 1890);
                         if (nextAt >= 0) l.add("&6\u25bc &fShrinks to &6" + nextSize + " &7in &e" + fmt(nextAt - elapsed));
                         if (dm > elapsed) l.add("&4\u2620 &fDeathmatch: &c" + fmt(dm - elapsed));
                         if (plugin.getConfig().getBoolean("events.random.enabled", true)) {
