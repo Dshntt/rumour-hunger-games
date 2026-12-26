@@ -85,7 +85,7 @@ public class HgChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public Location getFixedSpawnLocation(WorldInfo info, Random random) { return new Location(null, 0.5, CENTER_Y + 1, 0.5); }
+    public Location getFixedSpawnLocation(World world, Random random) { return new Location(null, 0.5, CENTER_Y + 1, 0.5); }
 
 
     @Override
