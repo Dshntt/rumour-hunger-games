@@ -204,7 +204,7 @@ public class MenuManager implements Listener {
             boolean has = price <= 0 || owned.contains(tid);
             boolean sel = tid.equals(st.selectedTag(id));
             ItemStack it = item(Material.NAME_TAG, String.valueOf(m.get("display")),
-                    has ? (sel ? "&aEquipped" : "&eClick to equip") : "&7Price: &6" + price + " coins &8(click to buy)");
+                    (has ? (sel ? "&aEquipped" : "&eLeft-click to equip") : "&7Price: &6" + price + " coins &8(left-click to buy)"), "&7Right-click to preview", rarityLine(cm));
             if (sel) it = glint(it);
             o[0].setItem(slot++, it);
             h.data.add(tid);
@@ -231,6 +231,17 @@ public class MenuManager implements Listener {
         o[0].setItem(15, item(Material.FIREWORK_ROCKET, "&6&lWIN EFFECTS", "&7Your victory celebration"));
         o[0].setItem(22, item(Material.ARROW, "&7Back"));
         p.openInventory(o[0]);
+    }
+
+    private static String rarityLine(Map<?, ?> cm) {
+        Object r = cm.get("rarity");
+        String s = r == null ? "common" : String.valueOf(r).toLowerCase();
+        return switch (s) {
+            case "legendary" -> "&6&lLEGENDARY";
+            case "epic" -> "&5&lEPIC";
+            case "rare" -> "&9&lRARE";
+            default -> "&7COMMON";
+        };
     }
 
     public void openCosCat(Player p, String cat) {
@@ -621,6 +632,7 @@ public class MenuManager implements Listener {
                 int i = slot + 1;
                 if (slot < 0 || i >= h.data.size()) return;
                 String cid = h.data.get(i);
+                if (click.isRightClick()) { p.closeInventory(); plugin.effects().preview(p, cat, cid); return; }
                 int price = 0;
                 for (Map<?, ?> cm : plugin.getConfig().getMapList("cosmetics." + cat))
                     if (cid.equals(String.valueOf(cm.get("id"))) && cm.get("price") instanceof Number n) price = n.intValue();

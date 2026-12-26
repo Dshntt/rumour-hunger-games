@@ -198,6 +198,29 @@ public class Effects {
                 w.spawnParticle(Particle.REVERSE_PORTAL, c, 40, 0.4, 0.8, 0.4, 0.3);
                 w.playSound(l, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.8f);
             }
+            case "vortex" -> {
+                for (int i = 0; i < 40; i++) {
+                    double a = i * 0.5, h = i * 0.06;
+                    w.spawnParticle(Particle.END_ROD, l.clone().add(Math.cos(a) * (1.8 - h * 0.5), h, Math.sin(a) * (1.8 - h * 0.5)), 1, 0, 0, 0, 0);
+                }
+                w.playSound(l, Sound.ENTITY_ENDERMAN_STARE, 0.8f, 1.6f);
+            }
+            case "blood_splash" -> {
+                w.spawnParticle(Particle.DUST, c, 120, 0.6, 0.8, 0.6, 0, new Particle.DustOptions(Color.fromRGB(150, 0, 20), 1.8f));
+                w.spawnParticle(Particle.CRIT, c, 40, 0.5, 0.7, 0.5, 0.3);
+                w.playSound(l, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);
+            }
+            case "meteor_crash" -> {
+                w.spawnParticle(Particle.EXPLOSION_EMITTER, c, 1);
+                w.spawnParticle(Particle.FLAME, c, 120, 1, 0.5, 1, 0.2);
+                w.spawnParticle(Particle.LARGE_SMOKE, c, 40, 0.8, 0.5, 0.8, 0.05);
+                w.playSound(l, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.7f);
+            }
+            case "shatter" -> {
+                w.spawnParticle(Particle.SNOWFLAKE, c, 100, 0.6, 0.9, 0.6, 0.15);
+                w.spawnParticle(Particle.END_ROD, c, 30, 0.5, 0.8, 0.5, 0.2);
+                w.playSound(l, Sound.BLOCK_GLASS_BREAK, 1.2f, 0.8f);
+            }
             default -> {
                 w.strikeLightningEffect(l);
                 w.spawnParticle(Particle.DUST, c, 60, 0.4, 0.8, 0.4, 0, new Particle.DustOptions(Color.RED, 1.6f));
@@ -206,20 +229,56 @@ public class Effects {
         }
     }
 
+    // ---------- previews (right-click in the cosmetics menu) ----------
+    public void preview(Player p, String cat, String id) {
+        Location l = p.getLocation();
+        if (cat.equals("kill")) { killEffect(id, l.clone().add(Math.cos(Math.toRadians(l.getYaw() + 90)) * 3, 0, Math.sin(Math.toRadians(l.getYaw() + 90)) * 3)); return; }
+        if (cat.equals("trail")) {
+            new BukkitRunnable() {
+                int t = 0;
+                @Override public void run() {
+                    if (t++ >= 25 || !p.isOnline()) { cancel(); return; }
+                    trailFx(id, p.getLocation().add(0, 0.15, 0));
+                }
+            }.runTaskTimer(plugin, 0L, 4L);
+            return;
+        }
+        new BukkitRunnable() {
+            int t = 0;
+            @Override public void run() {
+                if (t++ >= 6 || !p.isOnline()) { cancel(); return; }
+                if (!winFx(id, p.getLocation(), t)) {
+                    Location pl = p.getLocation();
+                    if (id.equals("lightning_storm")) pl.getWorld().strikeLightningEffect(pl.clone().add((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8));
+                    else if (id.equals("flame_ring")) for (int i = 0; i < 36; i++) { double a = i * Math.PI / 18 + t * 0.4; pl.getWorld().spawnParticle(Particle.FLAME, pl.clone().add(Math.cos(a) * 2.5, 0.3 + (i % 6) * 0.35, Math.sin(a) * 2.5), 1, 0, 0, 0, 0); }
+                    else pl.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, pl.clone().add(0, 4, 0), 60, 3, 1, 3, 0.1);
+                }
+            }
+        }.runTaskTimer(plugin, 0L, 10L);
+    }
+
     // ---------- trails ----------
     private void trails() {
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
             String t = plugin.stats().selected(p.getUniqueId(), "trail");
             if (t == null) continue;
-            Location l = p.getLocation().add(0, 0.15, 0);
-            World w = l.getWorld();
-            switch (t) {
+            trailFx(t, p.getLocation().add(0, 0.15, 0));
+        }
+    }
+
+    private void trailFx(String t, Location l) {
+        World w = l.getWorld();
+        switch (t) {
                 case "flame" -> w.spawnParticle(Particle.FLAME, l, 3, 0.2, 0.05, 0.2, 0.01);
                 case "hearts" -> w.spawnParticle(Particle.HEART, l.add(0, 0.8, 0), 1, 0.3, 0.2, 0.3, 0);
                 case "notes" -> w.spawnParticle(Particle.NOTE, l.add(0, 1.2, 0), 1, 0.3, 0.3, 0.3, 1);
                 case "snow" -> w.spawnParticle(Particle.SNOWFLAKE, l, 4, 0.25, 0.05, 0.25, 0.01);
                 case "ender" -> w.spawnParticle(Particle.PORTAL, l.add(0, 0.5, 0), 6, 0.3, 0.3, 0.3, 0.2);
+                case "soul" -> w.spawnParticle(Particle.SOUL, l.add(0, 0.5, 0), 2, 0.25, 0.3, 0.25, 0.01);
+                case "galaxy" -> { w.spawnParticle(Particle.PORTAL, l.add(0, 0.6, 0), 5, 0.3, 0.4, 0.3, 0.3); w.spawnParticle(Particle.END_ROD, l, 1, 0.3, 0.4, 0.3, 0.01); }
+                case "inferno" -> { w.spawnParticle(Particle.SOUL_FIRE_FLAME, l, 3, 0.2, 0.05, 0.2, 0.01); w.spawnParticle(Particle.LAVA, l, 1, 0.2, 0.05, 0.2, 0); }
+                case "electric" -> w.spawnParticle(Particle.ELECTRIC_SPARK, l.add(0, 0.8, 0), 4, 0.35, 0.5, 0.35, 0.05);
                 case "rainbow" -> {
                     for (int i = 0; i < 3; i++) {
                         w.spawnParticle(Particle.DUST, l, 1, 0.2, 0.05, 0.2, 0,
@@ -228,7 +287,6 @@ public class Effects {
                 }
                 default -> {}
             }
-        }
     }
 
     // ---------- win celebration ----------
@@ -247,6 +305,7 @@ public class Effects {
                         p.playSound(l, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
                     }
                     String fx = plugin.stats().selected(id, "win");
+                    if (winFx(fx, l, t)) { w.spawnParticle(Particle.TOTEM_OF_UNDYING, l.clone().add(0, 1, 0), 15, 0.6, 1, 0.6, 0.3); continue; }
                     if ("lightning_storm".equals(fx)) {
                         w.strikeLightningEffect(l.clone().add((Math.random() - 0.5) * 12, 0, (Math.random() - 0.5) * 12));
                     } else if ("totem_rain".equals(fx)) {
@@ -269,6 +328,35 @@ public class Effects {
                 }
             }
         }.runTaskTimer(plugin, 0L, 10L);
+    }
+
+    /** New win effects. Returns true if the effect id was handled here. */
+    private boolean winFx(String fx, Location l, int t) {
+        World w = l.getWorld();
+        if (fx == null) return false;
+        switch (fx) {
+            case "soul_vortex" -> {
+                for (int i = 0; i < 40; i++) {
+                    double a = i * 0.45 + t * 0.6, h = i * 0.12;
+                    w.spawnParticle(Particle.SOUL, l.clone().add(Math.cos(a) * 2.2, h, Math.sin(a) * 2.2), 1, 0, 0, 0, 0);
+                    w.spawnParticle(Particle.SOUL_FIRE_FLAME, l.clone().add(Math.cos(a + 3.14) * 2.2, h, Math.sin(a + 3.14) * 2.2), 1, 0, 0, 0, 0);
+                }
+                return true;
+            }
+            case "golden_rain" -> {
+                w.spawnParticle(Particle.DUST, l.clone().add(0, 5, 0), 120, 3.5, 0.5, 3.5, 0, new Particle.DustOptions(Color.fromRGB(255, 200, 40), 1.6f));
+                w.spawnParticle(Particle.FIREWORK, l.clone().add(0, 3, 0), 20, 3, 1, 3, 0.02);
+                return true;
+            }
+            case "end_fountain" -> {
+                for (int i = 0; i < 16; i++) {
+                    double a = i * Math.PI / 8;
+                    w.spawnParticle(Particle.END_ROD, l.clone().add(0, 0.2, 0), 0, Math.cos(a) * 0.15, 0.7, Math.sin(a) * 0.15, 1);
+                }
+                return true;
+            }
+            default -> { return false; }
+        }
     }
 
     // ---------- per-tick border visuals + boss bar ----------

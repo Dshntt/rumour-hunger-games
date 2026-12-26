@@ -144,24 +144,35 @@ tags:
 # trail = particles behind you, win = celebration when you win.
 cosmetics:
   kill:
-    - {id: lightning,    name: "&eLightning Strike",  price: 0,   icon: LIGHTNING_ROD}
-    - {id: flame_burst,  name: "&6Flame Burst",       price: 150, icon: BLAZE_POWDER}
-    - {id: soul_rise,    name: "&bSoul Rise",         price: 200, icon: SOUL_LANTERN}
-    - {id: heart_burst,  name: "&dHeart Burst",       price: 250, icon: PINK_DYE}
-    - {id: firework_pop, name: "&cFirework Pop",      price: 300, icon: FIREWORK_ROCKET}
-    - {id: ender_poof,   name: "&5Ender Poof",        price: 350, icon: ENDER_PEARL}
+    - {id: lightning,    name: "&eLightning Strike",  price: 0,   rarity: common,    icon: LIGHTNING_ROD}
+    - {id: flame_burst,  name: "&6Flame Burst",       price: 150, rarity: common,    icon: BLAZE_POWDER}
+    - {id: soul_rise,    name: "&bSoul Rise",         price: 200, rarity: rare,      icon: SOUL_LANTERN}
+    - {id: heart_burst,  name: "&dHeart Burst",       price: 250, rarity: rare,      icon: PINK_DYE}
+    - {id: firework_pop, name: "&cFirework Pop",      price: 300, rarity: rare,      icon: FIREWORK_ROCKET}
+    - {id: ender_poof,   name: "&5Ender Poof",        price: 350, rarity: epic,      icon: ENDER_PEARL}
+    - {id: shatter,      name: "&bShatter",           price: 400, rarity: epic,      icon: PACKED_ICE}
+    - {id: blood_splash, name: "&4Blood Splash",      price: 450, rarity: epic,      icon: REDSTONE}
+    - {id: vortex,       name: "&fVortex",            price: 600, rarity: legendary, icon: END_ROD}
+    - {id: meteor_crash, name: "&6Meteor Crash",      price: 800, rarity: legendary, icon: FIRE_CHARGE}
   trail:
-    - {id: flame,   name: "&6Flame Trail",   price: 300, icon: CAMPFIRE}
-    - {id: hearts,  name: "&dHeart Trail",   price: 300, icon: RED_DYE}
-    - {id: notes,   name: "&aNote Trail",    price: 250, icon: NOTE_BLOCK}
-    - {id: snow,    name: "&fSnow Trail",    price: 250, icon: SNOWBALL}
-    - {id: ender,   name: "&5Ender Trail",   price: 400, icon: ENDER_EYE}
-    - {id: rainbow, name: "&c&lR&6&la&e&li&a&ln&b&lb&9&lo&5&lw &fTrail", price: 600, icon: AMETHYST_SHARD}
+    - {id: flame,   name: "&6Flame Trail",   price: 300, rarity: common,    icon: CAMPFIRE}
+    - {id: hearts,  name: "&dHeart Trail",   price: 300, rarity: common,    icon: RED_DYE}
+    - {id: notes,   name: "&aNote Trail",    price: 250, rarity: common,    icon: NOTE_BLOCK}
+    - {id: snow,    name: "&fSnow Trail",    price: 250, rarity: common,    icon: SNOWBALL}
+    - {id: soul,    name: "&3Soul Trail",    price: 350, rarity: rare,      icon: SOUL_SAND}
+    - {id: electric,name: "&eElectric Trail",price: 400, rarity: rare,      icon: LIGHTNING_ROD}
+    - {id: ender,   name: "&5Ender Trail",   price: 400, rarity: epic,      icon: ENDER_EYE}
+    - {id: inferno, name: "&9Inferno Trail", price: 550, rarity: epic,      icon: SOUL_TORCH}
+    - {id: galaxy,  name: "&d&lGalaxy Trail",price: 700, rarity: legendary, icon: ENDER_CHEST}
+    - {id: rainbow, name: "&c&lR&6&la&e&li&a&ln&b&lb&9&lo&5&lw &fTrail", price: 600, rarity: legendary, icon: AMETHYST_SHARD}
   win:
-    - {id: fireworks,       name: "&eFirework Show",   price: 0,   icon: FIREWORK_ROCKET}
-    - {id: lightning_storm, name: "&bLightning Storm", price: 500, icon: LIGHTNING_ROD}
-    - {id: totem_rain,      name: "&aTotem Rain",      price: 400, icon: TOTEM_OF_UNDYING}
-    - {id: flame_ring,      name: "&6Flame Ring",      price: 600, icon: BLAZE_ROD}
+    - {id: fireworks,       name: "&eFirework Show",   price: 0,   rarity: common,    icon: FIREWORK_ROCKET}
+    - {id: totem_rain,      name: "&aTotem Rain",      price: 400, rarity: rare,      icon: TOTEM_OF_UNDYING}
+    - {id: lightning_storm, name: "&bLightning Storm", price: 500, rarity: epic,      icon: LIGHTNING_ROD}
+    - {id: flame_ring,      name: "&6Flame Ring",      price: 600, rarity: epic,      icon: BLAZE_ROD}
+    - {id: golden_rain,     name: "&6Golden Rain",     price: 700, rarity: epic,      icon: GOLD_INGOT}
+    - {id: end_fountain,    name: "&fEnd Fountain",    price: 800, rarity: legendary, icon: END_ROD}
+    - {id: soul_vortex,     name: "&3Soul Vortex",     price: 1000,rarity: legendary, icon: SOUL_LANTERN}
 
 # Resource pack with 3D/pixel models for the legendary weapons (built from /pack in the repo).
 # force: true = players must accept it. use-models: false = legendaries use vanilla textures.

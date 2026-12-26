@@ -90,7 +90,7 @@ public class Abilities implements Listener {
             p.sendActionBar(Util.comp("&c" + a.name() + " recharging: &f" + String.format("%.1f", l / 1000.0) + "s"));
             return false;
         }
-        cd.put(ck(p, id, slot), System.currentTimeMillis() + a.cd() * 1000L);
+        cd.put(ck(p, id, slot), System.currentTimeMillis() + (long) (a.cd() * 1000L * cdScale(p)));
         p.sendActionBar(Util.comp("&6&l" + a.name().toUpperCase()));
         return true;
     }
@@ -126,7 +126,21 @@ public class Abilities implements Listener {
         return out;
     }
 
-    private void hurt(Player p, LivingEntity t, double dmg) { t.damage(dmg, p); }
+    /** Legendary tier from kills this match: I (0-1), II (2-3), III (4+). */
+    public int tier(Player p) {
+        Game g = game(p);
+        int k = g == null ? 0 : g.kills.getOrDefault(p.getUniqueId(), 0);
+        return k >= 4 ? 3 : k >= 2 ? 2 : 1;
+    }
+    private double cdScale(Player p) { int t = tier(p); return t == 3 ? 0.7 : t == 2 ? 0.85 : 1.0; }
+    public void onKill(Player killer, int kills) {
+        if (kills != 2 && kills != 4) return;
+        int t = kills == 2 ? 2 : 3;
+        killer.sendActionBar(Util.comp("&6&l\u2605 LEGENDARY TIER " + (t == 2 ? "II" : "III") + " &7- stronger abilities, faster cooldowns"));
+        killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, t == 2 ? 1.2f : 1.7f);
+        killer.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, killer.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.3);
+    }
+    private void hurt(Player p, LivingEntity t, double dmg) { t.damage(dmg * (1 + 0.15 * (tier(p) - 1)), p); }
 
     private LivingEntity aim(Player p, double range) {
         RayTraceResult r = p.getWorld().rayTraceEntities(p.getEyeLocation(), p.getEyeLocation().getDirection(), range, 1.3,
@@ -1399,14 +1413,15 @@ public class Abilities implements Listener {
             for (int i = 0; i < 3; i++) {
                 AbilityData.Ab a = ab(id, i);
                 long l = left(p, id, i);
-                String key = "&e[" + a.key() + "] ";
+                String stars = tier(p) == 3 ? "&6\u2605\u2605\u2605 " : tier(p) == 2 ? "&6\u2605\u2605 " : "";
+                String key = stars + "&e[" + a.key() + "] ";
                 if (l <= 0) {
                     b[i].name(Util.comp(key + "&f" + a.name() + " &8- &a&lREADY"));
                     b[i].progress(1f);
                     b[i].color(BossBar.Color.GREEN);
                 } else {
                     b[i].name(Util.comp(key + "&7" + a.name() + " &8- &c" + String.format("%.1f", l / 1000.0) + "s"));
-                    b[i].progress(Math.max(0f, Math.min(1f, 1f - (float) l / (a.cd() * 1000f))));
+                    b[i].progress(Math.max(0f, Math.min(1f, 1f - (float) l / (float) (a.cd() * 1000f * cdScale(p)))));
                     b[i].color(BossBar.Color.RED);
                 }
             }

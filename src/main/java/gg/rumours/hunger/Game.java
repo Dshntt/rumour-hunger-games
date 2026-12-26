@@ -404,6 +404,7 @@ public class Game {
             plugin.stats().addKill(killer.getUniqueId());
             plugin.stats().addCoins(killer.getUniqueId(), cfgInt("rewards.coins-per-kill", 10));
             plugin.progress().quest(killer.getUniqueId(), "kills", 1);
+            plugin.abilities().onKill(killer, kills.get(killer.getUniqueId()));
         }
         plugin.bounties().onKill(this, killer, victim);
         plugin.spectator().onDeath(victim, this);

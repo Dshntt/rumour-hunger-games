@@ -23,8 +23,9 @@ import java.util.UUID;
 public class RandomEvents {
     private final HungerPlugin plugin;
     private final Random rnd = new Random();
-    private static final String[] NAMES = {"meteors", "blackout", "refill", "low_gravity", "mob_wave", "speed_rush"};
+    private static final String[] NAMES = {"meteors", "blackout", "refill", "low_gravity", "mob_wave", "speed_rush", "boss"};
 
+    private final java.util.Set<String> bossed = new java.util.HashSet<>();
     public RandomEvents(HungerPlugin plugin) { this.plugin = plugin; }
 
     public void tick(Game g, int elapsed) {
@@ -101,6 +102,41 @@ public class RandomEvents {
                     mobs.add(e);
                 }
                 Bukkit.getScheduler().runTaskLater(plugin, () -> { for (Entity e : mobs) if (e.isValid()) e.remove(); }, 20L * 90);
+            }
+            case "boss" -> {
+                Location c = g.cornucopia();
+                if (c == null || !bossed.add(w.getName())) return;
+                Location l = c.clone().add(0, 0, 0);
+                l.setY(w.getHighestBlockYAt(l) + 1);
+                plugin.effects().titleAll(g, "&4&lTHE COLOSSUS", "&7Defeat it at the cornucopia for a free legendary!", Sound.ENTITY_RAVAGER_ROAR, 0.7f);
+                org.bukkit.entity.Ravager boss = (org.bukkit.entity.Ravager) w.spawnEntity(l, EntityType.RAVAGER);
+                boss.customName(net.kyori.adventure.text.Component.text("The Colossus", net.kyori.adventure.text.format.NamedTextColor.DARK_RED));
+                boss.setCustomNameVisible(true);
+                boss.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).setBaseValue(300);
+                boss.setHealth(300);
+                boss.setGlowing(true);
+                boss.setRemoveWhenFarAway(false);
+                org.bukkit.boss.BossBar bar = Bukkit.createBossBar("\u00a74\u00a7lTHE COLOSSUS", org.bukkit.boss.BarColor.RED, org.bukkit.boss.BarStyle.SEGMENTED_10);
+                new BukkitRunnable() {
+                    @Override public void run() {
+                        if (g.world == null || !g.active()) { bar.removeAll(); if (boss.isValid()) boss.remove(); cancel(); return; }
+                        for (Player p : alive(g)) bar.addPlayer(p);
+                        if (boss.isValid() && !boss.isDead()) {
+                            bar.setProgress(Math.max(0, Math.min(1, boss.getHealth() / 300.0)));
+                            return;
+                        }
+                        bar.removeAll();
+                        Location d = boss.getLocation();
+                        List<String> ids = plugin.legend().ids();
+                        String pick = ids.get(rnd.nextInt(ids.size()));
+                        w.dropItemNaturally(d, plugin.legend().create(pick));
+                        w.spawnParticle(Particle.TOTEM_OF_UNDYING, d.clone().add(0, 1, 0), 80, 1, 1, 1, 0.3);
+                        Player k = boss.getKiller();
+                        for (Player p : alive(g)) p.sendMessage(Util.c("&c[HG] &6" + (k != null ? k.getName() : "Someone") + " &7slew &4The Colossus&7 and it dropped a legendary!"));
+                        if (k != null) plugin.stats().addCoins(k.getUniqueId(), 50);
+                        cancel();
+                    }
+                }.runTaskTimer(plugin, 20L, 10L);
             }
             default -> {}
         }
