@@ -142,6 +142,10 @@ public class LegendaryItems implements Listener {
         m.lore(List.of(Component.text(d.ability, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
                 Component.text("LEGENDARY", NamedTextColor.GOLD, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false)));
         for (Map.Entry<Enchantment, Integer> e : d.ench.entrySet()) m.addEnchant(e.getKey(), e.getValue(), true);
+        if (plugin.getConfig().getBoolean("resource-pack.use-models", true)) {
+            NamespacedKey model = NamespacedKey.fromString("rumours:" + id);
+            if (model != null) m.setItemModel(model);
+        }
         m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, id);
         it.setItemMeta(m);
         return it;

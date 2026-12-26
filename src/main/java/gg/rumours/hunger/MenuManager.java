@@ -506,6 +506,23 @@ public class MenuManager implements Listener {
             plugin.autoJoin(p);
         }
         Bukkit.getScheduler().runTaskLater(plugin, () -> plugin.tags().refreshTabText(), 20L);
+        sendPack(p);
+    }
+
+    private void sendPack(Player p) {
+        String url = plugin.getConfig().getString("resource-pack.url", "");
+        String sha = plugin.getConfig().getString("resource-pack.sha1", "");
+        if (url == null || url.isBlank() || !plugin.getConfig().getBoolean("resource-pack.enabled", true)) return;
+        byte[] hash = null;
+        if (sha != null && sha.length() == 40) {
+            hash = new byte[20];
+            for (int i = 0; i < 20; i++) hash[i] = (byte) Integer.parseInt(sha.substring(i * 2, i * 2 + 2), 16);
+        }
+        final byte[] h = hash;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (p.isOnline()) p.setResourcePack(url, h, Util.comp("&cRUMOUR &7textures for legendary weapons"),
+                    plugin.getConfig().getBoolean("resource-pack.force", true));
+        }, 10L);
     }
 
     @EventHandler

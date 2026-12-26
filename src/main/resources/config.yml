@@ -139,3 +139,12 @@ cosmetics:
     - {id: lightning_storm, name: "&bLightning Storm", price: 500, icon: LIGHTNING_ROD}
     - {id: totem_rain,      name: "&aTotem Rain",      price: 400, icon: TOTEM_OF_UNDYING}
     - {id: flame_ring,      name: "&6Flame Ring",      price: 600, icon: BLAZE_ROD}
+
+# Resource pack with 3D/pixel models for the legendary weapons (built from /pack in the repo).
+# force: true = players must accept it. use-models: false = legendaries use vanilla textures.
+resource-pack:
+  enabled: true
+  force: true
+  use-models: true
+  url: "https://github.com/Dshntt/rumour-hunger-games/raw/main/pack/RumourPack.zip"
+  sha1: "9b4c58d8db5965ec9876096f1d73ae3faf0f3058"
