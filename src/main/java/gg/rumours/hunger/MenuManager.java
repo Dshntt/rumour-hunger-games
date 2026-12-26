@@ -204,7 +204,7 @@ public class MenuManager implements Listener {
             boolean has = price <= 0 || owned.contains(tid);
             boolean sel = tid.equals(st.selectedTag(id));
             ItemStack it = item(Material.NAME_TAG, String.valueOf(m.get("display")),
-                    (has ? (sel ? "&aEquipped" : "&eLeft-click to equip") : "&7Price: &6" + price + " coins &8(left-click to buy)"), "&7Right-click to preview", rarityLine(cm));
+                    has ? (sel ? "&aEquipped" : "&eClick to equip") : "&7Price: &6" + price + " coins &8(click to buy)");
             if (sel) it = glint(it);
             o[0].setItem(slot++, it);
             h.data.add(tid);
@@ -260,7 +260,7 @@ public class MenuManager implements Listener {
             boolean has = price <= 0 || st.owned(id, cat).contains(cid);
             boolean sel = cid.equals(st.selected(id, cat));
             ItemStack it = item(mat, String.valueOf(cm.get("name")),
-                    has ? (sel ? "&aEquipped" : "&eClick to equip") : "&7Price: &6" + price + " coins &8(click to buy)");
+                    (has ? (sel ? "&aEquipped" : "&eLeft-click to equip") : "&7Price: &6" + price + " coins &8(left-click to buy)"), "&7Right-click to preview", rarityLine(cm));
             if (sel) it = glint(it);
             o[0].setItem(slot++, it);
             h.data.add(cid);
