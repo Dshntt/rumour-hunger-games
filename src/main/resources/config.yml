@@ -115,6 +115,9 @@ auto-fill-teams: true       # solo players are paired up to fill teams of team-s
 auto-join-match: true      # join straight into the next match on login and after every match
 auto-lobby-on-join: true    # dedicated HG server: players are sent to the lobby with menu items on join
 
+# How ability cooldowns are shown: off | actionbar (one small line) | bossbar (3 bars at the top)
+ability-display: "off"
+
 tab:
   header: "&c&lRUMOUR HUNGER GAMES"
   footer: "&7rumours.foflare.com"

@@ -1397,11 +1397,29 @@ public class Abilities implements Listener {
         return null;
     }
 
+    private int barTick;
+
     private void updateBars() {
+        String mode = plugin.getConfig().getString("ability-display", "off");
+        barTick++;
         for (Player p : Bukkit.getOnlinePlayers()) {
             String id = activeId(p);
             String shown = barsFor.get(p.getUniqueId());
             if (id == null) { if (shown != null) hideBars(p); continue; }
+            if (!mode.equalsIgnoreCase("bossbar")) {
+                if (shown != null) hideBars(p);
+                if (mode.equalsIgnoreCase("actionbar") && barTick % 4 == 0) {
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < 3; i++) {
+                        AbilityData.Ab x = ab(id, i);
+                        long l = left(p, id, i);
+                        if (i > 0) sb.append(" &8| ");
+                        sb.append("&e").append(x.name()).append(l <= 0 ? " &a\u2714" : " &c" + String.format("%.0f", Math.ceil(l / 1000.0)) + "s");
+                    }
+                    p.sendActionBar(Util.comp(sb.toString()));
+                }
+                continue;
+            }
             BossBar[] b = bars.get(p.getUniqueId());
             if (b == null || !id.equals(shown)) {
                 hideBars(p);
