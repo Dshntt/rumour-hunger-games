@@ -371,6 +371,7 @@ public class Game {
 
     private void eliminate(Player victim, Player killer, String msg) {
         alive.remove(victim.getUniqueId());
+        plugin.stats().addDeath(victim.getUniqueId());
         if (killer != null && !killer.equals(victim)) {
             kills.merge(killer.getUniqueId(), 1, Integer::sum);
             plugin.stats().addKill(killer.getUniqueId());

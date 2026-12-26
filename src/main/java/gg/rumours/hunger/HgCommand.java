@@ -122,10 +122,12 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                 if (a.length < 2 || legend.create(a[1]) == null) { Util.send(s, "Items: " + String.join(", ", legend.ids())); return true; }
                 p.getInventory().addItem(legend.create(a[1]));
             }
+            case "recipes", "guide" -> { if (s instanceof Player p) { if (a[0].equalsIgnoreCase("guide")) plugin.menus().openGuide(p); else plugin.menus().openRecipes(p); } }
             case "legends" -> { if (s instanceof Player p) plugin.menus().openRecipes(p); }
             case "cosmetics" -> { if (s instanceof Player p) plugin.menus().openCosmetics(p); }
             case "menu" -> { if (s instanceof Player p) plugin.menus().openMain(p); }
             case "top" -> {
+                if (s instanceof Player pl && a.length == 1) { plugin.menus().openTop(pl); return true; }
                 String f = a.length > 1 ? a[1].toLowerCase() : "kills";
                 if (!List.of("kills", "wins", "coins", "games").contains(f)) f = "kills";
                 Util.send(s, "&6Top " + f + ":");
@@ -229,7 +231,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
-            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics")) out.add(x);
+            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide")) out.add(x);
             if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);

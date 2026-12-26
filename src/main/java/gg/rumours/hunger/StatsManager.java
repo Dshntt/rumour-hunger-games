@@ -29,6 +29,16 @@ public class StatsManager {
 
     public void addKill(UUID id) { add(id, "kills", 1); }
     public void addWin(UUID id) { add(id, "wins", 1); }
+    public void addDeath(UUID id) { add(id, "deaths", 1); }
+    /** 1-based rank of a player for a stat, or -1 if they have none. */
+    public int rank(UUID id, String field) {
+        int mine = get(id, field);
+        if (mine <= 0) return -1;
+        int r = 1;
+        var sec = y.getConfigurationSection("players");
+        if (sec != null) for (String key : sec.getKeys(false)) if (y.getInt("players." + key + "." + field, 0) > mine) r++;
+        return r;
+    }
     public void addGame(UUID id) { add(id, "games", 1); }
     public void addCoins(UUID id, int n) { add(id, "coins", n); }
     public int coins(UUID id) { return get(id, "coins"); }

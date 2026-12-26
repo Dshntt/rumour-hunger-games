@@ -170,6 +170,20 @@ public class LegendaryItems implements Listener {
     }
 
     /** Text lines describing a recipe, for menus. */
+    public Material[] grid(String id) {
+        Def d = defs.get(id);
+        Material[] out = new Material[9];
+        if (d == null) return out;
+        for (int r = 0; r < 3; r++) {
+            String row = r < d.shape.length ? d.shape[r] : "";
+            for (int c = 0; c < 3; c++) {
+                char ch = c < row.length() ? row.charAt(c) : ' ';
+                out[r * 3 + c] = ch == ' ' ? null : d.ing.get(ch);
+            }
+        }
+        return out;
+    }
+
     public List<String> recipeLines(String id) {
         Def d = defs.get(id);
         List<String> out = new ArrayList<>();

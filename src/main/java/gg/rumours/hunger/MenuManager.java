@@ -115,7 +115,8 @@ public class MenuManager implements Listener {
         o[0].setItem(12, item(Material.NAME_TAG, "&d&lTAGS", "&7Custom tag shown on tab and chat"));
         o[0].setItem(13, item(Material.ENDER_CHEST, "&5&lCOSMETICS", "&7Kill effects, trails and win effects"));
         o[0].setItem(22, item(Material.BOOK, "&e&lLEGENDARY RECIPES", "&7See every legendary and how to craft it"));
-        o[0].setItem(14, item(Material.ENCHANTED_BOOK, "&6&lLEADERBOARDS", "&7Top kills and wins"));
+        o[0].setItem(21, item(Material.KNOWLEDGE_BOOK, "&b&lGAME GUIDE", "&7Phases, border, events, items"));
+        o[0].setItem(14, item(Material.ENCHANTED_BOOK, "&6&lLEADERBOARDS", "&7Kills, wins, games and coins"));
         o[0].setItem(15, item(Material.WHITE_BANNER, "&b&lTEAM", "&7Create or manage your party"));
         o[0].setItem(16, item(Material.PAPER, "&f&lYOUR STATS",
                 "&7Kills: &e" + st.get(id, "kills"), "&7Wins: &e" + st.get(id, "wins"),
@@ -258,33 +259,108 @@ public class MenuManager implements Listener {
 
     public void openRecipes(Player p) {
         Inventory[] o = new Inventory[1];
-        holder("recipes", 54, "&e&lLegendary recipes", o);
-        int slot = 0;
+        MenuHolder h = holder("recipes", 54, "&e&lLegendary recipes", o);
+        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
+        int i = 0;
         for (String lid : plugin.legend().ids()) {
+            if (i >= slots.length) break;
             LegendaryItems.Def d = plugin.legend().def(lid);
-            List<String> lore = new ArrayList<>();
-            lore.add("&7" + d.ability);
-            lore.add("&8Craft in a match (3x3 grid):");
-            lore.addAll(plugin.legend().recipeLines(lid));
             ItemStack it = plugin.legend().create(lid);
             ItemMeta meta = it.getItemMeta();
             List<Component> l = new ArrayList<>();
-            for (String s : lore) l.add(Util.comp(s).decoration(TextDecoration.ITALIC, false));
+            l.add(Util.comp("&7" + d.ability).decoration(TextDecoration.ITALIC, false));
+            l.add(Component.empty());
+            l.add(Util.comp("&eClick to see the crafting recipe").decoration(TextDecoration.ITALIC, false));
             meta.lore(l);
             it.setItemMeta(meta);
-            o[0].setItem(slot++, it);
+            o[0].setItem(slots[i++], it);
+            h.data.add(lid);
         }
+        o[0].setItem(40, item(Material.CRAFTING_TABLE, "&6Crafting rules", "&7Legendaries can only be crafted", "&7inside a match, on a crafting table.", "&7Collect the ingredients from chests."));
         o[0].setItem(49, item(Material.ARROW, "&7Back"));
         p.openInventory(o[0]);
     }
 
-    public void openTop(Player p) {
+    public void openRecipe(Player p, String lid) {
         Inventory[] o = new Inventory[1];
-        holder("top", 27, "&6&lLeaderboards", o);
-        o[0].setItem(11, topItem(Material.DIAMOND_SWORD, "&c&lTOP KILLS", "kills"));
-        o[0].setItem(13, topItem(Material.NETHER_STAR, "&6&lTOP WINS", "wins"));
-        o[0].setItem(15, topItem(Material.GOLD_INGOT, "&e&lTOP COINS", "coins"));
-        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        MenuHolder h = holder("recipe", 45, "&e&lRecipe", o);
+        h.data.add(lid);
+        LegendaryItems.Def d = plugin.legend().def(lid);
+        if (d == null) { openRecipes(p); return; }
+        Material[] grid = plugin.legend().grid(lid);
+        int[] gs = {10, 11, 12, 19, 20, 21, 28, 29, 30};
+        for (int i = 0; i < 9; i++) {
+            if (grid[i] == null) o[0].setItem(gs[i], new ItemStack(Material.AIR));
+            else {
+                ItemStack ing = new ItemStack(grid[i]);
+                ItemMeta m = ing.getItemMeta();
+                m.lore(List.of(Util.comp("&7Ingredient").decoration(TextDecoration.ITALIC, false)));
+                ing.setItemMeta(m);
+                o[0].setItem(gs[i], ing);
+            }
+        }
+        o[0].setItem(15, item(Material.LIME_STAINED_GLASS_PANE, "&a=>"));
+        o[0].setItem(24, plugin.legend().create(lid));
+        o[0].setItem(33, item(Material.BOOK, "&e&l" + d.name, "&7" + d.ability));
+        o[0].setItem(40, item(Material.ARROW, "&7Back to recipes"));
+        p.openInventory(o[0]);
+    }
+
+    private ItemStack head(String name, String title, String... lore) {
+        ItemStack it = new ItemStack(Material.PLAYER_HEAD);
+        org.bukkit.inventory.meta.SkullMeta sm = (org.bukkit.inventory.meta.SkullMeta) it.getItemMeta();
+        try { sm.setPlayerProfile(Bukkit.createProfile(name)); } catch (Exception ignored) { }
+        sm.displayName(Util.comp(title).decoration(TextDecoration.ITALIC, false));
+        List<Component> l = new ArrayList<>();
+        for (String s : lore) l.add(Util.comp(s).decoration(TextDecoration.ITALIC, false));
+        sm.lore(l);
+        it.setItemMeta(sm);
+        return it;
+    }
+
+    public void openTop(Player p) { openTop(p, "kills"); }
+
+    public void openTop(Player p, String field) {
+        Inventory[] o = new Inventory[1];
+        String label = switch (field) { case "wins" -> "Wins"; case "games" -> "Games played"; case "coins" -> "Coins"; default -> "Kills"; };
+        MenuHolder h = holder("top", 54, "&6&lLeaderboard: " + label, o);
+        h.data.add(field);
+        int[] slots = {13, 21, 23, 29, 30, 31, 32, 33, 38, 42};
+        String[] medal = {"&6&l#1 ", "&f&l#2 ", "&c&l#3 "};
+        int i = 0;
+        for (Map.Entry<String, Integer> e : plugin.stats().top(field, 10)) {
+            String t = (i < 3 ? medal[i] : "&7#" + (i + 1) + " ") + "&f" + e.getKey();
+            o[0].setItem(slots[i], head(e.getKey(), t, "&7" + label + ": &e" + e.getValue()));
+            i++;
+        }
+        if (i == 0) o[0].setItem(22, item(Material.BARRIER, "&7No data yet", "&7Play a match to appear here"));
+        UUID id = p.getUniqueId();
+        int rank = plugin.stats().rank(id, field);
+        o[0].setItem(45, head(p.getName(), "&b&lYou", "&7" + label + ": &e" + plugin.stats().get(id, field),
+                "&7Rank: &e" + (rank < 0 ? "unranked" : "#" + rank)));
+        o[0].setItem(47, item(Material.DIAMOND_SWORD, (field.equals("kills") ? "&a" : "&c") + "&lKills"));
+        o[0].setItem(48, item(Material.NETHER_STAR, (field.equals("wins") ? "&a" : "&6") + "&lWins"));
+        o[0].setItem(49, item(Material.CLOCK, (field.equals("games") ? "&a" : "&e") + "&lGames"));
+        o[0].setItem(50, item(Material.GOLD_INGOT, (field.equals("coins") ? "&a" : "&e") + "&lCoins"));
+        o[0].setItem(53, item(Material.ARROW, "&7Back"));
+        p.openInventory(o[0]);
+    }
+
+    public void openGuide(Player p) {
+        Inventory[] o = new Inventory[1];
+        holder("guide", 36, "&b&lGame guide", o);
+        o[0].setItem(10, item(Material.CLOCK, "&e&lMatch phases", "&7Waiting, cage countdown, grace period,", "&7fight, then deathmatch.", "&7Winner gets coins and a win effect."));
+        o[0].setItem(11, item(Material.BARRIER, "&c&lBorder", "&7The border shrinks in stages.", "&7Outside it you take damage.", "&7Final stage is the deathmatch."));
+        o[0].setItem(12, item(Material.CHEST, "&6&lChests", "&7Gold beam = cornucopia loot (best).", "&7White beam = normal chest.", "&7Chests refill later in the match."));
+        o[0].setItem(13, item(Material.ENDER_CHEST, "&d&lSupply drops & feast", "&7Drops fall from the sky with rare loot.", "&7Follow the beam particles."));
+        o[0].setItem(14, item(Material.TNT, "&c&lRandom events", "&7Meteor shower, blackout, loot refill,", "&7low gravity, mob wave, speed rush."));
+        o[0].setItem(15, item(Material.COMPASS, "&b&lTracker & skill", "&7Slot 9: tracker compass (nearest enemy).", "&7Slot 8: your class skill."));
+        o[0].setItem(16, item(Material.CHEST_MINECART, "&e&lDeath crates", "&7When a player dies, their items", "&7stay in a glowing crate."));
+        o[0].setItem(19, item(Material.WHITE_BANNER, "&b&lTeams", "&7/hg team invite <player>", "&7/hg tc <msg> for team chat."));
+        o[0].setItem(20, item(Material.IRON_SWORD, "&a&lClasses", "&7miner, warrior, archer, looter, trapper.", "&7Upgrade with coins (max level 5)."));
+        o[0].setItem(21, item(Material.NETHER_STAR, "&6&lLegendaries", "&7Craft them mid-match from chest loot.", "&7See the Recipes menu."));
+        o[0].setItem(22, item(Material.NAME_TAG, "&d&lTags & cosmetics", "&7Buy with coins from winning and kills."));
+        o[0].setItem(31, item(Material.ARROW, "&7Back"));
         p.openInventory(o[0]);
     }
 
@@ -356,6 +432,7 @@ public class MenuManager implements Listener {
                     case 12 -> openTags(p);
                     case 13 -> openCosmetics(p);
                     case 22 -> openRecipes(p);
+                    case 21 -> openGuide(p);
                     case 14 -> openTop(p);
                     case 15 -> openTeam(p);
                     default -> {}
@@ -408,8 +485,23 @@ public class MenuManager implements Listener {
                 plugin.stats().save();
                 openTags(p);
             }
-            case "top" -> { if (slot == 22) openMain(p); }
-            case "recipes" -> { if (slot == 49) openMain(p); }
+            case "top" -> {
+                switch (slot) {
+                    case 47 -> openTop(p, "kills");
+                    case 48 -> openTop(p, "wins");
+                    case 49 -> openTop(p, "games");
+                    case 50 -> openTop(p, "coins");
+                    case 53 -> openMain(p);
+                    default -> {}
+                }
+            }
+            case "recipes" -> {
+                if (slot == 49) { openMain(p); return; }
+                int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
+                for (int i = 0; i < slots.length && i < h.data.size(); i++) if (slots[i] == slot) { openRecipe(p, h.data.get(i)); return; }
+            }
+            case "recipe" -> { if (slot == 40) openRecipes(p); }
+            case "guide" -> { if (slot == 31) openMain(p); }
             case "cos" -> {
                 switch (slot) {
                     case 11 -> openCosCat(p, "kill");
