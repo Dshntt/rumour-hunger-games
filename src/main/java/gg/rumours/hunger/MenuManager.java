@@ -1,0 +1,451 @@
+package gg.rumours.hunger;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.GameMode;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** In-game GUI menus, lobby hotbar items and lobby protection. */
+public class MenuManager implements Listener {
+    private final HungerPlugin plugin;
+    private final NamespacedKey lobbyKey;
+
+    static class MenuHolder implements InventoryHolder {
+        final String type;
+        final List<String> data = new ArrayList<>();
+        Inventory inv;
+        MenuHolder(String type) { this.type = type; }
+        @Override public Inventory getInventory() { return inv; }
+    }
+
+    public MenuManager(HungerPlugin plugin) {
+        this.plugin = plugin;
+        this.lobbyKey = new NamespacedKey(plugin, "lobbyitem");
+    }
+
+    // ---------- item helpers ----------
+    static ItemStack item(Material m, String name, String... lore) {
+        ItemStack it = new ItemStack(m);
+        ItemMeta meta = it.getItemMeta();
+        meta.displayName(Util.comp(name).decoration(TextDecoration.ITALIC, false));
+        List<Component> l = new ArrayList<>();
+        for (String s : lore) l.add(Util.comp(s).decoration(TextDecoration.ITALIC, false));
+        if (!l.isEmpty()) meta.lore(l);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    private ItemStack glint(ItemStack it) {
+        ItemMeta m = it.getItemMeta();
+        m.setEnchantmentGlintOverride(true);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    private MenuHolder holder(String type, int size, String title, Inventory[] out) {
+        MenuHolder h = new MenuHolder(type);
+        h.inv = Bukkit.createInventory(h, size, Util.comp(title));
+        ItemStack pane = item(Material.GRAY_STAINED_GLASS_PANE, " ");
+        for (int i = 0; i < size; i++) h.inv.setItem(i, pane);
+        out[0] = h.inv;
+        return h;
+    }
+
+    // ---------- lobby hotbar ----------
+    private ItemStack lobbyItem(Material m, String name, String action, String... lore) {
+        ItemStack it = item(m, name, lore);
+        ItemMeta meta = it.getItemMeta();
+        meta.getPersistentDataContainer().set(lobbyKey, PersistentDataType.STRING, action);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    private String actionOf(ItemStack it) {
+        if (it == null || !it.hasItemMeta()) return null;
+        return it.getItemMeta().getPersistentDataContainer().get(lobbyKey, PersistentDataType.STRING);
+    }
+
+    public void giveLobbyItems(Player p, boolean inGame) {
+        p.getInventory().setItem(0, lobbyItem(Material.COMPASS, "&a&lPlay &7(right-click)", "play", "&7Pick an arena"));
+        p.getInventory().setItem(1, lobbyItem(Material.IRON_SWORD, "&e&lClasses", "classes", "&7Choose and upgrade your class"));
+        p.getInventory().setItem(2, lobbyItem(Material.NAME_TAG, "&d&lTags", "tags", "&7Custom player tags"));
+        p.getInventory().setItem(4, lobbyItem(Material.NETHER_STAR, "&6&lMenu", "menu", "&7Main menu"));
+        if (inGame) p.getInventory().setItem(8, lobbyItem(Material.RED_BED, "&c&lLeave", "leave", "&7Back to the lobby"));
+    }
+
+    // ---------- menus ----------
+    public void openMain(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("main", 27, "&c&lRUMOUR HUNGER GAMES", o);
+        UUID id = p.getUniqueId();
+        StatsManager st = plugin.stats();
+        o[0].setItem(10, item(Material.DIAMOND_SWORD, "&a&lPLAY", "&7Choose an arena and join a match"));
+        o[0].setItem(11, item(Material.IRON_CHESTPLATE, "&e&lCLASSES", "&7Your class: &f" + (st.playerClass(id) == null ? "none" : st.playerClass(id))));
+        o[0].setItem(12, item(Material.NAME_TAG, "&d&lTAGS", "&7Custom tag shown on tab and chat"));
+        o[0].setItem(14, item(Material.ENCHANTED_BOOK, "&6&lLEADERBOARDS", "&7Top kills and wins"));
+        o[0].setItem(15, item(Material.WHITE_BANNER, "&b&lTEAM", "&7Create or manage your party"));
+        o[0].setItem(16, item(Material.PAPER, "&f&lYOUR STATS",
+                "&7Kills: &e" + st.get(id, "kills"), "&7Wins: &e" + st.get(id, "wins"),
+                "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)));
+        p.openInventory(h.inv);
+    }
+
+    public void openArenas(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("arenas", 27, "&a&lChoose an arena", o);
+        int slot = 10;
+        for (Arena a : plugin.arenas().all()) {
+            if (slot > 16) break;
+            Game g = plugin.games().get(a);
+            ItemStack it;
+            if (!a.ready()) it = item(Material.GRAY_CONCRETE, "&7" + a.name, "&cNot set up");
+            else if (g.state == Game.State.WAITING || g.state == Game.State.STARTING)
+                it = item(Material.LIME_CONCRETE, "&a" + a.name, "&7Players: &f" + g.players.size() + "/" + plugin.getConfig().getInt("max-players", 24), "&eClick to join");
+            else it = item(Material.RED_CONCRETE, "&c" + a.name, "&7In progress (" + g.alive.size() + " alive)");
+            o[0].setItem(slot, it);
+            h.data.add(a.name);
+            slot++;
+        }
+        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        p.openInventory(h.inv);
+    }
+
+    private String perk(String c) {
+        return switch (c) {
+            case "miner" -> "Pickaxe with Efficiency, extra torches";
+            case "warrior" -> "Sword plus leather armor at higher levels";
+            case "archer" -> "Bow with more arrows each level";
+            case "looter" -> "Cooked food and gold ingots";
+            case "trapper" -> "Cobwebs, flint and steel, lava at level 3+";
+            default -> "";
+        };
+    }
+
+    private Material classIcon(String c) {
+        return switch (c) {
+            case "miner" -> Material.STONE_PICKAXE;
+            case "warrior" -> Material.STONE_SWORD;
+            case "archer" -> Material.BOW;
+            case "looter" -> Material.GOLD_INGOT;
+            default -> Material.COBWEB;
+        };
+    }
+
+    public void openClasses(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("classes", 27, "&e&lClasses", o);
+        UUID id = p.getUniqueId();
+        StatsManager st = plugin.stats();
+        int slot = 10;
+        for (String c : Kits.NAMES) {
+            int lvl = st.classLevel(id, c);
+            boolean sel = c.equals(st.playerClass(id));
+            ItemStack it = item(classIcon(c), (sel ? "&a&l" : "&e") + c.toUpperCase(),
+                    "&7" + perk(c), "&7Level: &f" + lvl + "&7/5",
+                    lvl >= 5 ? "&aMax level" : "&7Upgrade cost: &6" + st.upgradeCost(id, c) + " coins",
+                    sel ? "&aSelected" : "&eLeft-click: select", "&eRight-click: upgrade");
+            if (sel) it = glint(it);
+            o[0].setItem(slot++, it);
+            h.data.add(c);
+        }
+        o[0].setItem(4, item(Material.GOLD_NUGGET, "&6Coins: &f" + st.coins(id)));
+        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        p.openInventory(h.inv);
+    }
+
+    public void openTags(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("tags", 36, "&d&lTags", o);
+        UUID id = p.getUniqueId();
+        StatsManager st = plugin.stats();
+        List<String> owned = st.ownedTags(id);
+        int slot = 0;
+        for (Map<?, ?> m : plugin.getConfig().getMapList("tags")) {
+            if (slot >= 27) break;
+            String tid = String.valueOf(m.get("id"));
+            int price = m.get("price") instanceof Number n ? n.intValue() : 0;
+            boolean has = price <= 0 || owned.contains(tid);
+            boolean sel = tid.equals(st.selectedTag(id));
+            ItemStack it = item(Material.NAME_TAG, String.valueOf(m.get("display")),
+                    has ? (sel ? "&aEquipped" : "&eClick to equip") : "&7Price: &6" + price + " coins &8(click to buy)");
+            if (sel) it = glint(it);
+            o[0].setItem(slot++, it);
+            h.data.add(tid);
+        }
+        o[0].setItem(30, item(Material.BARRIER, "&cRemove tag"));
+        o[0].setItem(31, item(Material.ARROW, "&7Back"));
+        o[0].setItem(32, item(Material.GOLD_NUGGET, "&6Coins: &f" + st.coins(id)));
+        p.openInventory(h.inv);
+    }
+
+    private ItemStack topItem(Material m, String title, String field) {
+        List<String> lore = new ArrayList<>();
+        int i = 1;
+        for (Map.Entry<String, Integer> e : plugin.stats().top(field, 10)) lore.add("&7#" + i++ + " &f" + e.getKey() + " &8- &e" + e.getValue());
+        if (lore.isEmpty()) lore.add("&7No data yet");
+        return item(m, title, lore.toArray(new String[0]));
+    }
+
+    public void openTop(Player p) {
+        Inventory[] o = new Inventory[1];
+        holder("top", 27, "&6&lLeaderboards", o);
+        o[0].setItem(11, topItem(Material.DIAMOND_SWORD, "&c&lTOP KILLS", "kills"));
+        o[0].setItem(13, topItem(Material.NETHER_STAR, "&6&lTOP WINS", "wins"));
+        o[0].setItem(15, topItem(Material.GOLD_INGOT, "&e&lTOP COINS", "coins"));
+        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        p.openInventory(o[0]);
+    }
+
+    public void openTeam(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("team", 27, "&b&lTeam", o);
+        UUID id = p.getUniqueId();
+        List<String> lore = new ArrayList<>();
+        for (String n : plugin.teams().names(id)) lore.add("&7- &f" + n);
+        if (lore.isEmpty()) lore.add("&7You are not in a party");
+        lore.add("&7Max size: &f" + plugin.teams().maxSize());
+        o[0].setItem(11, item(Material.WHITE_BANNER, "&b&lYour party", lore.toArray(new String[0])));
+        o[0].setItem(13, item(Material.EMERALD, "&a&lInvite a player", "&7Pick from online players"));
+        o[0].setItem(15, item(Material.BARRIER, "&cLeave party"));
+        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        p.openInventory(h.inv);
+    }
+
+    public void openInvite(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("invite", 54, "&a&lInvite a player", o);
+        int slot = 0;
+        for (Player t : Bukkit.getOnlinePlayers()) {
+            if (t.equals(p) || plugin.teams().inParty(t.getUniqueId()) || slot >= 45) continue;
+            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+            SkullMeta sm = (SkullMeta) head.getItemMeta();
+            sm.setOwningPlayer(t);
+            sm.displayName(Util.comp("&f" + t.getName()).decoration(TextDecoration.ITALIC, false));
+            sm.lore(List.of(Util.comp("&eClick to invite").decoration(TextDecoration.ITALIC, false)));
+            head.setItemMeta(sm);
+            o[0].setItem(slot++, head);
+            h.data.add(t.getName());
+        }
+        o[0].setItem(49, item(Material.ARROW, "&7Back"));
+        p.openInventory(h.inv);
+    }
+
+    // ---------- click handling ----------
+    @EventHandler
+    public void onClick(InventoryClickEvent e) {
+        if (!(e.getWhoClicked() instanceof Player p)) return;
+        InventoryHolder top = e.getView().getTopInventory().getHolder();
+        if (top instanceof MenuHolder h) {
+            e.setCancelled(true);
+            if (e.getClickedInventory() == null || !e.getClickedInventory().equals(e.getView().getTopInventory())) return;
+            handle(p, h, e.getRawSlot(), e.getClick());
+            return;
+        }
+        // lobby items can't be moved around while not in an active match
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        if ((g == null || !g.active()) && !p.hasPermission("hg.admin")) {
+            if (actionOf(e.getCurrentItem()) != null || actionOf(e.getCursor()) != null) e.setCancelled(true);
+            if (e.getClick() == ClickType.NUMBER_KEY) e.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent e) {
+        if (e.getView().getTopInventory().getHolder() instanceof MenuHolder) e.setCancelled(true);
+    }
+
+    private void handle(Player p, MenuHolder h, int slot, ClickType click) {
+        UUID id = p.getUniqueId();
+        switch (h.type) {
+            case "main" -> {
+                switch (slot) {
+                    case 10 -> openArenas(p);
+                    case 11 -> openClasses(p);
+                    case 12 -> openTags(p);
+                    case 14 -> openTop(p);
+                    case 15 -> openTeam(p);
+                    default -> {}
+                }
+            }
+            case "arenas" -> {
+                if (slot == 22) { openMain(p); return; }
+                int i = slot - 10;
+                if (i < 0 || i >= h.data.size()) return;
+                p.closeInventory();
+                Bukkit.dispatchCommand(p, "hg join " + h.data.get(i));
+            }
+            case "classes" -> {
+                if (slot == 22) { openMain(p); return; }
+                int i = slot - 10;
+                if (i < 0 || i >= h.data.size()) return;
+                String c = h.data.get(i);
+                if (click.isRightClick()) {
+                    int cost = plugin.stats().upgradeCost(id, c);
+                    if (plugin.stats().upgrade(id, c)) Util.send(p, c + " upgraded to level " + plugin.stats().classLevel(id, c) + " for " + cost + " coins.");
+                    else Util.send(p, "You need " + cost + " coins (max level 5).");
+                } else {
+                    plugin.stats().setClass(id, c);
+                    Util.send(p, "Class set to &e" + c + "&7. It applies when the next match starts.");
+                }
+                plugin.stats().save();
+                openClasses(p);
+            }
+            case "tags" -> {
+                if (slot == 31) { openMain(p); return; }
+                if (slot == 30) {
+                    plugin.stats().setTag(id, null);
+                    plugin.tags().apply(p);
+                    plugin.stats().save();
+                    openTags(p);
+                    return;
+                }
+                if (slot < 0 || slot >= h.data.size()) return;
+                String tid = h.data.get(slot);
+                int price = 0;
+                for (Map<?, ?> m : plugin.getConfig().getMapList("tags"))
+                    if (tid.equals(String.valueOf(m.get("id"))) && m.get("price") instanceof Number n) price = n.intValue();
+                if (price > 0 && !plugin.stats().ownedTags(id).contains(tid)) {
+                    if (!plugin.stats().spend(id, price)) { Util.send(p, "You need " + price + " coins for that tag."); return; }
+                    plugin.stats().addTag(id, tid);
+                    Util.send(p, "Tag unlocked!");
+                }
+                plugin.stats().setTag(id, tid);
+                plugin.tags().apply(p);
+                plugin.stats().save();
+                openTags(p);
+            }
+            case "top" -> { if (slot == 22) openMain(p); }
+            case "team" -> {
+                switch (slot) {
+                    case 13 -> openInvite(p);
+                    case 15 -> { plugin.teams().leave(p); openTeam(p); }
+                    case 22 -> openMain(p);
+                    default -> {}
+                }
+            }
+            case "invite" -> {
+                if (slot == 49) { openTeam(p); return; }
+                if (slot < 0 || slot >= h.data.size()) return;
+                Player t = Bukkit.getPlayerExact(h.data.get(slot));
+                if (t == null) { Util.send(p, "That player went offline."); return; }
+                plugin.teams().invite(p, t);
+                p.closeInventory();
+            }
+            default -> {}
+        }
+    }
+
+    // ---------- lobby items ----------
+    @EventHandler
+    public void onInteract(PlayerInteractEvent e) {
+        if (e.getHand() != EquipmentSlot.HAND) return;
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        String a = actionOf(e.getItem());
+        if (a == null) return;
+        e.setCancelled(true);
+        Player p = e.getPlayer();
+        switch (a) {
+            case "play" -> openArenas(p);
+            case "classes" -> openClasses(p);
+            case "tags" -> openTags(p);
+            case "menu" -> openMain(p);
+            case "leave" -> Bukkit.dispatchCommand(p, "hg leave");
+            default -> {}
+        }
+    }
+
+    @EventHandler
+    public void onDrop(PlayerDropItemEvent e) {
+        Game g = plugin.games().byPlayer(e.getPlayer().getUniqueId());
+        if (actionOf(e.getItemDrop().getItemStack()) != null || ((g == null || !g.active()) && !e.getPlayer().hasPermission("hg.admin"))) e.setCancelled(true);
+    }
+
+    // ---------- join, quit, lobby protection ----------
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        plugin.stats().setName(p.getUniqueId(), p.getName());
+        plugin.tags().apply(p);
+        plugin.tags().nametags(Bukkit.getScoreboardManager().getMainScoreboard(), Bukkit.getOnlinePlayers());
+        if (plugin.getConfig().getBoolean("auto-lobby-on-join", true)) {
+            p.getInventory().clear();
+            p.getInventory().setArmorContents(new ItemStack[4]);
+            p.setHealth(20.0);
+            p.setFoodLevel(20);
+            p.setGameMode(GameMode.ADVENTURE);
+            p.teleport(plugin.lobby());
+            giveLobbyItems(p, false);
+        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> plugin.tags().refreshTabText(), 20L);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        plugin.teams().quit(e.getPlayer());
+        plugin.effects().clearBar(e.getPlayer().getUniqueId());
+        plugin.stats().save();
+    }
+
+    private boolean inLobby(Player p) {
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        return g == null || !g.active();
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        if (inLobby(e.getPlayer()) && !e.getPlayer().hasPermission("hg.admin")) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent e) {
+        if (inLobby(e.getPlayer()) && !e.getPlayer().hasPermission("hg.admin")) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent e) {
+        if (e.getEntity() instanceof Player p && inLobby(p)) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFood(FoodLevelChangeEvent e) {
+        if (e.getEntity() instanceof Player p && inLobby(p)) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onMove(PlayerMoveEvent e) {
+        if (e.getTo() == null || e.getTo().getY() > -20) return;
+        Player p = e.getPlayer();
+        if (inLobby(p)) p.teleport(plugin.lobby());
+    }
+}

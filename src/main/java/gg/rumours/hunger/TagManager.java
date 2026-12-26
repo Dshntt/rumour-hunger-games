@@ -1,0 +1,96 @@
+package gg.rumours.hunger;
+
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Rank prefixes, custom player tags, tab list and name tags.
+ * Ranks are read from LuckPerms groups using the permission "group.&lt;name&gt;" (no LuckPerms API needed).
+ */
+public class TagManager {
+    private final HungerPlugin plugin;
+
+    public TagManager(HungerPlugin plugin) { this.plugin = plugin; }
+
+    private List<Map<?, ?>> ranks() { return plugin.getConfig().getMapList("ranks"); }
+
+    public int rankIndex(Player p) {
+        List<Map<?, ?>> r = ranks();
+        for (int i = 0; i < r.size(); i++) {
+            Object g = r.get(i).get("group");
+            if (g != null && p.hasPermission("group." + g)) return i;
+        }
+        return r.size();
+    }
+
+    public String prefix(Player p) {
+        List<Map<?, ?>> r = ranks();
+        int i = rankIndex(p);
+        if (i < r.size() && r.get(i).get("prefix") != null) return String.valueOf(r.get(i).get("prefix"));
+        return plugin.getConfig().getString("default-prefix", "&7");
+    }
+
+    public String nameColor(Player p) {
+        List<Map<?, ?>> r = ranks();
+        int i = rankIndex(p);
+        if (i < r.size() && r.get(i).get("color") != null) return String.valueOf(r.get(i).get("color"));
+        return "&7";
+    }
+
+    /** Display text of a tag id, or null. */
+    public String tagDisplay(String id) {
+        if (id == null) return null;
+        for (Map<?, ?> m : plugin.getConfig().getMapList("tags")) {
+            if (id.equals(String.valueOf(m.get("id")))) return String.valueOf(m.get("display"));
+        }
+        return null;
+    }
+
+    public String tagOf(Player p) { return tagDisplay(plugin.stats().selectedTag(p.getUniqueId())); }
+
+    /** Prefix + name + custom tag, in & colour codes. */
+    public String full(Player p) {
+        String t = tagOf(p);
+        return prefix(p) + nameColor(p) + p.getName() + (t == null ? "" : " " + t);
+    }
+
+    public void apply(Player p) {
+        Component c = Util.comp(full(p));
+        p.displayName(c);
+        p.playerListName(c);
+    }
+
+    public void applyAll() {
+        for (Player p : Bukkit.getOnlinePlayers()) apply(p);
+        refreshTabText();
+    }
+
+    public void refreshTabText() {
+        String header = plugin.getConfig().getString("tab.header", "&c&lRUMOUR HUNGER GAMES");
+        String footer = plugin.getConfig().getString("tab.footer", "&7rumours.foflare.com");
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            p.sendPlayerListHeaderAndFooter(
+                    Util.comp(header + "\n&7Online: &f" + Bukkit.getOnlinePlayers().size()),
+                    Util.comp(footer + "\n&7Ping: &a" + p.getPing() + "ms"));
+        }
+    }
+
+    /** Draws rank prefixes above heads and sorts the tab list by rank, on the given scoreboard. */
+    public void nametags(Scoreboard sb, Collection<? extends Player> players) {
+        for (Player p : players) {
+            String tn = String.format("%02d", Math.min(99, rankIndex(p))) + p.getName();
+            if (tn.length() > 16) tn = tn.substring(0, 16);
+            Team t = sb.getTeam(tn);
+            if (t == null) t = sb.registerNewTeam(tn);
+            t.prefix(Util.comp(prefix(p)));
+            if (!t.hasEntry(p.getName())) t.addEntry(p.getName());
+        }
+    }
+}

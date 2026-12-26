@@ -1,0 +1,103 @@
+# RUMOUR Hunger Games config
+lobby-world: world
+min-players: 2
+max-players: 24
+countdown-seconds: 30
+grace-seconds: 720          # 12 minute no-PvP grace period (Hoplite style)
+team-mode: true             # true = duos/teams, false = everyone solo
+team-size: 2
+allow-block-break: true     # mining phase
+center-chest-radius: 12     # chests this close to the cornucopia use the "center" loot tier
+
+border:
+  initial-size: 800
+  stages:                   # "at" = seconds since the match started
+    - {at: 900, size: 400, duration: 180}
+    - {at: 1200, size: 150, duration: 120}
+    - {at: 1500, size: 40, duration: 120}
+  deathmatch-at: 1800
+  deathmatch-size: 20
+  deathmatch-duration: 90
+
+events:
+  supply-drop-every: 240    # seconds, 0 = off
+  chest-refill-every: 600   # seconds, 0 = off
+  feast-at: 700             # seconds, 0 = off
+
+rewards:
+  coins-per-kill: 10
+  coins-win: 100
+  coins-participation: 5
+
+chest-items: {min: 3, max: 6}
+
+# MATERIAL:min:max:weight
+loot-tiers:
+  normal:
+    - "OAK_PLANKS:4:16:10"
+    - "COBBLESTONE:8:24:10"
+    - "COOKED_BEEF:2:5:8"
+    - "BREAD:3:6:8"
+    - "APPLE:2:4:6"
+    - "STICK:2:8:8"
+    - "IRON_INGOT:1:4:6"
+    - "COAL:3:8:6"
+    - "LEATHER:2:5:5"
+    - "ARROW:4:12:4"
+    - "STRING:2:6:4"
+    - "BLAZE_ROD:1:1:1"
+    - "SPIDER_EYE:1:2:2"
+    - "PACKED_ICE:2:4:2"
+    - "WATER_BUCKET:1:1:2"
+  center:
+    - "IRON_INGOT:3:8:10"
+    - "DIAMOND:1:2:5"
+    - "GOLDEN_APPLE:1:2:4"
+    - "COOKED_BEEF:4:8:8"
+    - "BOW:1:1:3"
+    - "ARROW:8:16:5"
+    - "IRON_CHESTPLATE:1:1:2"
+    - "BLAZE_ROD:1:2:4"
+    - "PACKED_ICE:2:5:4"
+    - "SPIDER_EYE:1:3:4"
+    - "LIGHTNING_ROD:1:1:2"
+    - "ENDER_PEARL:1:1:2"
+  drop:
+    - "DIAMOND:2:4:8"
+    - "GOLDEN_APPLE:2:3:6"
+    - "ENDER_PEARL:1:2:4"
+    - "BLAZE_ROD:2:3:6"
+    - "LIGHTNING_ROD:1:1:4"
+    - "PACKED_ICE:3:6:5"
+    - "SPIDER_EYE:2:4:5"
+    - "IRON_INGOT:5:10:8"
+    - "DIAMOND_CHESTPLATE:1:1:2"
+    - "COOKED_BEEF:6:10:6"
+
+auto-fill-teams: true       # solo players are paired up to fill teams of team-size
+auto-lobby-on-join: true    # dedicated HG server: players are sent to the lobby with menu items on join
+
+tab:
+  header: "&c&lRUMOUR HUNGER GAMES"
+  footer: "&7rumours.foflare.com"
+
+default-prefix: "&7"
+# Ranks come from LuckPerms groups (permission "group.<name>"). First match wins, top = highest.
+ranks:
+  - {group: owner,    prefix: "&4&lOWNER &c",   color: "&c"}
+  - {group: coowner,  prefix: "&c&lCO-OWNER &c", color: "&c"}
+  - {group: dev,      prefix: "&b&lDEV &b",     color: "&b"}
+  - {group: admin,    prefix: "&c&lADMIN &c",   color: "&c"}
+  - {group: am3thyst_, prefix: "&d&lAMETHYST &d", color: "&d"}
+  - {group: rlch,     prefix: "&6&lRLCH &6",    color: "&6"}
+  - {group: vip,      prefix: "&a&lVIP &a",     color: "&a"}
+  - {group: default,  prefix: "&7",             color: "&7"}
+
+# Custom player tags. price 0 = free. Bought with HG coins in /hg menu -> Tags.
+tags:
+  - {id: rookie,   display: "&7[Rookie]",      price: 0}
+  - {id: slayer,   display: "&c[Slayer]",      price: 200}
+  - {id: hunter,   display: "&6[Hunter]",      price: 300}
+  - {id: shadow,   display: "&8[Shadow]",      price: 400}
+  - {id: legend,   display: "&e&l[LEGEND]",    price: 800}
+  - {id: rumour,   display: "&4&l[RUMOUR]",    price: 1500}

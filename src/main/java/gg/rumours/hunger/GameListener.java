@@ -1,0 +1,113 @@
+package gg.rumours.hunger;
+
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.Chest;
+import org.bukkit.block.DoubleChest;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+
+public class GameListener implements Listener {
+    private final HungerPlugin plugin;
+
+    public GameListener(HungerPlugin plugin) { this.plugin = plugin; }
+
+    static Player attackerOf(Entity damager) {
+        if (damager instanceof Player p) return p;
+        if (damager instanceof Projectile pr && pr.getShooter() instanceof Player p) return p;
+        return null;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPvp(EntityDamageByEntityEvent e) {
+        if (!(e.getEntity() instanceof Player victim)) return;
+        Game g = plugin.games().byPlayer(victim.getUniqueId());
+        if (g == null) return;
+        Player attacker = attackerOf(e.getDamager());
+        if (attacker == null) return;
+        if (attacker.equals(victim)) return;
+        if (g.state != Game.State.FIGHT && g.state != Game.State.DEATHMATCH) {
+            e.setCancelled(true);
+            return;
+        }
+        if (g.sameTeam(attacker, victim)) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        if (g == null) return;
+        if (!g.active() || !g.alive.contains(p.getUniqueId())) {
+            e.setCancelled(true);
+            return;
+        }
+        if (p.getHealth() - e.getFinalDamage() > 0) return;
+        if (p.getInventory().getItemInMainHand().getType() == Material.TOTEM_OF_UNDYING
+                || p.getInventory().getItemInOffHand().getType() == Material.TOTEM_OF_UNDYING) return;
+        e.setCancelled(true);
+        Player killer = e instanceof EntityDamageByEntityEvent ee ? attackerOf(ee.getDamager()) : null;
+        g.handleDeath(p, killer);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        Game g = plugin.games().byPlayer(e.getPlayer().getUniqueId());
+        if (g != null) g.leave(e.getPlayer(), true);
+    }
+
+    @EventHandler
+    public void onFood(FoodLevelChangeEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        if (g != null && !g.active()) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        Game g = plugin.games().byPlayer(e.getPlayer().getUniqueId());
+        if (g == null) return;
+        if (!g.active() || !g.alive.contains(e.getPlayer().getUniqueId())
+                || !plugin.getConfig().getBoolean("allow-block-break", true)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent e) {
+        Game g = plugin.games().byPlayer(e.getPlayer().getUniqueId());
+        if (g == null) return;
+        if (!g.active() || !g.alive.contains(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+
+    /** Chests fill with loot the first time they are opened in a match. */
+    @EventHandler
+    public void onOpen(InventoryOpenEvent e) {
+        if (!(e.getPlayer() instanceof Player p)) return;
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        if (g == null || g.world == null) return;
+        Inventory inv = e.getInventory();
+        InventoryHolder h = inv.getHolder();
+        Block b = null;
+        if (h instanceof Chest c) b = c.getBlock();
+        else if (h instanceof DoubleChest dc && dc.getLeftSide() instanceof Chest c2) b = c2.getBlock();
+        if (b == null || !b.getWorld().equals(g.world)) return;
+        if (g.filled.add(Game.key(b))) {
+            double radius = plugin.getConfig().getDouble("center-chest-radius", 12);
+            var corn = g.cornucopia();
+            double dx = b.getX() - corn.getX(), dz = b.getZ() - corn.getZ();
+            plugin.loot().fill(inv, Math.sqrt(dx * dx + dz * dz) <= radius ? "center" : "normal");
+        }
+    }
+}

@@ -1,0 +1,14 @@
+name: RumourHungerGames
+version: ${version}
+main: gg.rumours.hunger.HungerPlugin
+api-version: '1.21'
+description: Hoplite-style Hunger Games for RUMOUR SMP
+commands:
+  hg:
+    description: Hunger Games commands
+    aliases: [hungergames]
+permissions:
+  hg.play:
+    default: true
+  hg.admin:
+    default: op

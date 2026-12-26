@@ -1,0 +1,481 @@
+package gg.rumours.hunger;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
+import org.bukkit.GameMode;
+import org.bukkit.GameRule;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.WorldBorder;
+import org.bukkit.block.Block;
+import org.bukkit.block.Chest;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.scoreboard.Criteria;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+
+/** One arena = one Game object that cycles WAITING -> STARTING -> GRACE -> FIGHT -> DEATHMATCH -> ENDED -> WAITING. */
+public class Game {
+    public enum State { WAITING, STARTING, GRACE, FIGHT, DEATHMATCH, ENDED }
+
+    private final HungerPlugin plugin;
+    public final Arena arena;
+    public State state = State.WAITING;
+    public World world;
+    public final Set<UUID> players = new LinkedHashSet<>();
+    public final Set<UUID> alive = new HashSet<>();
+    public final Map<UUID, Integer> team = new HashMap<>();
+    public final Map<UUID, Integer> kills = new HashMap<>();
+    public final Set<String> filled = new HashSet<>();
+    private final Map<UUID, Scoreboard> boards = new HashMap<>();
+    private final Random rnd = new Random();
+    private final BukkitTask task;
+    private int countdown, elapsed, endTimer;
+    private boolean forced;
+
+    public Game(HungerPlugin plugin, Arena arena) {
+        this.plugin = plugin;
+        this.arena = arena;
+        this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+    }
+
+    private int cfgInt(String path, int def) { return plugin.getConfig().getInt(path, def); }
+    public static String key(Block b) { return b.getX() + "," + b.getY() + "," + b.getZ(); }
+    public int elapsed() { return elapsed; }
+    public boolean active() { return state == State.GRACE || state == State.FIGHT || state == State.DEATHMATCH; }
+
+    public Location cornucopia() { return world == null ? null : arena.loc(world, arena.cornucopia); }
+
+    public boolean sameTeam(Player a, Player b) {
+        Integer x = team.get(a.getUniqueId()), y = team.get(b.getUniqueId());
+        return x != null && x.equals(y);
+    }
+
+    // ---------- joining and leaving ----------
+    public boolean join(Player p) {
+        if (state != State.WAITING && state != State.STARTING) return false;
+        if (players.size() >= cfgInt("max-players", 24)) return false;
+        if (!players.add(p.getUniqueId())) return true;
+        prep(p, GameMode.ADVENTURE);
+        p.teleport(plugin.lobby());
+        plugin.menus().giveLobbyItems(p, true);
+        broadcast("&e" + p.getName() + " &7joined (" + players.size() + "/" + cfgInt("max-players", 24) + ")");
+        if (state == State.WAITING && players.size() >= cfgInt("min-players", 2)) {
+            state = State.STARTING;
+            countdown = cfgInt("countdown-seconds", 30);
+        }
+        return true;
+    }
+
+    public void leave(Player p, boolean quit) {
+        UUID id = p.getUniqueId();
+        if (!players.contains(id)) return;
+        if (active() && alive.contains(id)) {
+            dropInventory(p);
+            eliminate(p, null, "&e" + p.getName() + " &7left the game.");
+        }
+        players.remove(id);
+        alive.remove(id);
+        team.remove(id);
+        boards.remove(id);
+        plugin.effects().clearBar(id);
+        p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+        if (!quit) {
+            prep(p, GameMode.ADVENTURE);
+            p.teleport(plugin.lobby());
+            plugin.menus().giveLobbyItems(p, false);
+        }
+        if (state == State.STARTING && !forced && players.size() < cfgInt("min-players", 2)) {
+            state = State.WAITING;
+            broadcast("&cNot enough players, countdown cancelled.");
+        }
+    }
+
+    public boolean forceStart() {
+        if (players.isEmpty() || (state != State.WAITING && state != State.STARTING)) return false;
+        forced = true;
+        state = State.STARTING;
+        countdown = 5;
+        return true;
+    }
+
+    private void prep(Player p, GameMode mode) {
+        p.getInventory().clear();
+        p.getInventory().setArmorContents(new ItemStack[4]);
+        for (PotionEffect e : new ArrayList<>(p.getActivePotionEffects())) p.removePotionEffect(e.getType());
+        p.setHealth(20.0);
+        p.setFoodLevel(20);
+        p.setSaturation(20f);
+        p.setFireTicks(0);
+        p.setLevel(0);
+        p.setExp(0f);
+        p.setFallDistance(0f);
+        p.setGameMode(mode);
+    }
+
+    // ---------- ticking ----------
+    private void tick() {
+        switch (state) {
+            case WAITING -> updateBoards();
+            case STARTING -> {
+                if (!forced && players.size() < cfgInt("min-players", 2)) {
+                    state = State.WAITING;
+                    return;
+                }
+                if (countdown <= 0) {
+                    begin();
+                    return;
+                }
+                if (countdown % 10 == 0 || countdown <= 5) broadcast("&aStarting in &e" + countdown + "s");
+                if (countdown <= 5) plugin.effects().countdown(this, countdown);
+                countdown--;
+                updateBoards();
+            }
+            case GRACE, FIGHT, DEATHMATCH -> {
+                elapsed++;
+                runMatch();
+                updateBoards();
+            }
+            case ENDED -> {
+                updateBoards();
+                if (--endTimer <= 0) cleanup();
+            }
+        }
+    }
+
+    private void begin() {
+        String name = "hg_" + arena.name.toLowerCase() + "_" + (System.currentTimeMillis() % 100000);
+        try {
+            world = WorldUtil.clone(arena.template, name);
+        } catch (Exception e) {
+            broadcast("&cCould not create the arena world: " + e.getMessage());
+            plugin.getLogger().warning("Arena world failed: " + e.getMessage());
+            state = State.WAITING;
+            forced = false;
+            world = null;
+            return;
+        }
+        WorldBorder wb = world.getWorldBorder();
+        wb.setCenter(cornucopia());
+        wb.setSize(plugin.getConfig().getDouble("border.initial-size", 800));
+        world.setGameRule(GameRule.NATURAL_REGENERATION, false);
+        world.setDifficulty(Difficulty.NORMAL);
+        world.setTime(0);
+        world.setStorm(false);
+        wb.setWarningDistance(40);
+        wb.setWarningTime(15);
+        wb.setDamageAmount(1.0);
+        wb.setDamageBuffer(2.0);
+
+        alive.clear();
+        for (UUID id : new ArrayList<>(players)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) players.remove(id);
+            else alive.add(id);
+        }
+        assignTeams();
+        List<double[]> sp = new ArrayList<>(arena.spawns);
+        Collections.shuffle(sp, rnd);
+        int i = 0;
+        for (UUID id : players) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            prep(p, GameMode.SURVIVAL);
+            p.teleport(arena.loc(world, sp.get(i++ % sp.size())));
+            String cls = plugin.stats().playerClass(id);
+            Kits.apply(p, cls, plugin.stats().classLevel(id, cls == null ? "" : cls));
+            plugin.stats().addGame(id);
+        }
+        filled.clear();
+        kills.clear();
+        elapsed = 0;
+        state = State.GRACE;
+        forced = false;
+        plugin.effects().gamesBegin(this);
+        broadcast("&a&lThe games have begun! &7Grace period: &e" + cfgInt("grace-seconds", 720) / 60 + " min &7(no PvP). Mine, craft, prepare!");
+    }
+
+    private void assignTeams() {
+        team.clear();
+        boolean teams = plugin.getConfig().getBoolean("team-mode", true);
+        int size = Math.max(1, cfgInt("team-size", 2));
+        int next = 0;
+        if (!teams) {
+            for (UUID id : alive) team.put(id, next++);
+            return;
+        }
+        Map<Integer, Integer> sizes = new HashMap<>();
+        Set<UUID> placed = new HashSet<>();
+        for (UUID id : alive) {
+            if (placed.contains(id)) continue;
+            Set<UUID> party = plugin.teams().partyOf(id);
+            if (party.isEmpty()) continue;
+            int t = next++;
+            for (UUID m : party) {
+                if (alive.contains(m) && placed.add(m)) {
+                    team.put(m, t);
+                    sizes.merge(t, 1, Integer::sum);
+                }
+            }
+        }
+        List<UUID> solos = new ArrayList<>();
+        for (UUID id : alive) if (!placed.contains(id)) solos.add(id);
+        Collections.shuffle(solos, rnd);
+        boolean fill = plugin.getConfig().getBoolean("auto-fill-teams", true);
+        for (UUID id : solos) {
+            Integer target = null;
+            if (fill) {
+                for (Map.Entry<Integer, Integer> e : sizes.entrySet()) {
+                    if (e.getValue() < size) { target = e.getKey(); break; }
+                }
+            }
+            if (target == null) target = next++;
+            team.put(id, target);
+            sizes.merge(target, 1, Integer::sum);
+        }
+        for (UUID id : alive) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            List<String> mates = new ArrayList<>();
+            for (UUID o : alive) if (!o.equals(id) && team.get(o).equals(team.get(id))) mates.add(plugin.stats().name(o));
+            Util.send(p, mates.isEmpty() ? "You are playing &esolo&7." : "Your team: &a" + String.join(", ", mates));
+        }
+    }
+
+    private void runMatch() {
+        if (state == State.GRACE && elapsed >= cfgInt("grace-seconds", 720)) {
+            state = State.FIGHT;
+            broadcast("&c&lGrace period over! PvP is now enabled.");
+            plugin.effects().pvpOn(this);
+        }
+        WorldBorder wb = world.getWorldBorder();
+        for (Map<?, ?> m : plugin.getConfig().getMapList("border.stages")) {
+            int at = ((Number) m.get("at")).intValue();
+            if (elapsed == at) {
+                double size = ((Number) m.get("size")).doubleValue();
+                long dur = ((Number) m.get("duration")).longValue();
+                wb.setSize(size, dur);
+                broadcast("&6The border is shrinking to &f" + (int) size + " &6blocks!");
+                plugin.effects().borderShrink(this, (int) size);
+            }
+        }
+        int dm = cfgInt("border.deathmatch-at", 1800);
+        if (state != State.DEATHMATCH && dm > 0 && elapsed >= dm) {
+            state = State.DEATHMATCH;
+            wb.setSize(plugin.getConfig().getDouble("border.deathmatch-size", 20), cfgInt("border.deathmatch-duration", 90));
+            broadcast("&4&lDEATHMATCH! &cThe border closes in. Last one standing wins!");
+            plugin.effects().deathmatch(this);
+        }
+        int drop = cfgInt("events.supply-drop-every", 0);
+        if (drop > 0 && elapsed > 0 && elapsed % drop == 0) supplyDrop();
+        int refill = cfgInt("events.chest-refill-every", 0);
+        if (refill > 0 && elapsed > 0 && elapsed % refill == 0) {
+            filled.clear();
+            broadcast("&eAll chests have been refilled!");
+        }
+        int feast = cfgInt("events.feast-at", 0);
+        if (feast > 0 && elapsed == feast) feast();
+    }
+
+    private void supplyDrop() {
+        WorldBorder wb = world.getWorldBorder();
+        double half = wb.getSize() / 2.0 * 0.8;
+        Location c = wb.getCenter();
+        int x = (int) (c.getX() + (rnd.nextDouble() * 2 - 1) * half);
+        int z = (int) (c.getZ() + (rnd.nextDouble() * 2 - 1) * half);
+        int y = world.getHighestBlockYAt(x, z) + 1;
+        placeLootChest(x, y, z, "drop");
+        world.strikeLightningEffect(new Location(world, x, y, z));
+        plugin.effects().supplyDrop(this, new Location(world, x, y, z));
+        broadcast("&6&lSupply drop landed at &f" + x + ", " + y + ", " + z);
+    }
+
+    private void feast() {
+        Location c = cornucopia();
+        int[][] off = {{4, 0}, {-4, 0}, {0, 4}, {0, -4}};
+        for (int[] o : off) {
+            int x = c.getBlockX() + o[0], z = c.getBlockZ() + o[1];
+            placeLootChest(x, world.getHighestBlockYAt(x, z) + 1, z, "drop");
+        }
+        broadcast("&d&lThe FEAST has appeared around the cornucopia! &7Loot is waiting.");
+    }
+
+    private void placeLootChest(int x, int y, int z, String tier) {
+        Block b = world.getBlockAt(x, y, z);
+        b.setType(Material.CHEST);
+        filled.add(key(b));
+        if (b.getState() instanceof Chest ch) plugin.loot().fill(ch.getInventory(), tier);
+    }
+
+    // ---------- deaths and winning ----------
+    public void handleDeath(Player victim, Player killer) {
+        dropInventory(victim);
+        victim.setHealth(20.0);
+        String msg = killer != null && !killer.equals(victim)
+                ? "&c" + victim.getName() + " &7was slain by &e" + killer.getName()
+                : "&c" + victim.getName() + " &7has died.";
+        eliminate(victim, killer, msg);
+    }
+
+    private void dropInventory(Player p) {
+        Location l = p.getLocation();
+        for (ItemStack it : p.getInventory().getContents()) {
+            if (it != null && it.getType() != Material.AIR) l.getWorld().dropItemNaturally(l, it);
+        }
+        for (ItemStack it : p.getInventory().getArmorContents()) {
+            if (it != null && it.getType() != Material.AIR) l.getWorld().dropItemNaturally(l, it);
+        }
+        p.getInventory().clear();
+        p.getInventory().setArmorContents(new ItemStack[4]);
+    }
+
+    private void eliminate(Player victim, Player killer, String msg) {
+        alive.remove(victim.getUniqueId());
+        if (killer != null && !killer.equals(victim)) {
+            kills.merge(killer.getUniqueId(), 1, Integer::sum);
+            plugin.stats().addKill(killer.getUniqueId());
+            plugin.stats().addCoins(killer.getUniqueId(), cfgInt("rewards.coins-per-kill", 10));
+        }
+        plugin.effects().kill(victim, killer);
+        victim.setGameMode(GameMode.SPECTATOR);
+        broadcast(msg + " &8(" + alive.size() + " left)");
+        checkWin();
+    }
+
+    private void checkWin() {
+        if (!active()) return;
+        Set<Integer> teams = new HashSet<>();
+        for (UUID id : alive) teams.add(team.getOrDefault(id, -1));
+        if (teams.size() <= 1) end(teams.isEmpty() ? null : teams.iterator().next());
+    }
+
+    private void end(Integer winTeam) {
+        state = State.ENDED;
+        endTimer = 10;
+        List<String> names = new ArrayList<>();
+        List<UUID> winners = new ArrayList<>();
+        for (UUID id : players) {
+            Player p = Bukkit.getPlayer(id);
+            boolean won = winTeam != null && winTeam.equals(team.get(id));
+            plugin.stats().addCoins(id, cfgInt("rewards.coins-participation", 5));
+            if (won) {
+                plugin.stats().addWin(id);
+                winners.add(id);
+                plugin.stats().addCoins(id, cfgInt("rewards.coins-win", 100));
+                if (p != null) names.add(p.getName());
+            }
+        }
+        plugin.stats().save();
+        plugin.effects().win(this, winners);
+        broadcast("&6&l" + (names.isEmpty() ? "Nobody won this match." : "WINNER: &e" + String.join(", ", names)));
+        broadcast("&7Returning to the lobby in 10 seconds...");
+    }
+
+    private void cleanup() {
+        World old = world;
+        plugin.effects().clearBars(this);
+        for (UUID id : new ArrayList<>(players)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                prep(p, GameMode.ADVENTURE);
+                p.teleport(plugin.lobby());
+                plugin.menus().giveLobbyItems(p, false);
+                p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+            }
+        }
+        players.clear();
+        alive.clear();
+        team.clear();
+        kills.clear();
+        filled.clear();
+        boards.clear();
+        world = null;
+        state = State.WAITING;
+        forced = false;
+        WorldUtil.delete(old);
+    }
+
+    public void forceStop() {
+        task.cancel();
+        if (world != null || !players.isEmpty()) cleanup();
+    }
+
+    // ---------- scoreboard ----------
+    private void broadcast(String m) {
+        for (UUID id : players) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) p.sendMessage(Util.c("&c[HG] &7" + m));
+        }
+    }
+
+    private String fmt(int s) { return Util.fmt(s); }
+
+    private void updateBoards() {
+        for (UUID id : players) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            List<String> l = new ArrayList<>();
+            l.add("&7" + arena.name);
+            l.add("&r");
+            switch (state) {
+                case WAITING -> {
+                    l.add("&fPlayers: &e" + players.size() + "/" + cfgInt("max-players", 24));
+                    l.add("&fWaiting for players...");
+                }
+                case STARTING -> {
+                    l.add("&fPlayers: &e" + players.size());
+                    l.add("&fStarting in: &a" + countdown + "s");
+                }
+                default -> {
+                    l.add("&fPhase: &e" + state.name());
+                    l.add("&fAlive: &a" + alive.size());
+                    l.add("&fKills: &c" + kills.getOrDefault(id, 0));
+                    if (world != null) l.add("&fBorder: &6" + (int) world.getWorldBorder().getSize());
+                    l.add("&fTime: &b" + fmt(elapsed));
+                }
+            }
+            l.add("&r&r");
+            l.add("&fCoins: &6" + plugin.stats().coins(id));
+            board(p, l);
+        }
+    }
+
+    private void board(Player p, List<String> lines) {
+        Scoreboard sb = boards.computeIfAbsent(p.getUniqueId(), k -> Bukkit.getScoreboardManager().getNewScoreboard());
+        Objective o = sb.getObjective("hg");
+        if (o == null) {
+            o = sb.registerNewObjective("hg", Criteria.DUMMY,
+                    Component.text("RUMOUR HUNGER GAMES", NamedTextColor.RED, TextDecoration.BOLD));
+            o.setDisplaySlot(DisplaySlot.SIDEBAR);
+        }
+        for (String e : new ArrayList<>(sb.getEntries())) sb.resetScores(e);
+        int n = lines.size();
+        for (int i = 0; i < n; i++) o.getScore(Util.c(lines.get(i)) + "\u00a7" + Integer.toHexString(i)).setScore(n - i);
+        List<Player> inGame = new ArrayList<>();
+        for (UUID pid : players) {
+            Player q = Bukkit.getPlayer(pid);
+            if (q != null) inGame.add(q);
+        }
+        plugin.tags().nametags(sb, inGame);
+        if (!p.getScoreboard().equals(sb)) p.setScoreboard(sb);
+    }
+}

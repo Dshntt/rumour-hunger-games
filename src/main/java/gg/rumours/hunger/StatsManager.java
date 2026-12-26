@@ -1,0 +1,87 @@
+package gg.rumours.hunger;
+
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Simple YAML stats and coins. plugins/RumourHungerGames/stats.yml can feed the website leaderboard. */
+public class StatsManager {
+    private final HungerPlugin plugin;
+    private final File file;
+    private final YamlConfiguration y;
+
+    public StatsManager(HungerPlugin plugin) {
+        this.plugin = plugin;
+        plugin.getDataFolder().mkdirs();
+        this.file = new File(plugin.getDataFolder(), "stats.yml");
+        this.y = YamlConfiguration.loadConfiguration(file);
+    }
+
+    private String k(UUID id, String f) { return "players." + id + "." + f; }
+    public int get(UUID id, String f) { return y.getInt(k(id, f), 0); }
+    private void add(UUID id, String f, int n) { y.set(k(id, f), get(id, f) + n); }
+
+    public void addKill(UUID id) { add(id, "kills", 1); }
+    public void addWin(UUID id) { add(id, "wins", 1); }
+    public void addGame(UUID id) { add(id, "games", 1); }
+    public void addCoins(UUID id, int n) { add(id, "coins", n); }
+    public int coins(UUID id) { return get(id, "coins"); }
+
+    public String playerClass(UUID id) { return y.getString(k(id, "class")); }
+    public void setClass(UUID id, String c) { y.set(k(id, "class"), c); }
+    public int classLevel(UUID id, String c) { return Math.max(1, y.getInt(k(id, "levels." + c), 1)); }
+    public int upgradeCost(UUID id, String c) { return 100 * classLevel(id, c); }
+
+    public boolean upgrade(UUID id, String c) {
+        int cost = upgradeCost(id, c);
+        if (coins(id) < cost || classLevel(id, c) >= 5) return false;
+        addCoins(id, -cost);
+        y.set(k(id, "levels." + c), classLevel(id, c) + 1);
+        return true;
+    }
+
+
+    // ---------- names, tags, leaderboards ----------
+    public void setName(UUID id, String name) { y.set(k(id, "name"), name); }
+    public String name(UUID id) { return y.getString(k(id, "name"), "unknown"); }
+    public boolean spend(UUID id, int n) {
+        if (coins(id) < n) return false;
+        addCoins(id, -n);
+        return true;
+    }
+    public List<String> ownedTags(UUID id) { return y.getStringList(k(id, "tags")); }
+    public void addTag(UUID id, String tag) {
+        List<String> l = new ArrayList<>(ownedTags(id));
+        if (!l.contains(tag)) l.add(tag);
+        y.set(k(id, "tags"), l);
+    }
+    public String selectedTag(UUID id) { return y.getString(k(id, "tag")); }
+    public void setTag(UUID id, String tag) { y.set(k(id, "tag"), tag); }
+
+    /** Top N players by a stat field (kills, wins, games, coins). Returns name -> value, highest first. */
+    public List<Map.Entry<String, Integer>> top(String field, int n) {
+        List<Map.Entry<String, Integer>> out = new ArrayList<>();
+        var sec = y.getConfigurationSection("players");
+        if (sec == null) return out;
+        for (String key : sec.getKeys(false)) {
+            int v = y.getInt("players." + key + "." + field, 0);
+            if (v > 0) out.add(Map.entry(y.getString("players." + key + ".name", "unknown"), v));
+        }
+        out.sort(Comparator.comparingInt((Map.Entry<String, Integer> e) -> e.getValue()).reversed());
+        return out.size() > n ? new ArrayList<>(out.subList(0, n)) : out;
+    }
+
+    public void save() {
+        try {
+            y.save(file);
+        } catch (IOException e) {
+            plugin.getLogger().warning("Could not save stats.yml: " + e.getMessage());
+        }
+    }
+}
