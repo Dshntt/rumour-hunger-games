@@ -17,6 +17,7 @@ public class HungerPlugin extends JavaPlugin {
     private TagManager tags;
     private Effects effects;
     private MenuManager menus;
+    private MapGenerator mapgen;
 
     @Override
     public void onEnable() {
@@ -29,6 +30,7 @@ public class HungerPlugin extends JavaPlugin {
         tags = new TagManager(this);
         effects = new Effects(this);
         menus = new MenuManager(this);
+        mapgen = new MapGenerator(this);
         games = new GameManager(this);
         getServer().getPluginManager().registerEvents(new GameListener(this), this);
         getServer().getPluginManager().registerEvents(legend, this);
@@ -60,6 +62,7 @@ public class HungerPlugin extends JavaPlugin {
     public TagManager tags() { return tags; }
     public Effects effects() { return effects; }
     public MenuManager menus() { return menus; }
+    public MapGenerator mapgen() { return mapgen; }
 
     /**
      * Where players wait between matches. If /hg setlobby was used, that spot is used.

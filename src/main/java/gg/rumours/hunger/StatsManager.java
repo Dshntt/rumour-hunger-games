@@ -77,6 +77,16 @@ public class StatsManager {
         return out.size() > n ? new ArrayList<>(out.subList(0, n)) : out;
     }
 
+    // ---------- cosmetics ----------
+    public List<String> owned(UUID id, String cat) { return y.getStringList(k(id, "cos." + cat + ".owned")); }
+    public void addOwned(UUID id, String cat, String item) {
+        List<String> l = new ArrayList<>(owned(id, cat));
+        if (!l.contains(item)) l.add(item);
+        y.set(k(id, "cos." + cat + ".owned"), l);
+    }
+    public String selected(UUID id, String cat) { return y.getString(k(id, "cos." + cat + ".sel")); }
+    public void setSelected(UUID id, String cat, String item) { y.set(k(id, "cos." + cat + ".sel"), item); }
+
     public void save() {
         try {
             y.save(file);

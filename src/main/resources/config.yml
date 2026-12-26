@@ -49,6 +49,12 @@ loot-tiers:
     - "SPIDER_EYE:1:2:2"
     - "PACKED_ICE:2:4:2"
     - "WATER_BUCKET:1:1:2"
+    - "GOLD_INGOT:1:3:4"
+    - "FEATHER:2:5:4"
+    - "REDSTONE:2:6:4"
+    - "OBSIDIAN:1:2:2"
+    - "ENDER_PEARL:1:1:1"
+    - "GOLDEN_APPLE:1:1:1"
   center:
     - "IRON_INGOT:3:8:10"
     - "DIAMOND:1:2:5"
@@ -61,7 +67,11 @@ loot-tiers:
     - "PACKED_ICE:2:5:4"
     - "SPIDER_EYE:1:3:4"
     - "LIGHTNING_ROD:1:1:2"
-    - "ENDER_PEARL:1:1:2"
+    - "ENDER_PEARL:1:2:4"
+    - "OBSIDIAN:2:4:5"
+    - "GOLD_INGOT:2:5:6"
+    - "FEATHER:2:4:4"
+    - "REDSTONE:3:6:4"
   drop:
     - "DIAMOND:2:4:8"
     - "GOLDEN_APPLE:2:3:6"
@@ -73,6 +83,10 @@ loot-tiers:
     - "IRON_INGOT:5:10:8"
     - "DIAMOND_CHESTPLATE:1:1:2"
     - "COOKED_BEEF:6:10:6"
+    - "OBSIDIAN:2:4:5"
+    - "GOLD_INGOT:3:6:5"
+    - "FEATHER:2:5:3"
+    - "REDSTONE:3:8:3"
 
 auto-fill-teams: true       # solo players are paired up to fill teams of team-size
 auto-join-match: true      # join straight into the next match on login and after every match
@@ -102,3 +116,26 @@ tags:
   - {id: shadow,   display: "&8[Shadow]",      price: 400}
   - {id: legend,   display: "&e&l[LEGEND]",    price: 800}
   - {id: rumour,   display: "&4&l[RUMOUR]",    price: 1500}
+
+# Cosmetics shop (coins). price 0 = free. Effects: kill = shown where you eliminate someone,
+# trail = particles behind you, win = celebration when you win.
+cosmetics:
+  kill:
+    - {id: lightning,    name: "&eLightning Strike",  price: 0,   icon: LIGHTNING_ROD}
+    - {id: flame_burst,  name: "&6Flame Burst",       price: 150, icon: BLAZE_POWDER}
+    - {id: soul_rise,    name: "&bSoul Rise",         price: 200, icon: SOUL_LANTERN}
+    - {id: heart_burst,  name: "&dHeart Burst",       price: 250, icon: PINK_DYE}
+    - {id: firework_pop, name: "&cFirework Pop",      price: 300, icon: FIREWORK_ROCKET}
+    - {id: ender_poof,   name: "&5Ender Poof",        price: 350, icon: ENDER_PEARL}
+  trail:
+    - {id: flame,   name: "&6Flame Trail",   price: 300, icon: CAMPFIRE}
+    - {id: hearts,  name: "&dHeart Trail",   price: 300, icon: RED_DYE}
+    - {id: notes,   name: "&aNote Trail",    price: 250, icon: NOTE_BLOCK}
+    - {id: snow,    name: "&fSnow Trail",    price: 250, icon: SNOWBALL}
+    - {id: ender,   name: "&5Ender Trail",   price: 400, icon: ENDER_EYE}
+    - {id: rainbow, name: "&c&lR&6&la&e&li&a&ln&b&lb&9&lo&5&lw &fTrail", price: 600, icon: AMETHYST_SHARD}
+  win:
+    - {id: fireworks,       name: "&eFirework Show",   price: 0,   icon: FIREWORK_ROCKET}
+    - {id: lightning_storm, name: "&bLightning Storm", price: 500, icon: LIGHTNING_ROD}
+    - {id: totem_rain,      name: "&aTotem Rain",      price: 400, icon: TOTEM_OF_UNDYING}
+    - {id: flame_ring,      name: "&6Flame Ring",      price: 600, icon: BLAZE_ROD}

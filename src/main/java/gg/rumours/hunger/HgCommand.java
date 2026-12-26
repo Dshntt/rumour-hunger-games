@@ -108,9 +108,11 @@ public class HgCommand implements CommandExecutor, TabCompleter {
             case "give" -> {
                 if (!admin(s) || !(s instanceof Player p)) return true;
                 var legend = plugin.legend();
-                if (a.length < 2 || legend.create(a[1]) == null) { Util.send(s, "Items: ember_blade, frost_axe, vampire_dagger, thunder_staff"); return true; }
+                if (a.length < 2 || legend.create(a[1]) == null) { Util.send(s, "Items: " + String.join(", ", legend.ids())); return true; }
                 p.getInventory().addItem(legend.create(a[1]));
             }
+            case "legends" -> { if (s instanceof Player p) plugin.menus().openRecipes(p); }
+            case "cosmetics" -> { if (s instanceof Player p) plugin.menus().openCosmetics(p); }
             case "menu" -> { if (s instanceof Player p) plugin.menus().openMain(p); }
             case "top" -> {
                 String f = a.length > 1 ? a[1].toLowerCase() : "kills";
@@ -171,6 +173,11 @@ public class HgCommand implements CommandExecutor, TabCompleter {
             return;
         }
         String sub = a[1].toLowerCase();
+        if (sub.equals("generate")) {
+            if (a.length < 3 || !(s instanceof Player gp)) { Util.send(s, "Usage: /hg arena generate <name> (players only)"); return; }
+            plugin.mapgen().generate(gp, a[2]);
+            return;
+        }
         if (sub.equals("create")) {
             if (a.length < 4) { Util.send(s, "Usage: /hg arena create <name> <templateWorld>"); return; }
             plugin.arenas().create(a[2], a[3]);
@@ -211,7 +218,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
-            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc")) out.add(x);
+            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics")) out.add(x);
             if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);
@@ -224,9 +231,9 @@ public class HgCommand implements CommandExecutor, TabCompleter {
         } else if (a.length == 2 && a[0].equalsIgnoreCase("top")) {
             out.addAll(List.of("kills", "wins", "coins", "games"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("arena")) {
-            out.addAll(List.of("create", "setcornucopia", "addspawn", "clearspawns", "info", "delete"));
+            out.addAll(List.of("generate", "create", "setcornucopia", "addspawn", "clearspawns", "info", "delete"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("give")) {
-            out.addAll(List.of("ember_blade", "frost_axe", "vampire_dagger", "thunder_staff"));
+            out.addAll(plugin.legend().ids());
         } else if (a.length == 3 && a[0].equalsIgnoreCase("arena") && !a[1].equalsIgnoreCase("create")) {
             for (Arena ar : plugin.arenas().all()) out.add(ar.name);
         }

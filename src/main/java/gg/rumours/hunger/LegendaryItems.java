@@ -4,25 +4,34 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Keyed;
-import org.bukkit.Color;
-import org.bukkit.Location;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.Bukkit;
-import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.Color;
+import org.bukkit.GameMode;
+import org.bukkit.Keyed;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.FishHook;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -31,70 +40,111 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Four legendary items with abilities. They can only be crafted while inside a match. */
+/** 14 legendary items with abilities. They can only be crafted while inside a match. */
 public class LegendaryItems implements Listener {
+
+    public static final class Def {
+        final String id, name, ability;
+        final Material mat;
+        final TextColor color;
+        final String[] shape;
+        final Map<Character, Material> ing;
+        final Map<Enchantment, Integer> ench;
+
+        Def(String id, String name, TextColor color, Material mat, String ability, String[] shape,
+            Map<Character, Material> ing, Map<Enchantment, Integer> ench) {
+            this.id = id; this.name = name; this.color = color; this.mat = mat; this.ability = ability;
+            this.shape = shape; this.ing = ing; this.ench = ench;
+        }
+    }
+
     private final HungerPlugin plugin;
-    private final NamespacedKey idKey;
-    private final Map<UUID, Long> staffCooldown = new HashMap<>();
+    private final NamespacedKey idKey, phoenixKey;
+    private final Map<String, Def> defs = new LinkedHashMap<>();
+    private final Map<String, Long> cooldowns = new HashMap<>();
 
     public LegendaryItems(HungerPlugin plugin) {
         this.plugin = plugin;
         this.idKey = new NamespacedKey(plugin, "legend");
+        this.phoenixKey = new NamespacedKey(plugin, "phoenix_arrow");
+        define();
     }
 
+    private void add(String id, String name, TextColor c, Material m, String ability, String[] shape,
+                     Map<Character, Material> ing, Map<Enchantment, Integer> ench) {
+        defs.put(id, new Def(id, name, c, m, ability, shape, ing, ench));
+    }
+
+    private void define() {
+        add("ember_blade", "Ember Blade", NamedTextColor.GOLD, Material.DIAMOND_SWORD, "Sets enemies on fire.",
+                new String[]{" B ", " D ", " S "}, Map.of('B', Material.BLAZE_ROD, 'D', Material.DIAMOND, 'S', Material.STICK),
+                Map.of(Enchantment.SHARPNESS, 2));
+        add("frost_axe", "Frost Axe", NamedTextColor.AQUA, Material.IRON_AXE, "Slows enemies on hit.",
+                new String[]{"II ", "IS ", " S "}, Map.of('I', Material.PACKED_ICE, 'S', Material.STICK),
+                Map.of(Enchantment.SHARPNESS, 3));
+        add("vampire_dagger", "Vampire Dagger", NamedTextColor.DARK_RED, Material.IRON_SWORD, "Steals health on hit.",
+                new String[]{" E ", " I ", " S "}, Map.of('E', Material.SPIDER_EYE, 'I', Material.IRON_INGOT, 'S', Material.STICK),
+                Map.of(Enchantment.SHARPNESS, 1));
+        add("thunder_staff", "Thunder Staff", NamedTextColor.YELLOW, Material.BLAZE_ROD, "Right-click: lightning where you aim (15s).",
+                new String[]{" L ", " B ", " B "}, Map.of('L', Material.LIGHTNING_ROD, 'B', Material.BLAZE_ROD),
+                Map.of(Enchantment.UNBREAKING, 1));
+        add("shadow_blade", "Shadow Blade", NamedTextColor.DARK_PURPLE, Material.DIAMOND_SWORD, "Right-click: dash forward and turn invisible (12s).",
+                new String[]{" E ", " O ", " S "}, Map.of('E', Material.ENDER_PEARL, 'O', Material.OBSIDIAN, 'S', Material.STICK),
+                Map.of(Enchantment.SHARPNESS, 1));
+        add("gravity_hammer", "Gravity Hammer", NamedTextColor.GRAY, Material.MACE, "Right-click: ground slam that launches enemies (20s).",
+                new String[]{"IOI", " S ", " S "}, Map.of('I', Material.IRON_INGOT, 'O', Material.OBSIDIAN, 'S', Material.STICK),
+                Map.of(Enchantment.UNBREAKING, 1));
+        add("phoenix_bow", "Phoenix Bow", NamedTextColor.RED, Material.BOW, "Arrows burst into flames on impact.",
+                new String[]{" BS", "F S", " BS"}, Map.of('B', Material.BLAZE_ROD, 'S', Material.STRING, 'F', Material.FEATHER),
+                Map.of(Enchantment.POWER, 2));
+        add("hermes_boots", "Hermes Boots", NamedTextColor.WHITE, Material.DIAMOND_BOOTS, "Worn: Speed II and no fall damage.",
+                new String[]{"F F", "G G"}, Map.of('F', Material.FEATHER, 'G', Material.GOLD_INGOT),
+                Map.of(Enchantment.UNBREAKING, 1));
+        add("guardian_chestplate", "Guardian Plate", NamedTextColor.GREEN, Material.IRON_CHESTPLATE, "Worn: Resistance and reflects melee damage.",
+                new String[]{"I I", "IAI", "III"}, Map.of('I', Material.IRON_INGOT, 'A', Material.GOLDEN_APPLE),
+                Map.of(Enchantment.PROTECTION, 2));
+        add("venom_dagger", "Venom Dagger", NamedTextColor.DARK_GREEN, Material.STONE_SWORD, "Poisons enemies on hit.",
+                new String[]{"E E", " G ", " S "}, Map.of('E', Material.SPIDER_EYE, 'G', Material.GOLD_INGOT, 'S', Material.STICK),
+                Map.of(Enchantment.SHARPNESS, 2));
+        add("grapple_hook", "Grapple Hook", NamedTextColor.GOLD, Material.FISHING_ROD, "Cast onto a block to swing towards it (6s).",
+                new String[]{"  I", " IS", "I E"}, Map.of('I', Material.IRON_INGOT, 'S', Material.STRING, 'E', Material.ENDER_PEARL),
+                Map.of(Enchantment.UNBREAKING, 1));
+        add("life_staff", "Life Staff", NamedTextColor.LIGHT_PURPLE, Material.END_ROD, "Right-click: heal yourself and teammates (25s).",
+                new String[]{" G ", " A ", " S "}, Map.of('G', Material.GOLD_INGOT, 'A', Material.GOLDEN_APPLE, 'S', Material.STICK),
+                Map.of(Enchantment.UNBREAKING, 1));
+        add("void_orb", "Void Orb", NamedTextColor.DARK_AQUA, Material.ENDER_EYE, "Right-click: drag nearby enemies towards you (30s).",
+                new String[]{" O ", "OEO", " O "}, Map.of('O', Material.OBSIDIAN, 'E', Material.ENDER_PEARL),
+                Map.of(Enchantment.UNBREAKING, 1));
+        add("berserker_axe", "Berserker Axe", NamedTextColor.DARK_RED, Material.IRON_AXE, "More damage the lower your health is.",
+                new String[]{"IR ", "IS ", " S "}, Map.of('I', Material.IRON_INGOT, 'R', Material.REDSTONE, 'S', Material.STICK),
+                Map.of(Enchantment.SHARPNESS, 2));
+    }
+
+    public List<String> ids() { return new ArrayList<>(defs.keySet()); }
+    public Def def(String id) { return defs.get(id); }
+
     public ItemStack create(String id) {
-        ItemStack it;
-        ItemMeta m;
-        switch (id) {
-            case "ember_blade" -> {
-                it = new ItemStack(Material.DIAMOND_SWORD);
-                m = it.getItemMeta();
-                m.displayName(name("Ember Blade", NamedTextColor.GOLD));
-                m.lore(List.of(lore("Sets enemies on fire.")));
-                m.addEnchant(Enchantment.SHARPNESS, 2, true);
-            }
-            case "frost_axe" -> {
-                it = new ItemStack(Material.IRON_AXE);
-                m = it.getItemMeta();
-                m.displayName(name("Frost Axe", NamedTextColor.AQUA));
-                m.lore(List.of(lore("Slows enemies on hit.")));
-                m.addEnchant(Enchantment.SHARPNESS, 3, true);
-            }
-            case "vampire_dagger" -> {
-                it = new ItemStack(Material.IRON_SWORD);
-                m = it.getItemMeta();
-                m.displayName(name("Vampire Dagger", NamedTextColor.DARK_RED));
-                m.lore(List.of(lore("Steals a little health on hit.")));
-                m.addEnchant(Enchantment.SHARPNESS, 1, true);
-            }
-            case "thunder_staff" -> {
-                it = new ItemStack(Material.BLAZE_ROD);
-                m = it.getItemMeta();
-                m.displayName(name("Thunder Staff", NamedTextColor.YELLOW));
-                m.lore(List.of(lore("Right-click to call lightning (15s cooldown).")));
-                m.addEnchant(Enchantment.UNBREAKING, 1, true);
-            }
-            default -> {
-                return null;
-            }
-        }
+        Def d = defs.get(id);
+        if (d == null) return null;
+        ItemStack it = new ItemStack(d.mat);
+        ItemMeta m = it.getItemMeta();
+        m.displayName(Component.text(d.name, d.color, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false));
+        m.lore(List.of(Component.text(d.ability, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false),
+                Component.text("LEGENDARY", NamedTextColor.GOLD, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false)));
+        for (Map.Entry<Enchantment, Integer> e : d.ench.entrySet()) m.addEnchant(e.getKey(), e.getValue(), true);
         m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, id);
         it.setItemMeta(m);
         return it;
-    }
-
-    private Component name(String s, TextColor c) {
-        return Component.text(s, c, TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false);
-    }
-
-    private Component lore(String s) {
-        return Component.text(s, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false);
     }
 
     public String idOf(ItemStack it) {
@@ -102,29 +152,81 @@ public class LegendaryItems implements Listener {
         return it.getItemMeta().getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
     }
 
+    private static String pretty(Material m) {
+        StringBuilder sb = new StringBuilder();
+        for (String w : m.name().toLowerCase().split("_")) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        return sb.toString();
+    }
+
+    /** Text lines describing a recipe, for menus. */
+    public List<String> recipeLines(String id) {
+        Def d = defs.get(id);
+        List<String> out = new ArrayList<>();
+        if (d == null) return out;
+        for (String row : d.shape) {
+            StringBuilder sb = new StringBuilder("&8| ");
+            for (char c : row.toCharArray()) {
+                sb.append(c == ' ' ? "&7-" : "&f" + pretty(d.ing.get(c))).append(c == row.charAt(row.length() - 1) ? "" : "&8, ");
+            }
+            out.add(sb.toString());
+        }
+        return out;
+    }
+
     public void registerRecipes() {
-        shaped("ember_blade", new String[]{" B ", " D ", " S "},
-                Map.of('B', Material.BLAZE_ROD, 'D', Material.DIAMOND, 'S', Material.STICK));
-        shaped("frost_axe", new String[]{"II ", "IS ", " S "},
-                Map.of('I', Material.PACKED_ICE, 'S', Material.STICK));
-        shaped("vampire_dagger", new String[]{" E ", " I ", " S "},
-                Map.of('E', Material.SPIDER_EYE, 'I', Material.IRON_INGOT, 'S', Material.STICK));
-        shaped("thunder_staff", new String[]{" L ", " B ", " B "},
-                Map.of('L', Material.LIGHTNING_ROD, 'B', Material.BLAZE_ROD));
+        for (Def d : defs.values()) {
+            ShapedRecipe r = new ShapedRecipe(new NamespacedKey(plugin, d.id), create(d.id));
+            r.shape(d.shape);
+            for (Map.Entry<Character, Material> e : d.ing.entrySet()) r.setIngredient(e.getKey(), e.getValue());
+            plugin.getServer().addRecipe(r);
+        }
     }
 
-    private void shaped(String id, String[] shape, Map<Character, Material> ing) {
-        ShapedRecipe r = new ShapedRecipe(new NamespacedKey(plugin, id), create(id));
-        r.shape(shape);
-        for (Map.Entry<Character, Material> e : ing.entrySet()) r.setIngredient(e.getKey(), e.getValue());
-        plugin.getServer().addRecipe(r);
+    // ---------- helpers ----------
+    private boolean ready(Player p, String id, int seconds) {
+        String key = p.getUniqueId() + id;
+        long now = System.currentTimeMillis();
+        long last = cooldowns.getOrDefault(key, 0L);
+        if (now - last < seconds * 1000L) {
+            p.sendActionBar(Util.comp("&c" + defs.get(id).name + " recharging: &f" + ((seconds * 1000L - (now - last)) / 1000 + 1) + "s"));
+            return false;
+        }
+        cooldowns.put(key, now);
+        return true;
     }
 
-    /** Crafts only work during an active match. */
+    private List<Player> enemies(Player p, double radius) {
+        List<Player> out = new ArrayList<>();
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        for (Player t : p.getWorld().getPlayers()) {
+            if (t.equals(p) || t.getGameMode() == GameMode.SPECTATOR) continue;
+            if (t.getLocation().distance(p.getLocation()) > radius) continue;
+            if (g != null && (!g.alive.contains(t.getUniqueId()) || g.sameTeam(p, t))) continue;
+            out.add(t);
+        }
+        return out;
+    }
+
+    private List<Player> allies(Player p, double radius) {
+        List<Player> out = new ArrayList<>();
+        out.add(p);
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        if (g == null) return out;
+        for (Player t : p.getWorld().getPlayers()) {
+            if (t.equals(p) || !g.alive.contains(t.getUniqueId()) || !g.sameTeam(p, t)) continue;
+            if (t.getLocation().distance(p.getLocation()) <= radius) out.add(t);
+        }
+        return out;
+    }
+
+    // ---------- crafting ----------
     @EventHandler
     public void onPrepare(PrepareItemCraftEvent e) {
         if (!(e.getRecipe() instanceof Keyed k)) return;
-        if (!k.getKey().getNamespace().equals(idKey.getNamespace())) return;
+        if (!k.getKey().getNamespace().equals(idKey.getNamespace()) || !defs.containsKey(k.getKey().getKey())) return;
         boolean ok = false;
         for (var v : e.getViewers()) {
             if (v instanceof Player p) {
@@ -135,52 +237,97 @@ public class LegendaryItems implements Listener {
         if (!ok) e.getInventory().setResult(null);
     }
 
+    @EventHandler
+    public void onCraft(CraftItemEvent e) {
+        if (!(e.getRecipe() instanceof Keyed k) || !defs.containsKey(k.getKey().getKey())) return;
+        if (!(e.getWhoClicked() instanceof Player p)) return;
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        if (g == null) return;
+        Def d = defs.get(k.getKey().getKey());
+        for (UUID id : g.players) {
+            Player t = Bukkit.getPlayer(id);
+            if (t != null) t.sendMessage(Util.c("&c[HG] &6" + p.getName() + " &7crafted the legendary &e&l" + d.name + "&7!"));
+        }
+        p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.3);
+        p.getWorld().playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+    }
+
+    // ---------- melee effects ----------
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent e) {
+        // guardian plate reflect
+        if (e.getEntity() instanceof Player v && e.getDamager() instanceof LivingEntity att && !att.equals(v)) {
+            if ("guardian_chestplate".equals(idOf(v.getInventory().getChestplate()))) {
+                att.damage(2.0);
+                v.getWorld().spawnParticle(Particle.CRIT, v.getLocation().add(0, 1, 0), 10, 0.4, 0.5, 0.4, 0.2);
+            }
+        }
         if (!(e.getDamager() instanceof Player p)) return;
         if (!(e.getEntity() instanceof LivingEntity target)) return;
         String id = idOf(p.getInventory().getItemInMainHand());
         if (id == null) return;
+        Location t = target.getLocation().add(0, 1, 0);
         switch (id) {
             case "ember_blade" -> {
                 target.setFireTicks(100);
-                Location t = target.getLocation().add(0, 1, 0);
                 t.getWorld().spawnParticle(Particle.FLAME, t, 40, 0.4, 0.6, 0.4, 0.08);
                 t.getWorld().spawnParticle(Particle.LAVA, t, 8, 0.4, 0.5, 0.4, 0);
                 t.getWorld().playSound(t, Sound.ENTITY_BLAZE_SHOOT, 0.8f, 1.2f);
             }
             case "frost_axe" -> {
                 target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1));
-                Location t = target.getLocation().add(0, 1, 0);
                 t.getWorld().spawnParticle(Particle.SNOWFLAKE, t, 50, 0.5, 0.7, 0.5, 0.05);
                 t.getWorld().playSound(t, Sound.BLOCK_GLASS_BREAK, 0.8f, 1.4f);
             }
             case "vampire_dagger" -> {
                 p.setHealth(Math.min(20.0, p.getHealth() + 2.0));
-                Location t = target.getLocation().add(0, 1, 0);
                 t.getWorld().spawnParticle(Particle.DUST, t, 30, 0.4, 0.6, 0.4, 0, new Particle.DustOptions(Color.fromRGB(140, 0, 20), 1.5f));
                 p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 2, 0), 3, 0.3, 0.2, 0.3, 0);
                 t.getWorld().playSound(t, Sound.ENTITY_BAT_TAKEOFF, 0.8f, 0.7f);
+            }
+            case "venom_dagger" -> {
+                target.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 100, 1));
+                t.getWorld().spawnParticle(Particle.WITCH, t, 30, 0.4, 0.6, 0.4, 0.05);
+                t.getWorld().playSound(t, Sound.ENTITY_SPIDER_AMBIENT, 0.8f, 1.5f);
+            }
+            case "berserker_axe" -> {
+                double missing = Math.max(0.0, (20.0 - p.getHealth()) / 20.0);
+                e.setDamage(e.getDamage() * (1.0 + missing));
+                t.getWorld().spawnParticle(Particle.CRIT, t, 20 + (int) (missing * 40), 0.4, 0.6, 0.4, 0.3);
+                if (missing > 0.5) t.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, p.getLocation().add(0, 2, 0), 3, 0.3, 0.2, 0.3, 0);
+                p.sendActionBar(Util.comp("&4Rage: &c+" + (int) (missing * 100) + "% damage"));
             }
             default -> {}
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFall(EntityDamageEvent e) {
+        if (e.getCause() != EntityDamageEvent.DamageCause.FALL || !(e.getEntity() instanceof Player p)) return;
+        if ("hermes_boots".equals(idOf(p.getInventory().getBoots()))) e.setCancelled(true);
+    }
+
+    // ---------- right-click abilities ----------
     @EventHandler
     public void onUse(PlayerInteractEvent e) {
         if (e.getHand() != EquipmentSlot.HAND) return;
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         Player p = e.getPlayer();
-        if (!"thunder_staff".equals(idOf(p.getInventory().getItemInMainHand()))) return;
-        long now = System.currentTimeMillis();
-        long last = staffCooldown.getOrDefault(p.getUniqueId(), 0L);
-        if (now - last < 15000) {
-            Util.send(p, "Thunder Staff recharging: " + ((15000 - (now - last)) / 1000 + 1) + "s");
-            return;
+        String id = idOf(p.getInventory().getItemInMainHand());
+        if (id == null) return;
+        switch (id) {
+            case "thunder_staff" -> { e.setCancelled(true); thunder(p); }
+            case "shadow_blade" -> { e.setCancelled(true); shadow(p); }
+            case "gravity_hammer" -> { e.setCancelled(true); slam(p); }
+            case "life_staff" -> { e.setCancelled(true); heal(p); }
+            case "void_orb" -> { e.setCancelled(true); voidPull(p); }
+            default -> {}
         }
+    }
+
+    private void thunder(Player p) {
         Block b = p.getTargetBlockExact(25);
-        if (b == null) return;
-        staffCooldown.put(p.getUniqueId(), now);
+        if (b == null || !ready(p, "thunder_staff", 15)) return;
         Location l = b.getLocation().add(0.5, 1, 0.5);
         l.getWorld().strikeLightning(l);
         for (int i = 0; i < 24; i++) {
@@ -190,26 +337,174 @@ public class LegendaryItems implements Listener {
         p.playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.6f, 1.5f);
     }
 
-    /** Particle aura around whoever is holding a legendary item. */
+    private void shadow(Player p) {
+        if (!ready(p, "shadow_blade", 12)) return;
+        Location start = p.getLocation();
+        Vector dir = start.getDirection().setY(0);
+        if (dir.lengthSquared() < 0.0001) return;
+        dir.normalize();
+        Location last = start.clone();
+        for (int i = 1; i <= 16; i++) {
+            Location t = start.clone().add(dir.clone().multiply(i * 0.5));
+            if (!t.getBlock().isPassable() || !t.clone().add(0, 1, 0).getBlock().isPassable()) break;
+            last = t;
+        }
+        start.getWorld().spawnParticle(Particle.PORTAL, start.clone().add(0, 1, 0), 60, 0.3, 0.8, 0.3, 0.5);
+        p.teleport(last);
+        p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 60, 0));
+        last.getWorld().spawnParticle(Particle.SMOKE, last.clone().add(0, 1, 0), 40, 0.3, 0.8, 0.3, 0.05);
+        last.getWorld().playSound(last, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.3f);
+    }
+
+    private void slam(Player p) {
+        if (!ready(p, "gravity_hammer", 20)) return;
+        Location c = p.getLocation();
+        c.getWorld().spawnParticle(Particle.EXPLOSION, c, 3, 1, 0.2, 1, 0);
+        for (int i = 0; i < 36; i++) {
+            double a = i * Math.PI / 18;
+            for (double r = 1; r <= 5; r += 2) {
+                c.getWorld().spawnParticle(Particle.CLOUD, c.clone().add(Math.cos(a) * r, 0.2, Math.sin(a) * r), 1, 0, 0, 0, 0.05);
+            }
+        }
+        c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.7f);
+        for (Player t : enemies(p, 6)) {
+            Vector away = t.getLocation().toVector().subtract(c.toVector());
+            away.setY(0);
+            if (away.lengthSquared() > 0.0001) away.normalize().multiply(0.8);
+            away.setY(0.9);
+            t.setVelocity(away);
+            t.damage(6.0, p);
+        }
+    }
+
+    private void heal(Player p) {
+        if (!ready(p, "life_staff", 25)) return;
+        for (Player t : allies(p, 7)) {
+            t.setHealth(Math.min(20.0, t.getHealth() + 8.0));
+            t.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 100, 1));
+            t.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, t.getLocation().add(0, 1, 0), 25, 0.5, 0.8, 0.5, 0);
+            t.getWorld().spawnParticle(Particle.HEART, t.getLocation().add(0, 2, 0), 5, 0.4, 0.2, 0.4, 0);
+        }
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.6f);
+    }
+
+    private void voidPull(Player p) {
+        if (!ready(p, "void_orb", 30)) return;
+        Location c = p.getLocation().add(0, 1, 0);
+        for (int i = 0; i < 40; i++) {
+            double a = i * Math.PI / 20;
+            c.getWorld().spawnParticle(Particle.REVERSE_PORTAL, c.clone().add(Math.cos(a) * 4, 0, Math.sin(a) * 4), 4, 0.2, 0.5, 0.2, 0.1);
+        }
+        c.getWorld().playSound(c, Sound.ENTITY_ENDERMAN_STARE, 1f, 0.5f);
+        for (Player t : enemies(p, 9)) {
+            Vector pull = c.toVector().subtract(t.getLocation().toVector());
+            if (pull.lengthSquared() > 0.0001) pull.normalize().multiply(1.3);
+            pull.setY(0.35);
+            t.setVelocity(pull);
+            t.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 1));
+        }
+    }
+
+    // ---------- phoenix bow and grapple ----------
+    @EventHandler
+    public void onShoot(EntityShootBowEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        if (!"phoenix_bow".equals(idOf(e.getBow()))) return;
+        Entity proj = e.getProjectile();
+        proj.getPersistentDataContainer().set(phoenixKey, PersistentDataType.BYTE, (byte) 1);
+        proj.setFireTicks(200);
+        p.getWorld().spawnParticle(Particle.FLAME, p.getEyeLocation(), 20, 0.2, 0.2, 0.2, 0.1);
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.8f, 1f);
+    }
+
+    @EventHandler
+    public void onProjectile(ProjectileHitEvent e) {
+        Projectile pr = e.getEntity();
+        if (!pr.getPersistentDataContainer().has(phoenixKey, PersistentDataType.BYTE)) return;
+        Location l = pr.getLocation();
+        Player shooter = pr.getShooter() instanceof Player sp ? sp : null;
+        l.getWorld().spawnParticle(Particle.FLAME, l, 80, 1, 0.8, 1, 0.12);
+        l.getWorld().spawnParticle(Particle.LAVA, l, 15, 1, 0.5, 1, 0);
+        l.getWorld().playSound(l, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.4f);
+        for (Entity en : l.getWorld().getNearbyEntities(l, 3, 3, 3)) {
+            if (!(en instanceof LivingEntity le) || le.equals(shooter)) continue;
+            if (le instanceof Player tp && shooter != null) {
+                Game g = plugin.games().byPlayer(shooter.getUniqueId());
+                if (g != null && g.sameTeam(shooter, tp)) continue;
+            }
+            le.setFireTicks(80);
+            if (shooter != null) le.damage(4.0, shooter);
+        }
+        if (pr instanceof Arrow) pr.remove();
+    }
+
+    @EventHandler
+    public void onFish(PlayerFishEvent e) {
+        if (e.getState() != PlayerFishEvent.State.IN_GROUND) return;
+        Player p = e.getPlayer();
+        if (!"grapple_hook".equals(idOf(p.getInventory().getItemInMainHand()))
+                && !"grapple_hook".equals(idOf(p.getInventory().getItemInOffHand()))) return;
+        FishHook hook = e.getHook();
+        if (!ready(p, "grapple_hook", 6)) return;
+        Vector v = hook.getLocation().toVector().subtract(p.getLocation().toVector());
+        double len = v.length();
+        if (len < 1 || len > 40) return;
+        v.normalize().multiply(Math.min(2.4, 0.7 + len * 0.07));
+        v.setY(v.getY() + 0.4);
+        p.setVelocity(v);
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_FISHING_BOBBER_RETRIEVE, 1f, 0.6f);
+        p.getWorld().spawnParticle(Particle.CRIT, hook.getLocation(), 20, 0.3, 0.3, 0.3, 0.2);
+    }
+
+    // ---------- auras and worn effects ----------
     public void startTrails() {
         new BukkitRunnable() {
             double ang = 0;
+            int n = 0;
             @Override public void run() {
                 ang += 0.7;
+                n++;
                 for (Player p : Bukkit.getOnlinePlayers()) {
-                    String id = idOf(p.getInventory().getItemInMainHand());
-                    if (id == null) continue;
-                    Location c = p.getLocation().add(Math.cos(ang) * 0.8, 1.0 + Math.sin(ang * 0.5) * 0.4, Math.sin(ang) * 0.8);
-                    switch (id) {
-                        case "ember_blade" -> c.getWorld().spawnParticle(Particle.FLAME, c, 2, 0.05, 0.05, 0.05, 0.01);
-                        case "frost_axe" -> c.getWorld().spawnParticle(Particle.SNOWFLAKE, c, 2, 0.05, 0.05, 0.05, 0.01);
-                        case "vampire_dagger" -> c.getWorld().spawnParticle(Particle.DUST, c, 2, 0.05, 0.05, 0.05, 0,
-                                new Particle.DustOptions(Color.fromRGB(150, 0, 30), 1.2f));
-                        case "thunder_staff" -> c.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, c, 2, 0.05, 0.05, 0.05, 0.02);
-                        default -> {}
+                    List<String> held = new ArrayList<>();
+                    String a = idOf(p.getInventory().getItemInMainHand());
+                    String b = idOf(p.getInventory().getBoots());
+                    String c = idOf(p.getInventory().getChestplate());
+                    if (a != null) held.add(a);
+                    if (b != null) held.add(b);
+                    if (c != null) held.add(c);
+                    if (held.isEmpty()) continue;
+                    Location loc = p.getLocation().add(Math.cos(ang) * 0.8, 1.0 + Math.sin(ang * 0.5) * 0.4, Math.sin(ang) * 0.8);
+                    for (String id : held) {
+                        aura(p, id, loc);
+                    }
+                    if (n % 3 == 0) {
+                        if ("hermes_boots".equals(b)) p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 30, 1, true, false, false));
+                        if ("guardian_chestplate".equals(c)) p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 30, 0, true, false, false));
                     }
                 }
             }
         }.runTaskTimer(plugin, 20L, 3L);
+    }
+
+    private void aura(Player p, String id, Location c) {
+        switch (id) {
+            case "ember_blade" -> c.getWorld().spawnParticle(Particle.FLAME, c, 2, 0.05, 0.05, 0.05, 0.01);
+            case "frost_axe" -> c.getWorld().spawnParticle(Particle.SNOWFLAKE, c, 2, 0.05, 0.05, 0.05, 0.01);
+            case "vampire_dagger" -> c.getWorld().spawnParticle(Particle.DUST, c, 2, 0.05, 0.05, 0.05, 0,
+                    new Particle.DustOptions(Color.fromRGB(150, 0, 30), 1.2f));
+            case "thunder_staff" -> c.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, c, 2, 0.05, 0.05, 0.05, 0.02);
+            case "shadow_blade" -> c.getWorld().spawnParticle(Particle.PORTAL, c, 3, 0.1, 0.1, 0.1, 0.2);
+            case "gravity_hammer" -> c.getWorld().spawnParticle(Particle.SMOKE, c, 2, 0.1, 0.1, 0.1, 0.01);
+            case "phoenix_bow" -> c.getWorld().spawnParticle(Particle.FLAME, c, 2, 0.05, 0.05, 0.05, 0.02);
+            case "hermes_boots" -> p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 0.1, 0), 2, 0.15, 0.02, 0.15, 0.01);
+            case "guardian_chestplate" -> c.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, c, 1, 0.1, 0.1, 0.1, 0);
+            case "venom_dagger" -> c.getWorld().spawnParticle(Particle.WITCH, c, 2, 0.05, 0.05, 0.05, 0.01);
+            case "grapple_hook" -> c.getWorld().spawnParticle(Particle.CRIT, c, 1, 0.05, 0.05, 0.05, 0.01);
+            case "life_staff" -> c.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, c, 2, 0.1, 0.1, 0.1, 0);
+            case "void_orb" -> c.getWorld().spawnParticle(Particle.REVERSE_PORTAL, c, 3, 0.1, 0.1, 0.1, 0.05);
+            case "berserker_axe" -> c.getWorld().spawnParticle(Particle.DUST, c, 2, 0.05, 0.05, 0.05, 0,
+                    new Particle.DustOptions(Color.fromRGB(200, 30, 0), 1.2f));
+            default -> {}
+        }
     }
 }

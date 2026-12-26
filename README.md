@@ -8,7 +8,7 @@ Needs Java 21 and internet access for the Paper API.
 
 ## Setup (dedicated server)
 1. Put the jar in plugins/, start once, stop.
-2. Build a map in a world folder (the TEMPLATE), e.g. `hg_map1`. Keep it in the server folder.
+2. EITHER generate a ready map: `/hg arena generate map1` (admin, takes a few minutes; makes terrain, cornucopia with 12 chests, 24 spawn pads and registers the arena). OR build a map in a world folder (the TEMPLATE), e.g. `hg_map1`. Keep it in the server folder.
 3. In game, standing in that template world:
    - `/hg arena create map1 hg_map1`
    - `/hg arena setcornucopia map1`  (stand in the middle)
@@ -17,7 +17,7 @@ Needs Java 21 and internet access for the Paper API.
 Each match runs in a fresh copy of the template that is deleted afterwards.
 
 ## Players
-/hg menu, join, leave, list, stats, top, class, upgrade, tag, team invite|accept|leave|list|chat, tc
+/hg menu, legends, cosmetics, join, leave, list, stats, top, class, upgrade, tag, team invite|accept|leave|list|chat, tc
 Lobby hotbar: compass = play, sword = classes, name tag = tags, nether star = menu.
 
 ## Admin (hg.admin)

@@ -83,18 +83,79 @@ public class Effects {
     public void kill(Player victim, Player killer) {
         Location l = victim.getLocation();
         World w = l.getWorld();
-        w.strikeLightningEffect(l);
-        w.spawnParticle(Particle.DUST, l.clone().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0,
-                new Particle.DustOptions(Color.RED, 1.6f));
-        w.spawnParticle(Particle.TOTEM_OF_UNDYING, l.clone().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.2);
+        String ke = killer != null && !killer.equals(victim) ? plugin.stats().selected(killer.getUniqueId(), "kill") : null;
+        killEffect(ke == null ? "lightning" : ke, l);
         w.playSound(l, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.2f);
         if (killer != null && !killer.equals(victim)) {
             killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
             killer.sendActionBar(Util.comp("&c\u2694 &fYou eliminated &e" + victim.getName()
                     + " &6+" + plugin.getConfig().getInt("rewards.coins-per-kill", 10) + " coins"));
-            killer.getWorld().spawnParticle(Particle.CRIT, killer.getLocation().add(0, 1, 0), 30, 0.5, 0.7, 0.5, 0.3);
         }
         title(victim, "&c&lELIMINATED", "&7You are now spectating");
+    }
+
+    public void killEffect(String id, Location l) {
+        World w = l.getWorld();
+        Location c = l.clone().add(0, 1, 0);
+        switch (id) {
+            case "flame_burst" -> {
+                w.spawnParticle(Particle.FLAME, c, 90, 0.5, 0.8, 0.5, 0.15);
+                w.spawnParticle(Particle.LAVA, c, 12, 0.5, 0.5, 0.5, 0);
+                w.playSound(l, Sound.ENTITY_BLAZE_SHOOT, 1f, 0.8f);
+            }
+            case "soul_rise" -> {
+                w.spawnParticle(Particle.SOUL, c, 40, 0.3, 1.2, 0.3, 0.05);
+                w.spawnParticle(Particle.SOUL_FIRE_FLAME, c, 25, 0.3, 0.6, 0.3, 0.05);
+                w.playSound(l, Sound.ENTITY_VEX_AMBIENT, 1f, 0.6f);
+            }
+            case "firework_pop" -> {
+                Firework fw = w.spawn(c, Firework.class);
+                FireworkMeta m = fw.getFireworkMeta();
+                m.addEffect(FireworkEffect.builder().with(FireworkEffect.Type.BURST).withColor(Color.RED, Color.ORANGE).flicker(true).build());
+                m.setPower(0);
+                fw.setFireworkMeta(m);
+                fw.detonate();
+            }
+            case "heart_burst" -> {
+                w.spawnParticle(Particle.HEART, c, 25, 0.6, 0.8, 0.6, 0);
+                w.playSound(l, Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.8f);
+            }
+            case "ender_poof" -> {
+                w.spawnParticle(Particle.PORTAL, c, 100, 0.4, 0.8, 0.4, 0.8);
+                w.spawnParticle(Particle.REVERSE_PORTAL, c, 40, 0.4, 0.8, 0.4, 0.3);
+                w.playSound(l, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.8f);
+            }
+            default -> {
+                w.strikeLightningEffect(l);
+                w.spawnParticle(Particle.DUST, c, 60, 0.4, 0.8, 0.4, 0, new Particle.DustOptions(Color.RED, 1.6f));
+                w.spawnParticle(Particle.TOTEM_OF_UNDYING, c, 40, 0.5, 0.8, 0.5, 0.2);
+            }
+        }
+    }
+
+    // ---------- trails ----------
+    private void trails() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
+            String t = plugin.stats().selected(p.getUniqueId(), "trail");
+            if (t == null) continue;
+            Location l = p.getLocation().add(0, 0.15, 0);
+            World w = l.getWorld();
+            switch (t) {
+                case "flame" -> w.spawnParticle(Particle.FLAME, l, 3, 0.2, 0.05, 0.2, 0.01);
+                case "hearts" -> w.spawnParticle(Particle.HEART, l.add(0, 0.8, 0), 1, 0.3, 0.2, 0.3, 0);
+                case "notes" -> w.spawnParticle(Particle.NOTE, l.add(0, 1.2, 0), 1, 0.3, 0.3, 0.3, 1);
+                case "snow" -> w.spawnParticle(Particle.SNOWFLAKE, l, 4, 0.25, 0.05, 0.25, 0.01);
+                case "ender" -> w.spawnParticle(Particle.PORTAL, l.add(0, 0.5, 0), 6, 0.3, 0.3, 0.3, 0.2);
+                case "rainbow" -> {
+                    for (int i = 0; i < 3; i++) {
+                        w.spawnParticle(Particle.DUST, l, 1, 0.2, 0.05, 0.2, 0,
+                                new Particle.DustOptions(Color.fromRGB((int) (Math.random() * 255), (int) (Math.random() * 255), (int) (Math.random() * 255)), 1.4f));
+                    }
+                }
+                default -> {}
+            }
+        }
     }
 
     // ---------- win celebration ----------
@@ -102,23 +163,36 @@ public class Effects {
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
-                if (t++ >= 12) { cancel(); return; }
+                if (t++ >= 14) { cancel(); return; }
                 for (UUID id : winners) {
                     Player p = Bukkit.getPlayer(id);
                     if (p == null) continue;
                     Location l = p.getLocation();
-                    Firework fw = l.getWorld().spawn(l.clone().add((Math.random() - 0.5) * 4, 1, (Math.random() - 0.5) * 4), Firework.class);
-                    FireworkMeta m = fw.getFireworkMeta();
-                    m.addEffect(FireworkEffect.builder().with(FireworkEffect.Type.BALL_LARGE)
-                            .withColor(Color.RED, Color.ORANGE, Color.YELLOW).withFade(Color.WHITE).flicker(true).trail(true).build());
-                    m.setPower(0);
-                    fw.setFireworkMeta(m);
-                    fw.detonate();
-                    p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, l.clone().add(0, 1, 0), 20, 0.6, 1, 0.6, 0.3);
+                    World w = l.getWorld();
                     if (t == 1) {
                         title(p, "&6&lVICTORY", "&7You won the Hunger Games!");
                         p.playSound(l, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
                     }
+                    String fx = plugin.stats().selected(id, "win");
+                    if ("lightning_storm".equals(fx)) {
+                        w.strikeLightningEffect(l.clone().add((Math.random() - 0.5) * 12, 0, (Math.random() - 0.5) * 12));
+                    } else if ("totem_rain".equals(fx)) {
+                        w.spawnParticle(Particle.TOTEM_OF_UNDYING, l.clone().add(0, 4, 0), 60, 4, 1, 4, 0.1);
+                    } else if ("flame_ring".equals(fx)) {
+                        for (int i = 0; i < 36; i++) {
+                            double a = i * Math.PI / 18 + t * 0.4;
+                            w.spawnParticle(Particle.FLAME, l.clone().add(Math.cos(a) * 2.5, 0.3 + (i % 6) * 0.35, Math.sin(a) * 2.5), 1, 0, 0, 0, 0);
+                        }
+                    } else {
+                        Firework fw = w.spawn(l.clone().add((Math.random() - 0.5) * 4, 1, (Math.random() - 0.5) * 4), Firework.class);
+                        FireworkMeta m = fw.getFireworkMeta();
+                        m.addEffect(FireworkEffect.builder().with(FireworkEffect.Type.BALL_LARGE)
+                                .withColor(Color.RED, Color.ORANGE, Color.YELLOW).withFade(Color.WHITE).flicker(true).trail(true).build());
+                        m.setPower(0);
+                        fw.setFireworkMeta(m);
+                        fw.detonate();
+                    }
+                    w.spawnParticle(Particle.TOTEM_OF_UNDYING, l.clone().add(0, 1, 0), 15, 0.6, 1, 0.6, 0.3);
                 }
             }
         }.runTaskTimer(plugin, 0L, 10L);
@@ -127,6 +201,7 @@ public class Effects {
     // ---------- per-tick border visuals + boss bar ----------
     private void tick() {
         tickCount++;
+        trails();
         for (Game g : plugin.games().all()) {
             if (g.world == null || !g.active()) continue;
             WorldBorder wb = g.world.getWorldBorder();

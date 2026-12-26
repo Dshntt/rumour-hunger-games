@@ -113,6 +113,8 @@ public class MenuManager implements Listener {
         o[0].setItem(10, item(Material.DIAMOND_SWORD, "&a&lPLAY", "&7Choose an arena and join a match"));
         o[0].setItem(11, item(Material.IRON_CHESTPLATE, "&e&lCLASSES", "&7Your class: &f" + (st.playerClass(id) == null ? "none" : st.playerClass(id))));
         o[0].setItem(12, item(Material.NAME_TAG, "&d&lTAGS", "&7Custom tag shown on tab and chat"));
+        o[0].setItem(13, item(Material.ENDER_CHEST, "&5&lCOSMETICS", "&7Kill effects, trails and win effects"));
+        o[0].setItem(22, item(Material.BOOK, "&e&lLEGENDARY RECIPES", "&7See every legendary and how to craft it"));
         o[0].setItem(14, item(Material.ENCHANTED_BOOK, "&6&lLEADERBOARDS", "&7Top kills and wins"));
         o[0].setItem(15, item(Material.WHITE_BANNER, "&b&lTEAM", "&7Create or manage your party"));
         o[0].setItem(16, item(Material.PAPER, "&f&lYOUR STATS",
@@ -217,6 +219,65 @@ public class MenuManager implements Listener {
         return item(m, title, lore.toArray(new String[0]));
     }
 
+    public void openCosmetics(Player p) {
+        Inventory[] o = new Inventory[1];
+        holder("cos", 27, "&5&lCosmetics", o);
+        o[0].setItem(11, item(Material.TNT, "&c&lKILL EFFECTS", "&7Shown when you eliminate someone"));
+        o[0].setItem(13, item(Material.FEATHER, "&b&lTRAILS", "&7Particles behind you"));
+        o[0].setItem(15, item(Material.FIREWORK_ROCKET, "&6&lWIN EFFECTS", "&7Your victory celebration"));
+        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        p.openInventory(o[0]);
+    }
+
+    public void openCosCat(Player p, String cat) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("coscat", 36, "&5&l" + cat.substring(0, 1).toUpperCase() + cat.substring(1) + " cosmetics", o);
+        h.data.add(cat);
+        UUID id = p.getUniqueId();
+        StatsManager st = plugin.stats();
+        int slot = 0;
+        for (Map<?, ?> cm : plugin.getConfig().getMapList("cosmetics." + cat)) {
+            if (slot >= 27) break;
+            String cid = String.valueOf(cm.get("id"));
+            int price = cm.get("price") instanceof Number n ? n.intValue() : 0;
+            Material mat = Material.matchMaterial(String.valueOf(cm.get("icon")));
+            if (mat == null) mat = Material.PAPER;
+            boolean has = price <= 0 || st.owned(id, cat).contains(cid);
+            boolean sel = cid.equals(st.selected(id, cat));
+            ItemStack it = item(mat, String.valueOf(cm.get("name")),
+                    has ? (sel ? "&aEquipped" : "&eClick to equip") : "&7Price: &6" + price + " coins &8(click to buy)");
+            if (sel) it = glint(it);
+            o[0].setItem(slot++, it);
+            h.data.add(cid);
+        }
+        o[0].setItem(30, item(Material.BARRIER, "&cUnequip"));
+        o[0].setItem(31, item(Material.ARROW, "&7Back"));
+        o[0].setItem(32, item(Material.GOLD_NUGGET, "&6Coins: &f" + st.coins(id)));
+        p.openInventory(h.inv);
+    }
+
+    public void openRecipes(Player p) {
+        Inventory[] o = new Inventory[1];
+        holder("recipes", 54, "&e&lLegendary recipes", o);
+        int slot = 0;
+        for (String lid : plugin.legend().ids()) {
+            LegendaryItems.Def d = plugin.legend().def(lid);
+            List<String> lore = new ArrayList<>();
+            lore.add("&7" + d.ability);
+            lore.add("&8Craft in a match (3x3 grid):");
+            lore.addAll(plugin.legend().recipeLines(lid));
+            ItemStack it = plugin.legend().create(lid);
+            ItemMeta meta = it.getItemMeta();
+            List<Component> l = new ArrayList<>();
+            for (String s : lore) l.add(Util.comp(s).decoration(TextDecoration.ITALIC, false));
+            meta.lore(l);
+            it.setItemMeta(meta);
+            o[0].setItem(slot++, it);
+        }
+        o[0].setItem(49, item(Material.ARROW, "&7Back"));
+        p.openInventory(o[0]);
+    }
+
     public void openTop(Player p) {
         Inventory[] o = new Inventory[1];
         holder("top", 27, "&6&lLeaderboards", o);
@@ -293,6 +354,8 @@ public class MenuManager implements Listener {
                     case 10 -> openArenas(p);
                     case 11 -> openClasses(p);
                     case 12 -> openTags(p);
+                    case 13 -> openCosmetics(p);
+                    case 22 -> openRecipes(p);
                     case 14 -> openTop(p);
                     case 15 -> openTeam(p);
                     default -> {}
@@ -346,6 +409,40 @@ public class MenuManager implements Listener {
                 openTags(p);
             }
             case "top" -> { if (slot == 22) openMain(p); }
+            case "recipes" -> { if (slot == 49) openMain(p); }
+            case "cos" -> {
+                switch (slot) {
+                    case 11 -> openCosCat(p, "kill");
+                    case 13 -> openCosCat(p, "trail");
+                    case 15 -> openCosCat(p, "win");
+                    case 22 -> openMain(p);
+                    default -> {}
+                }
+            }
+            case "coscat" -> {
+                String cat = h.data.get(0);
+                if (slot == 31) { openCosmetics(p); return; }
+                if (slot == 30) {
+                    plugin.stats().setSelected(id, cat, null);
+                    plugin.stats().save();
+                    openCosCat(p, cat);
+                    return;
+                }
+                int i = slot + 1;
+                if (slot < 0 || i >= h.data.size()) return;
+                String cid = h.data.get(i);
+                int price = 0;
+                for (Map<?, ?> cm : plugin.getConfig().getMapList("cosmetics." + cat))
+                    if (cid.equals(String.valueOf(cm.get("id"))) && cm.get("price") instanceof Number n) price = n.intValue();
+                if (price > 0 && !plugin.stats().owned(id, cat).contains(cid)) {
+                    if (!plugin.stats().spend(id, price)) { Util.send(p, "You need " + price + " coins for that."); return; }
+                    plugin.stats().addOwned(id, cat, cid);
+                    Util.send(p, "Cosmetic unlocked!");
+                }
+                plugin.stats().setSelected(id, cat, cid);
+                plugin.stats().save();
+                openCosCat(p, cat);
+            }
             case "team" -> {
                 switch (slot) {
                     case 13 -> openInvite(p);
