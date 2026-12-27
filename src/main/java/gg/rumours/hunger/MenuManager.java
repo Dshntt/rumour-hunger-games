@@ -681,7 +681,7 @@ public class MenuManager implements Listener {
         int xp = plugin.stats().get(id, "bpxp");
         int per = so.bpPerTier();
         o[0].setItem(40, ui(item(Material.NETHER_STAR, "&5&lYOUR PASS", "&7Tier: &f" + cur + "&7/" + tiers,
-                cur >= tiers ? "&aMaxed out!" : "&7Next tier: &f" + (xp % per) + "&7/" + per + " xp", "&7Earn XP by playing, kills and wins")), "bp"));
+                cur >= tiers ? "&aMaxed out!" : "&7Next tier: &f" + (xp % per) + "&7/" + per + " xp", "&7Earn XP by playing, kills and wins"), "bp"));
         o[0].setItem(44, ui(item(Material.ARROW, "&7Back"), "back"));
         show(p, o[0]);
     }
