@@ -82,6 +82,29 @@ public class Game {
 
     public Location cornucopia() { return world == null ? null : arena.loc(world, arena.cornucopia); }
 
+    public final Map<Integer, String> teamName = new HashMap<>();
+    private static final String[] TEAM_COL = {"&a", "&b", "&c", "&d", "&e", "&6", "&9", "&5", "&3", "&2", "&4", "&f"};
+
+    /** "[Name] " in the team colour, or "" for solo players / team mode off. */
+    public String teamTag(Player p) {
+        Integer t = team.get(p.getUniqueId());
+        if (t == null || !plugin.getConfig().getBoolean("team-mode", true)) return "";
+        int n = 0;
+        for (Integer o : team.values()) if (o.equals(t)) n++;
+        if (n < 2) return "";
+        return TEAM_COL[t % TEAM_COL.length] + "[" + teamName.getOrDefault(t, "T" + (t + 1)) + "] ";
+    }
+
+    private void nameTeams() {
+        teamName.clear();
+        for (UUID id : alive) {
+            Integer t = team.get(id);
+            if (t == null || teamName.containsKey(t)) continue;
+            String pn = plugin.teams().partyName(id);
+            teamName.put(t, pn != null ? pn : "T" + (t + 1));
+        }
+    }
+
     public boolean sameTeam(Player a, Player b) {
         Integer x = team.get(a.getUniqueId()), y = team.get(b.getUniqueId());
         return x != null && x.equals(y);
@@ -246,7 +269,7 @@ public class Game {
         WorldBorder wb = world.getWorldBorder();
         wb.setCenter(cornucopia());
         wb.setSize(plugin.getConfig().getDouble("border.initial-size", 800));
-        world.setGameRule(GameRule.NATURAL_REGENERATION, false);
+        world.setGameRule(GameRule.NATURAL_REGENERATION, plugin.getConfig().getBoolean("natural-regen", true));
         world.setDifficulty(Difficulty.NORMAL);
         world.setTime(0);
         world.setStorm(false);
@@ -262,6 +285,7 @@ public class Game {
             else alive.add(id);
         }
         assignTeams();
+        nameTeams();
         List<double[]> sp = new ArrayList<>(arena.spawns);
         Collections.shuffle(sp, rnd);
         int i = 0;
@@ -294,7 +318,8 @@ public class Game {
         state = State.FIGHT;
         forced = false;
         plugin.effects().cage(this);
-        broadcast("&c&l\u2694 BRAWL! &7PvP is ON for &e" + fmt(cfgInt("brawl-seconds", 90)) + "&7. Grab loot fast!");
+        broadcast("&c&l\u2694 BRAWL! &7PvP ON for &e" + fmt(cfgInt("brawl-seconds", 90)));
+        plugin.tags().applyAll();
     }
 
     private void assignTeams() {
@@ -347,7 +372,8 @@ public class Game {
     private void runMatch() {
         if (state == State.FIGHT && elapsed >= cfgInt("brawl-seconds", 90)) {
             state = State.GRACE;
-            broadcast("&a&l\u26cf MINING PHASE! &7PvP is OFF. Mine, craft, grind. Deathmatch in &e" + fmt(Math.max(0, cfgInt("border.deathmatch-at", 1890) - elapsed)) + "&7.");
+            broadcast("&a&l\u26cf MINING PHASE &7PvP OFF. Deathmatch in &e" + fmt(Math.max(0, cfgInt("border.deathmatch-at", 1890) - elapsed)));
+            plugin.effects().titleAll(this, "&a&l\u26cf MINING", "&7PvP is OFF", org.bukkit.Sound.BLOCK_BEACON_ACTIVATE, 1.2f);
         }
         WorldBorder wb = world.getWorldBorder();
         for (Map<?, ?> m : plugin.getConfig().getMapList("border.stages")) {

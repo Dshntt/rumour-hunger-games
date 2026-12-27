@@ -24,7 +24,9 @@ public class ChatListener implements Listener {
             plugin.getServer().getScheduler().runTask(plugin, () -> plugin.teams().chat(p, msg));
             return;
         }
-        String head = "&8[&e" + plugin.progress().level(p.getUniqueId()) + "&8] " + plugin.tags().full(p);
+        Game cg = plugin.games().byPlayer(p.getUniqueId());
+        String tt = cg != null && cg.active() ? cg.teamTag(p) : "";
+        String head = "&8[&e" + plugin.progress().level(p.getUniqueId()) + "&8] " + tt + plugin.tags().full(p);
         e.renderer(ChatRenderer.viewerUnaware((source, name, message) ->
                 Util.comp(head).append(Util.comp("&8 \u00bb &f")).append(message)));
     }

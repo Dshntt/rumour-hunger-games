@@ -173,6 +173,25 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                     default -> { }
                 }
             }
+            case "teamsize", "teammode", "friendlyfire", "autofill", "regen" -> {
+                if (!admin(s)) return true;
+                String k = a[0].toLowerCase();
+                String path = switch (k) { case "teamsize" -> "team-size"; case "teammode" -> "team-mode"; case "friendlyfire" -> "team-friendly-fire"; case "autofill" -> "auto-fill-teams"; default -> "natural-regen"; };
+                if (k.equals("teamsize")) {
+                    int cur = plugin.getConfig().getInt("team-size", 2), n = cur;
+                    if (a.length > 1 && a[1].equalsIgnoreCase("next")) n = cur >= 4 ? 1 : cur + 1;
+                    else if (a.length > 1) { try { n = Math.max(1, Math.min(8, Integer.parseInt(a[1]))); } catch (NumberFormatException ex) { Util.send(s, "Usage: /hg teamsize <1-8>"); return true; } }
+                    else { Util.send(s, "Team size is &e" + cur + "&7. Usage: /hg teamsize <1-8>"); return true; }
+                    plugin.getConfig().set(path, n); plugin.saveConfig();
+                    Util.send(s, "Team size: &e" + n + " &7(from the next match)");
+                } else {
+                    boolean def = !k.equals("friendlyfire");
+                    boolean on = a.length > 1 ? a[1].equalsIgnoreCase("on") : !plugin.getConfig().getBoolean(path, def);
+                    plugin.getConfig().set(path, on); plugin.saveConfig();
+                    if (k.equals("regen")) for (Game x : plugin.games().all()) if (x.world != null) x.world.setGameRule(org.bukkit.GameRule.NATURAL_REGENERATION, on);
+                    Util.send(s, k + ": " + (on ? "&aON" : "&cOFF") + (k.equals("teammode") || k.equals("autofill") ? " &7(from the next match)" : ""));
+                }
+            }
             case "revive" -> {
                 if (!admin(s)) return true;
                 Game g = s instanceof Player sp ? plugin.games().byPlayer(sp.getUniqueId()) : null;
@@ -294,6 +313,8 @@ public class HgCommand implements CommandExecutor, TabCompleter {
             }
             case "accept" -> plugin.teams().accept(p);
             case "decline", "deny" -> plugin.teams().decline(p);
+            case "create" -> plugin.teams().create(p, a.length > 2 ? a[2] : null);
+            case "name", "rename", "tag" -> plugin.teams().rename(p, a.length > 2 ? a[2] : null);
             case "leave" -> plugin.teams().leave(p);
             case "kick" -> plugin.teams().kick(p, a.length > 2 ? Bukkit.getPlayerExact(a[2]) : null);
             case "promote", "leader" -> plugin.teams().promote(p, a.length > 2 ? Bukkit.getPlayerExact(a[2]) : null);
@@ -303,7 +324,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                 if (a.length < 3) Util.send(s, plugin.teams().toggleChat(p) ? "Team chat &aON" : "Team chat &cOFF");
                 else plugin.teams().chat(p, String.join(" ", java.util.Arrays.copyOfRange(a, 2, a.length)));
             }
-            default -> Util.send(s, "/team invite <player> | accept | decline | leave | kick <player> | promote <player> | disband | list | chat [msg]");
+            default -> Util.send(s, "/team create <name> | name <name> | invite <player> | accept | decline | leave | kick | promote | disband | list | chat [msg]");
         }
     }
 
@@ -365,7 +386,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again")) out.add(x);
-            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation", "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals", "admin", "classes", "revive"));
+            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation", "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals", "admin", "classes", "revive", "teamsize", "teammode", "friendlyfire", "autofill", "regen"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("join") || a[0].equalsIgnoreCase("start") || a[0].equalsIgnoreCase("stop"))) {
@@ -376,7 +397,11 @@ public class HgCommand implements CommandExecutor, TabCompleter {
         } else if (a.length == 3 && a[0].equalsIgnoreCase("team") && List.of("invite", "kick", "promote").contains(a[1].toLowerCase())) {
             for (Player op : Bukkit.getOnlinePlayers()) out.add(op.getName());
         } else if (a.length == 2 && a[0].equalsIgnoreCase("team")) {
-            out.addAll(List.of("invite", "accept", "decline", "leave", "kick", "promote", "disband", "list", "chat"));
+            out.addAll(List.of("invite", "accept", "decline", "leave", "kick", "promote", "disband", "list", "chat", "create", "name"));
+        } else if (a.length == 2 && List.of("teammode", "friendlyfire", "autofill", "regen", "classes", "portals").contains(a[0].toLowerCase())) {
+            out.addAll(List.of("on", "off"));
+        } else if (a.length == 2 && a[0].equalsIgnoreCase("teamsize")) {
+            out.addAll(List.of("1", "2", "3", "4", "5", "6"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("pvp")) {
             out.addAll(List.of("on", "off", "auto"));
         } else if (a.length == 2 && a[0].equalsIgnoreCase("phase")) {

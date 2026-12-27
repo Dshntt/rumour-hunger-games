@@ -43,7 +43,7 @@ public class GameListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (g.sameTeam(attacker, victim)) e.setCancelled(true);
+        if (g.sameTeam(attacker, victim) && !plugin.getConfig().getBoolean("team-friendly-fire", false)) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -80,6 +80,17 @@ public class GameListener implements Listener {
             if (low.equals(alias) || low.startsWith(alias + " ")) { e.setMessage("/hg team" + m.substring(alias.length())); return; }
         }
         if (low.startsWith("/tc ")) e.setMessage("/hg tc" + m.substring(3));
+    }
+
+    /** Shift + right-click a player (outside a running match) = team invite. */
+    @EventHandler
+    public void onInvite(org.bukkit.event.player.PlayerInteractEntityEvent e) {
+        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
+        if (!(e.getRightClicked() instanceof Player t) || !e.getPlayer().isSneaking()) return;
+        Game g = plugin.games().byPlayer(e.getPlayer().getUniqueId());
+        if (g != null && g.active()) return;
+        e.setCancelled(true);
+        plugin.teams().invite(e.getPlayer(), t);
     }
 
     @EventHandler

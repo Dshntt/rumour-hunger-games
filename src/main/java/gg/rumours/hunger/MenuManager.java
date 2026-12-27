@@ -456,6 +456,13 @@ public class MenuManager implements Listener {
         boolean portals = plugin.getConfig().getBoolean("allow-portals", false);
         boolean cls = plugin.getConfig().getBoolean("classes-enabled", true);
         put.accept(22, new Object[]{item(Material.IRON_CHESTPLATE, "&e&lCLASSES: " + (cls ? "&aON" : "&cOFF"), "&7Off = everyone plays equal", "&eClick to toggle"), "hg classes " + (cls ? "off" : "on")});
+        boolean rg = plugin.getConfig().getBoolean("natural-regen", true), tmode = plugin.getConfig().getBoolean("team-mode", true),
+                ff = plugin.getConfig().getBoolean("team-friendly-fire", false), af = plugin.getConfig().getBoolean("auto-fill-teams", true);
+        put.accept(17, new Object[]{item(Material.GLISTERING_MELON_SLICE, "&d&lREGEN: " + (rg ? "&aON" : "&cOFF"), "&7Natural health regeneration", "&eClick to toggle"), "hg regen " + (rg ? "off" : "on")});
+        put.accept(27, new Object[]{item(Material.WHITE_BANNER, "&b&lTEAM SIZE: &f" + plugin.getConfig().getInt("team-size", 2), "&7Max players per team", "&eClick: 1 > 2 > 3 > 4"), "hg teamsize next"});
+        put.accept(35, new Object[]{item(Material.BLUE_BANNER, "&b&lTEAMS: " + (tmode ? "&aON" : "&cOFF"), "&7Off = everyone plays solo", "&eClick to toggle"), "hg teammode " + (tmode ? "off" : "on")});
+        put.accept(36, new Object[]{item(Material.TNT, "&c&lFRIENDLY FIRE: " + (ff ? "&aON" : "&cOFF"), "&7Teammates can hurt each other", "&eClick to toggle"), "hg friendlyfire " + (ff ? "off" : "on")});
+        put.accept(45, new Object[]{item(Material.HOPPER, "&e&lAUTO-FILL: " + (af ? "&aON" : "&cOFF"), "&7Pair solo players into teams", "&eClick to toggle"), "hg autofill " + (af ? "off" : "on")});
         put.accept(26, new Object[]{item(Material.TOTEM_OF_UNDYING, "&a&lREVIVE ALL", "&7Bring back everyone eliminated"), "hg revive all"});
         put.accept(25, new Object[]{item(Material.OBSIDIAN, "&5&lPORTALS: " + (portals ? "&aON" : "&cOFF"), "&7Nether and end portals in matches", "&eClick to toggle"), "hg portals " + (portals ? "off" : "on")});
         int bs = 28;

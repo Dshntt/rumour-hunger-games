@@ -5,7 +5,9 @@ max-players: 24
 countdown-seconds: 30
 brawl-seconds: 90           # PvP is ON for the first 1:30, then 30 min mining phase (no PvP), then deathmatch
 team-mode: true             # true = duos/teams, false = everyone solo
-team-size: 2
+team-size: 2                # max players per team (admin: /hg teamsize <n>)
+team-friendly-fire: false   # teammates can hurt each other
+natural-regen: true         # natural health regeneration in matches (admin: /hg regen on|off)
 classes-enabled: true       # false = no classes: everyone gets the same start (admin: /hg classes on|off)
 late-join-enabled: true     # players who log in during a match join it
 late-join: "play"           # play = drop in as a player (first late-join-seconds) | spectate = always watch

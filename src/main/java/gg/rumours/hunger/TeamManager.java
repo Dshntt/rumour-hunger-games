@@ -20,6 +20,7 @@ public class TeamManager {
     private final Map<UUID, UUID> invites = new HashMap<>();           // invited -> leader
     private final Map<UUID, Long> inviteTime = new HashMap<>();
     private final Set<UUID> teamChat = new HashSet<>();
+    private final Map<UUID, String> names = new HashMap<>();          // leader -> team name
 
     public TeamManager(HungerPlugin plugin) { this.plugin = plugin; }
 
@@ -28,6 +29,29 @@ public class TeamManager {
     public Set<UUID> partyOf(UUID id) {
         UUID l = leaderOf.get(id);
         return l == null ? Set.of() : parties.getOrDefault(l, Set.of());
+    }
+
+    public String partyName(UUID member) {
+        UUID l = leaderOf.get(member);
+        return l == null ? null : names.get(l);
+    }
+
+    public void create(Player p, String name) {
+        UUID id = p.getUniqueId();
+        if (inParty(id)) { Util.send(p, "You are already in a team. Rename it with &e/team name <name>&7."); return; }
+        Game g = plugin.games().byPlayer(id);
+        if (g != null && g.active()) { Util.send(p, "You can't change teams during a match."); return; }
+        parties.put(id, new LinkedHashSet<>(Set.of(id)));
+        leaderOf.put(id, id);
+        rename(p, name);
+    }
+
+    public void rename(Player p, String name) {
+        UUID lid = leaderOf.get(p.getUniqueId());
+        if (lid == null || !lid.equals(p.getUniqueId())) { Util.send(p, "Only the team leader can name the team."); return; }
+        if (name == null || !name.matches("[A-Za-z0-9_]{2,10}")) { Util.send(p, "Team name: 2-10 letters or numbers."); return; }
+        names.put(lid, name);
+        Util.send(p, "Team name: &a" + name + " &7(shown before your names in a match)");
     }
 
     public boolean inParty(UUID id) { return leaderOf.containsKey(id); }
@@ -80,6 +104,8 @@ public class TeamManager {
         Set<UUID> set = parties.remove(oldL);
         if (set == null) return;
         parties.put(newL, set);
+        String nm = names.remove(oldL);
+        if (nm != null) names.put(newL, nm);
         for (UUID m : set) leaderOf.put(m, newL);
     }
 
@@ -112,6 +138,7 @@ public class TeamManager {
         Game g = plugin.games().byPlayer(lid);
         if (g != null && g.active()) { Util.send(leader, "You can't change teams during a match."); return; }
         tell(lid, "&cThe team was disbanded.");
+        names.remove(lid);
         Set<UUID> set = parties.remove(lid);
         if (set != null) for (UUID m : set) leaderOf.remove(m);
         leaderOf.remove(lid);
@@ -151,6 +178,7 @@ public class TeamManager {
         if (id.equals(lid) || set == null || set.size() <= 2) {
             // leader left or only two people: disband
             tell(lid, "&cThe party was disbanded.");
+            names.remove(lid);
             if (set != null) for (UUID m : new ArrayList<>(set)) leaderOf.remove(m);
             parties.remove(lid);
             leaderOf.remove(lid);

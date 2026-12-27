@@ -56,23 +56,23 @@ public class Effects {
 
     public void countdown(Game g, int n) {
         String col = n <= 3 ? "&c" : "&e";
-        titleAll(g, col + "&l" + n, "&7The games are about to begin", Sound.BLOCK_NOTE_BLOCK_PLING, n <= 3 ? 1.6f : 1.0f);
+        titleAll(g, col + "&l" + n, "&7Get ready", Sound.BLOCK_NOTE_BLOCK_PLING, n <= 3 ? 1.6f : 1.0f);
     }
 
     public void gamesBegin(Game g) {
-        titleAll(g, "&c&lMAY THE ODDS BE", "&7PvP is ON for 1:30, then mining phase", Sound.ENTITY_ENDER_DRAGON_GROWL, 1f);
+        titleAll(g, "&c&l\u2694 BRAWL", "&7PvP is ON for 1:30", Sound.ENTITY_ENDER_DRAGON_GROWL, 1f);
     }
 
     public void pvpOn(Game g) {
-        titleAll(g, "&4&lPVP ENABLED", "&7Fight or hide", Sound.ENTITY_WITHER_SPAWN, 1f);
+        titleAll(g, "&4&lPVP ON", "&7Fight or hide", Sound.ENTITY_WITHER_SPAWN, 1f);
     }
 
     public void borderShrink(Game g, int size) {
-        titleAll(g, "&6&lBORDER SHRINKING", "&7Closing to &f" + size + " &7blocks", Sound.BLOCK_BEACON_DEACTIVATE, 0.6f);
+        titleAll(g, "&6&lBORDER", "&7Closing to &f" + size, Sound.BLOCK_BEACON_DEACTIVATE, 0.6f);
     }
 
     public void deathmatch(Game g) {
-        titleAll(g, "&4&lDEATHMATCH", "&7The border closes in. Last one standing!", Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f);
+        titleAll(g, "&4&l\u2620 DEATHMATCH", "&7Border closing. Fight!", Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f);
     }
 
     public void supplyDrop(Game g, Location l) {

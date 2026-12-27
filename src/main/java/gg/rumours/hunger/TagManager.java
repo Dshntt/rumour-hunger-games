@@ -62,8 +62,10 @@ public class TagManager {
     }
 
     public void apply(Player p) {
-        p.displayName(Util.comp(full(p)));
-        p.playerListName(Util.comp(full(p) + " &8[" + plugin.progress().tierTag(p.getUniqueId()) + "&8]"));
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        String tt = g != null && g.active() ? g.teamTag(p) : "";
+        p.displayName(Util.comp(tt + full(p)));
+        p.playerListName(Util.comp(tt + full(p) + " &8[" + plugin.progress().tierTag(p.getUniqueId()) + "&8]"));
     }
 
     public void applyAll() {
@@ -104,7 +106,8 @@ public class TagManager {
             if (tn.length() > 16) tn = tn.substring(0, 16);
             Team t = sb.getTeam(tn);
             if (t == null) t = sb.registerNewTeam(tn);
-            t.prefix(Util.comp(prefix(p)));
+            Game pg = plugin.games().byPlayer(p.getUniqueId());
+            t.prefix(Util.comp((pg != null && pg.active() ? pg.teamTag(p) : "") + prefix(p)));
             if (!t.hasEntry(p.getName())) t.addEntry(p.getName());
         }
     }
