@@ -1,0 +1,137 @@
+{
+ "providers": [
+  {
+   "type": "bitmap",
+   "file": "rumours:font/badge_owner.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue200"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/badge_coowner.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue201"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/badge_dev.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue202"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/badge_admin.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue203"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/badge_amethyst.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue204"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/badge_rlch.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue205"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/badge_vip.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue206"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/badge_member.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue207"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/gui1.png",
+   "ascent": 13,
+   "height": 132,
+   "chars": [
+    "\ue100"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/gui2.png",
+   "ascent": 13,
+   "height": 150,
+   "chars": [
+    "\ue101"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/gui3.png",
+   "ascent": 13,
+   "height": 168,
+   "chars": [
+    "\ue102"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/gui4.png",
+   "ascent": 13,
+   "height": 186,
+   "chars": [
+    "\ue103"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/gui5.png",
+   "ascent": 13,
+   "height": 204,
+   "chars": [
+    "\ue104"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/gui6.png",
+   "ascent": 13,
+   "height": 222,
+   "chars": [
+    "\ue105"
+   ]
+  },
+  {
+   "type": "space",
+   "advances": {
+    "\ue000": -8,
+    "\ue001": -169
+   }
+  }
+ ]
+}

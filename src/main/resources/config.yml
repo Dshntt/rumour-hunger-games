@@ -214,14 +214,14 @@ tab:
 default-prefix: "&7"
 # Ranks come from LuckPerms groups (permission "group.<name>"). First match wins, top = highest.
 ranks:
-  - {group: owner,    prefix: "&4&lOWNER &c",   color: "&c"}
-  - {group: coowner,  prefix: "&c&lCO-OWNER &c", color: "&c"}
-  - {group: dev,      prefix: "&b&lDEV &b",     color: "&b"}
-  - {group: admin,    prefix: "&c&lADMIN &c",   color: "&c"}
-  - {group: am3thyst_, prefix: "&d&lAMETHYST &d", color: "&d"}
-  - {group: rlch,     prefix: "&6&lRLCH &6",    color: "&6"}
-  - {group: vip,      prefix: "&a&lVIP &a",     color: "&a"}
-  - {group: default,  prefix: "&7",             color: "&7"}
+  - {group: owner,    badge: "\uE200", prefix: "&4&lOWNER &c",   color: "&c"}
+  - {group: coowner,  badge: "\uE201", prefix: "&c&lCO-OWNER &c", color: "&c"}
+  - {group: dev,      badge: "\uE202", prefix: "&b&lDEV &b",     color: "&b"}
+  - {group: admin,    badge: "\uE203", prefix: "&c&lADMIN &c",   color: "&c"}
+  - {group: am3thyst_, badge: "\uE204", prefix: "&d&lAMETHYST &d", color: "&d"}
+  - {group: rlch,     badge: "\uE205", prefix: "&6&lRLCH &6",    color: "&6"}
+  - {group: vip,      badge: "\uE206", prefix: "&a&lVIP &a",     color: "&a"}
+  - {group: default,  badge: "\uE207", prefix: "&7",             color: "&7"}
 
 # Custom player tags. price 0 = free. Bought with HG coins in /hg menu -> Tags.
 tags:
@@ -273,7 +273,7 @@ resource-pack:
   force: true
   use-models: true
   url: "https://github.com/Dshntt/rumour-hunger-games/raw/main/pack/RumourPack.zip"
-  sha1: "72fba0c5b12a5f9efeed34042079538581342e76"
+  sha1: "6fc2358ef4162fcef7510bb100f2b1286cae3661"
 
 # ---------------- extra features ----------------
 bounty:
@@ -302,3 +302,8 @@ web:
   enabled: false            # JSON leaderboard for the website: /api/leaderboard?stat=kills and /api/status
   port: 8765
   limit: 25
+
+# Custom GUI look (needs the resource pack). false = plain vanilla menus / text rank prefixes.
+ui:
+  enabled: true
+  badges: true

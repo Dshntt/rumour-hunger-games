@@ -33,6 +33,8 @@ public class TagManager {
     public String prefix(Player p) {
         List<Map<?, ?>> r = ranks();
         int i = rankIndex(p);
+        if (i < r.size() && plugin.getConfig().getBoolean("ui.badges", true) && r.get(i).get("badge") != null)
+            return "&f" + r.get(i).get("badge") + " ";
         if (i < r.size() && r.get(i).get("prefix") != null) return String.valueOf(r.get(i).get("prefix"));
         return plugin.getConfig().getString("default-prefix", "&7");
     }
@@ -112,7 +114,7 @@ public class TagManager {
             Team t = sb.getTeam(tn);
             if (t == null) t = sb.registerNewTeam(tn);
             Game pg = plugin.games().byPlayer(p.getUniqueId());
-            t.prefix(Util.comp((pg != null && pg.active() ? pg.teamTag(p) : "") + prefix(p)));
+            t.prefix(Util.comp((pg != null && pg.active() ? pg.teamTag(p) : "") + prefix(p) + nameColor(p)));
             String tag = tagOf(p);
             t.suffix(Util.comp(tag == null ? "" : " " + tag));
             if (!t.hasEntry(p.getName())) t.addEntry(p.getName());

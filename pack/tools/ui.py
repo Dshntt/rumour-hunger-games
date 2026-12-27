@@ -1,0 +1,152 @@
+# Generates GUI backgrounds, icons, rank badges, fonts into pack/source and zips the pack.
+import os, json, zipfile, hashlib
+from PIL import Image, ImageDraw, ImageFont
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC=os.path.join(ROOT,'source'); A=os.path.join(SRC,'assets')
+def w(path,data,mode='w'):
+    os.makedirs(os.path.dirname(path),exist_ok=True)
+    open(path,mode).write(data)
+def js(path,obj): w(path,json.dumps(obj,indent=1))
+
+# ---------------- menu backgrounds ----------------
+def bg(rows):
+    H=114+rows*18; im=Image.new('RGBA',(176,H),(0,0,0,0)); d=ImageDraw.Draw(im)
+    d.rectangle([0,0,175,H-1],fill=(20,22,34,255))
+    d.rectangle([0,0,175,H-1],outline=(176,40,48,255))
+    d.rectangle([1,1,174,H-2],outline=(232,176,64,255))
+    d.rectangle([2,2,173,H-3],outline=(34,36,54,255))
+    d.rectangle([2,3,173,14],fill=(38,24,36,255)); d.line([(2,15),(173,15)],fill=(232,176,64,255))
+    d.line([(2,16),(173,16)],fill=(10,10,18,255))
+    def cell(x,y,fill,line,hi):
+        d.rectangle([x,y,x+17,y+17],fill=line); d.rectangle([x+1,y+1,x+16,y+16],fill=fill)
+        d.line([(x+1,y+1),(x+16,y+1)],fill=hi)
+    for r in range(rows):
+        for c in range(9): cell(7+18*c,17+18*r,(44,48,72,255),(12,13,22,255),(60,66,96,255))
+    py=18*rows+30   # player panel start
+    d.rectangle([3,py-6+0,172,H-4],fill=(120,128,150,255))
+    d.line([(3,py-7),(172,py-7)],fill=(232,176,64,255))
+    base=103+(rows-4)*18-1
+    for r in range(3):
+        for c in range(9): cell(7+18*c,base+18*r,(92,98,120,255),(40,44,60,255),(112,118,142,255))
+    for c in range(9): cell(7+18*c,base+58,(92,98,120,255),(40,44,60,255),(112,118,142,255))
+    return im
+for r in range(1,7):
+    bg(r).save(f'{A}/rumours/textures/font/gui{r}.png') if os.path.isdir(f'{A}/rumours/textures/font') else (os.makedirs(f'{A}/rumours/textures/font'),bg(r).save(f'{A}/rumours/textures/font/gui{r}.png'))
+
+# ---------------- rank badges ----------------
+F={'A':"010 101 111 101 101",'B':"110 101 110 101 110",'C':"011 100 100 100 011",'D':"110 101 101 101 110",
+'E':"111 100 110 100 111",'H':"101 101 111 101 101",'I':"111 010 010 010 111",'L':"100 100 100 100 111",
+'M':"10001 11011 10101 10001 10001",'N':"10001 11001 10101 10011 10001",'O':"010 101 101 101 010",
+'P':"110 101 110 100 100",'R':"110 101 110 101 101",'S':"011 100 010 001 110",'T':"111 010 010 010 010",
+'V':"101 101 101 101 010",'W':"10001 10001 10101 11011 10001",'Y':"101 101 010 010 010",'X':"101 101 010 101 101",
+'-':"000 000 111 000 000",'K':"101 101 110 101 101",'G':"011 100 101 101 011",'U':"101 101 101 101 111",'F':"111 100 110 100 100",'J':"001 001 001 101 010",'Z':"111 001 010 100 111",'Q':"010 101 101 111 011"}
+def textpix(s):
+    cols=[]
+    for ch in s:
+        rows=F[ch].split(); wd=len(rows[0]); cols.append((wd,rows))
+    return cols
+def badge(txt,main,dark,name):
+    cols=textpix(txt); tw=sum(c[0] for c in cols)+len(cols)-1
+    W=tw+6; H=9
+    im=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(im)
+    d.rectangle([0,0,W-1,H-1],fill=main+(255,))
+    d.rectangle([1,1,W-2,H-2],fill=dark+(255,))
+    d.line([(1,1),(W-2,1)],fill=tuple(min(255,int(v*1.15)) for v in dark)+(255,))
+    x=3
+    for wd,rows in cols:
+        for yy,row in enumerate(rows):
+            for xx,b in enumerate(row):
+                if b=='1': im.putpixel((x+xx,2+yy),(255,255,255,255))
+        x+=wd+1
+    im.save(f'{A}/rumours/textures/font/badge_{name}.png'); return W
+BADGES=[('owner','OWNER',(220,40,48),(110,14,22)),('coowner','CO-OWNER',(236,90,60),(120,34,22)),
+('dev','DEV',(40,170,230),(14,60,100)),('admin','ADMIN',(230,60,70),(100,18,30)),
+('amethyst','AMETHYST',(186,90,240),(70,28,110)),('rlch','RLCH',(240,170,40),(110,70,10)),
+('vip','VIP',(60,200,90),(16,84,36)),('member','MEMBER',(130,140,160),(50,56,72))]
+prov=[]; space={'\ue000':-8,'\ue001':-169}
+for i,(n,t,m,dk) in enumerate(BADGES):
+    badge(t,m,dk,n); ch=chr(0xE200+i)
+    prov.append({"type":"bitmap","file":f"rumours:font/badge_{n}.png","ascent":8,"height":9,"chars":[ch]})
+for r in range(1,7):
+    prov.append({"type":"bitmap","file":f"rumours:font/gui{r}.png","ascent":13,"height":114+r*18,"chars":[chr(0xE100+r-1)]})
+prov.append({"type":"space","advances":space})
+js(f'{A}/minecraft/font/default.json',{"providers":prov})
+
+# ---------------- icons ----------------
+S=256
+def plate(c1,c2):
+    im=Image.new('RGBA',(S,S),(0,0,0,0)); d=ImageDraw.Draw(im)
+    for y in range(S):
+        t=y/S; col=tuple(int(c1[i]*(1-t)+c2[i]*t) for i in range(3))
+        d.line([(0,y),(S,y)],fill=col+(255,))
+    m=Image.new('L',(S,S),0); ImageDraw.Draw(m).rounded_rectangle([8,8,S-9,S-9],radius=44,fill=255)
+    out=Image.new('RGBA',(S,S),(0,0,0,0)); out.paste(im,(0,0),m)
+    d=ImageDraw.Draw(out); d.rounded_rectangle([8,8,S-9,S-9],radius=44,outline=(255,255,255,150),width=7)
+    d.rounded_rectangle([15,15,S-16,S-16],radius=38,outline=(0,0,0,70),width=4)
+    return out
+def P(pts): return [(x*S/100,y*S/100) for x,y in pts]
+def glyph(name,d):
+    wh=(255,255,255,255)
+    if name=='play': d.polygon(P([(36,24),(36,76),(78,50)]),fill=wh)
+    elif name=='classes': d.polygon(P([(50,20),(76,28),(74,56),(50,80),(26,56),(24,28)]),fill=wh); d.polygon(P([(50,30),(66,35),(64,54),(50,68)]),fill=(0,0,0,70))
+    elif name=='tags': d.polygon(P([(22,40),(46,20),(78,20),(78,52),(58,76),(22,60)]),fill=wh); d.ellipse(P([(60,28),(70,38)]),fill=(0,0,0,110))
+    elif name=='cosmetics':
+        d.polygon(P([(50,14),(58,42),(86,50),(58,58),(50,86),(42,58),(14,50),(42,42)]),fill=wh)
+        d.polygon(P([(76,16),(79,24),(87,27),(79,30),(76,38),(73,30),(65,27),(73,24)]),fill=wh)
+    elif name=='recipes':
+        d.rectangle(P([(22,24),(48,76)]),fill=wh); d.rectangle(P([(52,24),(78,76)]),fill=wh)
+        for y in (36,48,60): d.line(P([(27,y),(43,y)]),fill=(0,0,0,110),width=7); d.line(P([(57,y),(73,y)]),fill=(0,0,0,110),width=7)
+    elif name=='guide':
+        f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',int(S*.8)); d.text((S/2,S/2+8),'?',font=f,fill=wh,anchor='mm')
+    elif name=='quests':
+        d.rounded_rectangle(P([(26,18),(74,82)]),radius=18,fill=wh)
+        for y in (34,50,66): d.line(P([(36,y),(64,y)]),fill=(0,0,0,110),width=8)
+    elif name=='profile': d.ellipse(P([(36,18),(64,46)]),fill=wh); d.pieslice(P([(22,52),(78,112)]),180,360,fill=wh)
+    elif name=='vote':
+        d.rounded_rectangle(P([(20,24),(80,76)]),radius=12,fill=wh); d.line(P([(34,50),(46,62),(68,36)]),fill=(0,0,0,130),width=11)
+    elif name=='top':
+        d.polygon(P([(28,20),(72,20),(68,50),(50,62),(32,50)]),fill=wh); d.rectangle(P([(46,60),(54,72)]),fill=wh); d.rectangle(P([(32,72),(68,80)]),fill=wh)
+        d.arc(P([(12,24),(34,48)]),90,270,fill=wh,width=8); d.arc(P([(66,24),(88,48)]),270,90,fill=wh,width=8)
+    elif name=='team':
+        d.ellipse(P([(18,26),(42,50)]),fill=wh); d.pieslice(P([(8,54),(52,104)]),180,360,fill=wh)
+        d.ellipse(P([(58,26),(82,50)]),fill=wh); d.pieslice(P([(48,54),(92,104)]),180,360,fill=wh)
+    elif name=='stats':
+        for x,h in ((24,30),(42,48),(60,66)): d.rectangle(P([(x,80-h),(x+14,80)]),fill=wh)
+    elif name=='admin':
+        import math
+        pts=[]
+        for k in range(16):
+            a=k*math.pi/8; r=34 if k%2==0 else 26; pts.append((50+r*math.cos(a),50+r*math.sin(a)))
+        d.polygon(P(pts),fill=wh); d.ellipse(P([(38,38),(62,62)]),fill=(0,0,0,120))
+    elif name=='back': d.polygon(P([(18,50),(46,24),(46,40),(80,40),(80,60),(46,60),(46,76)]),fill=wh)
+    elif name=='next': d.polygon(P([(82,50),(54,24),(54,40),(20,40),(20,60),(54,60),(54,76)]),fill=wh)
+    elif name=='close': d.line(P([(26,26),(74,74)]),fill=wh,width=22); d.line(P([(74,26),(26,74)]),fill=wh,width=22)
+    elif name=='coins': d.ellipse(P([(20,20),(80,80)]),fill=wh); d.ellipse(P([(32,32),(68,68)]),outline=(0,0,0,110),width=9)
+    elif name=='leave': d.polygon(P([(18,22),(52,22),(52,34),(32,34),(32,66),(52,66),(52,78),(18,78)]),fill=wh); d.polygon(P([(48,40),(66,40),(66,28),(86,50),(66,72),(66,60),(48,60)]),fill=wh)
+ICONS={'play':((64,200,96),(24,110,52)),'classes':((240,190,60),(160,100,20)),'tags':((200,90,230),(100,34,140)),
+'cosmetics':((150,90,240),(70,40,150)),'recipes':((235,150,60),(150,70,20)),'guide':((70,170,240),(24,80,150)),
+'quests':((90,210,140),(30,120,80)),'profile':((200,206,220),(100,108,130)),'vote':((250,210,70),(170,120,20)),
+'top':((255,200,60),(190,110,20)),'team':((60,200,220),(20,100,130)),'stats':((120,140,250),(50,60,160)),
+'admin':((240,70,80),(120,20,34)),'back':((150,156,176),(70,76,96)),'next':((150,156,176),(70,76,96)),
+'close':((240,90,90),(130,30,40)),'coins':((250,200,60),(170,110,20)),'leave':((240,90,90),(130,30,40))}
+os.makedirs(f'{A}/rumours/textures/item/ui',exist_ok=True)
+for n,(c1,c2) in ICONS.items():
+    im=plate(c1,c2); sh=Image.new('RGBA',(S,S),(0,0,0,0)); sd=ImageDraw.Draw(sh); glyph(n,sd)
+    shadow=Image.new('RGBA',(S,S),(0,0,0,0)); a=sh.split()[3].point(lambda v:v*0.45)
+    blk=Image.new('RGBA',(S,S),(0,0,0,255)); shadow.paste(blk,(0,6),a)
+    im=Image.alpha_composite(im,shadow); im=Image.alpha_composite(im,sh)
+    im.resize((32,32),Image.LANCZOS).save(f'{A}/rumours/textures/item/ui/{n}.png')
+Image.new('RGBA',(16,16),(0,0,0,0)).save(f'{A}/rumours/textures/item/ui/blank.png')
+for n in list(ICONS)+['blank']:
+    js(f'{A}/rumours/models/item/ui/{n}.json',{"parent":"minecraft:item/generated","textures":{"layer0":f"rumours:item/ui/{n}"}})
+    js(f'{A}/rumours/items/ui/{n}.json',{"model":{"type":"minecraft:model","model":f"rumours:item/ui/{n}"}})
+
+# ---------------- zip ----------------
+zp=os.path.join(ROOT,'RumourPack.zip')
+with zipfile.ZipFile(zp,'w') as z:
+    for root,_,fs in sorted(os.walk(SRC)):
+        for f in sorted(fs):
+            full=os.path.join(root,f); arc=os.path.relpath(full,SRC)
+            zi=zipfile.ZipInfo(arc,(2026,1,1,0,0,0)); zi.compress_type=zipfile.ZIP_DEFLATED
+            z.writestr(zi,open(full,'rb').read())
+print(hashlib.sha1(open(zp,'rb').read()).hexdigest())

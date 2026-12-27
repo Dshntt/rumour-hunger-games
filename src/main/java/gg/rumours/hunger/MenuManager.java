@@ -73,10 +73,32 @@ public class MenuManager implements Listener {
         return it;
     }
 
+    private boolean uiOn() { return plugin.getConfig().getBoolean("ui.enabled", true); }
+
+    /** Gives an item the custom pack icon (rumours:ui/&lt;id&gt;). Players without the pack still see the normal item. */
+    ItemStack ui(ItemStack it, String id) {
+        if (!uiOn()) return it;
+        ItemMeta m = it.getItemMeta();
+        m.setItemModel(new NamespacedKey("rumours", "ui/" + id));
+        it.setItemMeta(m);
+        return it;
+    }
+
     private MenuHolder holder(String type, int size, String title, Inventory[] out) {
         MenuHolder h = new MenuHolder(type);
-        h.inv = Bukkit.createInventory(h, size, Util.comp(title));
+        String full = title;
+        if (uiOn()) {
+            int rows = Math.max(1, Math.min(6, size / 9));
+            full = "&f\ue000" + (char) (0xE100 + rows - 1) + "\ue001" + title;
+        }
+        h.inv = Bukkit.createInventory(h, size, Util.comp(full));
         ItemStack pane = item(Material.GRAY_STAINED_GLASS_PANE, " ");
+        if (uiOn()) {
+            ItemMeta pm = pane.getItemMeta();
+            pm.setItemModel(new NamespacedKey("rumours", "ui/blank"));
+            pm.setHideTooltip(true);
+            pane.setItemMeta(pm);
+        }
         for (int i = 0; i < size; i++) h.inv.setItem(i, pane);
         out[0] = h.inv;
         return h;
@@ -97,7 +119,7 @@ public class MenuManager implements Listener {
     }
 
     public void giveLobbyItems(Player p, boolean inGame) {
-        p.getInventory().setItem(0, lobbyItem(Material.COMPASS, "&a&lPlay &7(right-click)", "play", "&7Pick an arena"));
+        p.getInventory().setItem(0, ui(lobbyItem(Material.COMPASS, "&a&lPlay &7(right-click)", "play", "&7Pick an arena"), "play"));
         p.getInventory().setItem(1, lobbyItem(Material.IRON_SWORD, "&e&lClasses", "classes", "&7Choose and upgrade your class"));
         p.getInventory().setItem(2, lobbyItem(Material.NAME_TAG, "&d&lTags", "tags", "&7Custom player tags"));
         p.getInventory().setItem(4, lobbyItem(Material.NETHER_STAR, "&6&lMenu", "menu", "&7Main menu"));
@@ -110,21 +132,21 @@ public class MenuManager implements Listener {
         MenuHolder h = holder("main", 27, "&c&lRUMOUR HUNGER GAMES", o);
         UUID id = p.getUniqueId();
         StatsManager st = plugin.stats();
-        o[0].setItem(10, item(Material.DIAMOND_SWORD, "&a&lPLAY", "&7Choose an arena and join a match"));
-        o[0].setItem(11, item(Material.IRON_CHESTPLATE, "&e&lCLASSES", "&7Your class: &f" + (st.playerClass(id) == null ? "none" : st.playerClass(id))));
-        o[0].setItem(12, item(Material.NAME_TAG, "&d&lTAGS", "&7Custom tag shown on tab and chat"));
-        o[0].setItem(13, item(Material.ENDER_CHEST, "&5&lCOSMETICS", "&7Kill effects, trails and win effects"));
-        o[0].setItem(22, item(Material.BOOK, "&e&lLEGENDARY RECIPES", "&7See every legendary and how to craft it"));
-        o[0].setItem(21, item(Material.KNOWLEDGE_BOOK, "&b&lGAME GUIDE", "&7Phases, border, events, items"));
-        o[0].setItem(19, item(Material.WRITABLE_BOOK, "&a&lDAILY QUESTS", "&7Finish quests for coins and XP"));
-        o[0].setItem(20, item(Material.PLAYER_HEAD, "&f&lPROFILE", "&7Level, rating and stats"));
-        o[0].setItem(23, item(Material.FILLED_MAP, "&e&lVOTE NEXT MAP", "&7Pick the next arena"));
-        o[0].setItem(14, item(Material.ENCHANTED_BOOK, "&6&lLEADERBOARDS", "&7Kills, wins, games and coins"));
-        o[0].setItem(15, item(Material.WHITE_BANNER, "&b&lTEAM", "&7Create or manage your party"));
-        o[0].setItem(16, item(Material.PAPER, "&f&lYOUR STATS",
+        o[0].setItem(10, ui(item(Material.DIAMOND_SWORD, "&a&lPLAY", "&7Choose an arena and join a match"), "play"));
+        o[0].setItem(11, ui(item(Material.IRON_CHESTPLATE, "&e&lCLASSES", "&7Your class: &f" + (st.playerClass(id) == null ? "none" : st.playerClass(id))), "classes"));
+        o[0].setItem(12, ui(item(Material.NAME_TAG, "&d&lTAGS", "&7Custom tag shown on tab and chat"), "tags"));
+        o[0].setItem(13, ui(item(Material.ENDER_CHEST, "&5&lCOSMETICS", "&7Kill effects, trails and win effects"), "cosmetics"));
+        o[0].setItem(22, ui(item(Material.BOOK, "&e&lLEGENDARY RECIPES", "&7See every legendary and how to craft it"), "recipes"));
+        o[0].setItem(21, ui(item(Material.KNOWLEDGE_BOOK, "&b&lGAME GUIDE", "&7Phases, border, events, items"), "guide"));
+        o[0].setItem(19, ui(item(Material.WRITABLE_BOOK, "&a&lDAILY QUESTS", "&7Finish quests for coins and XP"), "quests"));
+        o[0].setItem(20, ui(item(Material.PLAYER_HEAD, "&f&lPROFILE", "&7Level, rating and stats"), "profile"));
+        o[0].setItem(23, ui(item(Material.FILLED_MAP, "&e&lVOTE NEXT MAP", "&7Pick the next arena"), "vote"));
+        o[0].setItem(14, ui(item(Material.ENCHANTED_BOOK, "&6&lLEADERBOARDS", "&7Kills, wins, games and coins"), "top"));
+        o[0].setItem(15, ui(item(Material.WHITE_BANNER, "&b&lTEAM", "&7Create or manage your party"), "team"));
+        o[0].setItem(16, ui(item(Material.PAPER, "&f&lYOUR STATS",
                 "&7Kills: &e" + st.get(id, "kills"), "&7Wins: &e" + st.get(id, "wins"),
-                "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)));
-        if (p.hasPermission("hg.admin")) o[0].setItem(26, item(Material.COMMAND_BLOCK, "&4&lADMIN PANEL", "&7Click buttons to control the match"));
+                "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)), "stats"));
+        if (p.hasPermission("hg.admin")) o[0].setItem(26, ui(item(Material.COMMAND_BLOCK, "&4&lADMIN PANEL", "&7Click buttons to control the match"), "admin"));
         p.openInventory(h.inv);
     }
 
@@ -144,7 +166,7 @@ public class MenuManager implements Listener {
             h.data.add(a.name);
             slot++;
         }
-        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(h.inv);
     }
 
@@ -188,7 +210,7 @@ public class MenuManager implements Listener {
             h.data.add(c);
         }
         o[0].setItem(4, item(Material.GOLD_NUGGET, "&6Coins: &f" + st.coins(id)));
-        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(h.inv);
     }
 
@@ -212,7 +234,7 @@ public class MenuManager implements Listener {
             h.data.add(tid);
         }
         o[0].setItem(30, item(Material.BARRIER, "&cRemove tag"));
-        o[0].setItem(31, item(Material.ARROW, "&7Back"));
+        o[0].setItem(31, ui(item(Material.ARROW, "&7Back"), "back"));
         o[0].setItem(32, item(Material.GOLD_NUGGET, "&6Coins: &f" + st.coins(id)));
         p.openInventory(h.inv);
     }
@@ -231,7 +253,7 @@ public class MenuManager implements Listener {
         o[0].setItem(11, item(Material.TNT, "&c&lKILL EFFECTS", "&7Shown when you eliminate someone"));
         o[0].setItem(13, item(Material.FEATHER, "&b&lTRAILS", "&7Particles behind you"));
         o[0].setItem(15, item(Material.FIREWORK_ROCKET, "&6&lWIN EFFECTS", "&7Your victory celebration"));
-        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(o[0]);
     }
 
@@ -268,7 +290,7 @@ public class MenuManager implements Listener {
             h.data.add(cid);
         }
         o[0].setItem(30, item(Material.BARRIER, "&cUnequip"));
-        o[0].setItem(31, item(Material.ARROW, "&7Back"));
+        o[0].setItem(31, ui(item(Material.ARROW, "&7Back"), "back"));
         o[0].setItem(32, item(Material.GOLD_NUGGET, "&6Coins: &f" + st.coins(id)));
         p.openInventory(h.inv);
     }
@@ -293,7 +315,7 @@ public class MenuManager implements Listener {
             h.data.add(lid);
         }
         o[0].setItem(40, item(Material.CRAFTING_TABLE, "&6Crafting rules", "&7Legendaries can only be crafted", "&7inside a match, on a crafting table.", "&7Collect the ingredients from chests."));
-        o[0].setItem(49, item(Material.ARROW, "&7Back"));
+        o[0].setItem(49, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(o[0]);
     }
 
@@ -366,7 +388,7 @@ public class MenuManager implements Listener {
         o[0].setItem(48, item(Material.NETHER_STAR, (field.equals("wins") ? "&a" : "&6") + "&lWins"));
         o[0].setItem(49, item(Material.CLOCK, (field.equals("games") ? "&a" : "&e") + "&lGames"));
         o[0].setItem(50, item(Material.GOLD_INGOT, (field.equals("coins") ? "&a" : "&e") + "&lCoins"));
-        o[0].setItem(53, item(Material.ARROW, "&7Back"));
+        o[0].setItem(53, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(o[0]);
     }
 
@@ -384,7 +406,7 @@ public class MenuManager implements Listener {
                     done ? "&aCompleted" : "&7Resets every day");
             o[0].setItem(i++, done ? glint(it) : it);
         }
-        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(o[0]);
     }
 
@@ -403,7 +425,7 @@ public class MenuManager implements Listener {
                 "&8Bronze, Silver, Gold, Platinum,", "&8Diamond, Champion"));
         o[0].setItem(14, item(Material.DIAMOND_SWORD, "&c&lCombat", "&7Kills: &e" + kills, "&7Deaths: &e" + deaths, "&7K/D: &e" + kd));
         o[0].setItem(16, item(Material.NETHER_STAR, "&6&lMatches", "&7Wins: &e" + st.get(id, "wins"), "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)));
-        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(o[0]);
     }
 
@@ -416,7 +438,7 @@ public class MenuManager implements Listener {
             o[0].setItem(slot++, item(Material.FILLED_MAP, "&e&l" + a.name, "&7Votes: &f" + plugin.votes().count(a.name), "&aClick to vote"));
             h.data.add(a.name);
         }
-        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(o[0]);
     }
 
@@ -501,7 +523,7 @@ public class MenuManager implements Listener {
             o[0].setItem(slot++, head(t.getName(), "&f" + t.getName(), "&7Health: &c" + (int) t.getHealth(), "&7Kills: &e" + g.kills.getOrDefault(id, 0)));
             h.data.add(t.getName());
         }
-        o[0].setItem(49, item(Material.ARROW, "&7Back"));
+        o[0].setItem(49, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(o[0]);
     }
 
@@ -534,7 +556,7 @@ public class MenuManager implements Listener {
         o[0].setItem(20, item(Material.IRON_SWORD, "&a&lClasses", "&7miner, warrior, archer, looter, trapper.", "&7Upgrade with coins (max level 5)."));
         o[0].setItem(21, item(Material.NETHER_STAR, "&6&lLegendaries", "&7Craft them mid-match from chest loot.", "&7See the Recipes menu."));
         o[0].setItem(22, item(Material.NAME_TAG, "&d&lTags & cosmetics", "&7Buy with coins from winning and kills."));
-        o[0].setItem(31, item(Material.ARROW, "&7Back"));
+        o[0].setItem(31, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(o[0]);
     }
 
@@ -549,7 +571,7 @@ public class MenuManager implements Listener {
         o[0].setItem(11, item(Material.WHITE_BANNER, "&b&lYour party", lore.toArray(new String[0])));
         o[0].setItem(13, item(Material.EMERALD, "&a&lInvite a player", "&7Pick from online players"));
         o[0].setItem(15, item(Material.BARRIER, "&cLeave party"));
-        o[0].setItem(22, item(Material.ARROW, "&7Back"));
+        o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(h.inv);
     }
 
@@ -568,7 +590,7 @@ public class MenuManager implements Listener {
             o[0].setItem(slot++, head);
             h.data.add(t.getName());
         }
-        o[0].setItem(49, item(Material.ARROW, "&7Back"));
+        o[0].setItem(49, ui(item(Material.ARROW, "&7Back"), "back"));
         p.openInventory(h.inv);
     }
 
