@@ -50,6 +50,7 @@ public class Game {
     public final Set<String> lucky = new HashSet<>();
     public final Set<UUID> starters = new LinkedHashSet<>();
     public final List<UUID> eliminated = new ArrayList<>();
+    public final Map<UUID, Location> deathSpot = new HashMap<>();
     public final Map<UUID, Double> damage = new HashMap<>();
     public final Map<UUID, Integer> streak = new HashMap<>();
     public final Map<UUID, Integer> coinStart = new HashMap<>();
@@ -166,7 +167,8 @@ public class Game {
         for (UUID o : alive) { Player t = Bukkit.getPlayer(o); if (t != null && !t.equals(p) && sameTeam(p, t)) { mate = t; break; } }
         p.setGameMode(GameMode.SURVIVAL);
         p.setHealth(20.0); p.setFoodLevel(20); p.setSaturation(20f); p.setFireTicks(0);
-        p.teleport(mate != null ? mate.getLocation() : cornucopia().clone().add(0, 3, 0));
+        Location dsp = deathSpot.remove(id);
+        p.teleport(dsp != null ? dsp.clone().add(0, 0.5, 0) : mate != null ? mate.getLocation() : cornucopia().clone().add(0, 3, 0));
         String cls = plugin.getConfig().getBoolean("classes-enabled", true) ? plugin.stats().playerClass(id) : null;
         plugin.extras().giveMatchItems(p, cls, cls == null ? 0 : plugin.stats().classLevel(id, cls));
         p.showTitle(net.kyori.adventure.title.Title.title(Util.comp("&a&l\u271a REVIVED"), Util.comp("&7You are back in the fight!")));
@@ -479,6 +481,7 @@ public class Game {
     private void eliminate(Player victim, Player killer, String msg) {
         alive.remove(victim.getUniqueId());
         eliminated.add(victim.getUniqueId());
+        deathSpot.put(victim.getUniqueId(), victim.getLocation().clone());
         plugin.stats().addDeath(victim.getUniqueId());
         if (killer != null && !killer.equals(victim)) {
             kills.merge(killer.getUniqueId(), 1, Integer::sum);
