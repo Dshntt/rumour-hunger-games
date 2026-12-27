@@ -131,6 +131,9 @@ public class HungerPlugin extends JavaPlugin {
         Game g = votes.pick();
         if (g == null) g = games.findJoinable();
         if (g == null) {
+            if (getConfig().getBoolean("late-join-enabled", true)) {
+                for (Game r : games.all()) if (r.active() && r.joinRunning(p)) return;
+            }
             Util.send(p, "A match is in progress or no arena is set up. You will join the next match automatically.");
             return;
         }

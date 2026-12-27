@@ -72,6 +72,16 @@ public class GameListener implements Listener {
         }
     }
 
+    @EventHandler(priority = org.bukkit.event.EventPriority.LOWEST)
+    public void onTeamCmd(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
+        String m = e.getMessage();
+        String low = m.toLowerCase();
+        for (String alias : new String[]{"/team", "/party"}) {
+            if (low.equals(alias) || low.startsWith(alias + " ")) { e.setMessage("/hg team" + m.substring(alias.length())); return; }
+        }
+        if (low.startsWith("/tc ")) e.setMessage("/hg tc" + m.substring(3));
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         Game g = plugin.games().byPlayer(e.getPlayer().getUniqueId());

@@ -103,6 +103,55 @@ public class Game {
         return true;
     }
 
+    /** A player logs in while a match is running: play (early) or spectate. */
+    public boolean joinRunning(Player p) {
+        if (!active() || world == null) return false;
+        UUID id = p.getUniqueId();
+        if (players.contains(id)) return true;
+        players.add(id);
+        boolean play = "play".equalsIgnoreCase(plugin.getConfig().getString("late-join", "play"))
+                && elapsed <= cfgInt("late-join-seconds", 120) && alive.size() < cfgInt("max-players", 24) + 8;
+        prep(p, play ? GameMode.SURVIVAL : GameMode.SPECTATOR);
+        if (play) {
+            alive.add(id); starters.add(id);
+            int nt = 0; for (Integer t : team.values()) nt = Math.max(nt, t + 1);
+            team.put(id, nt);
+            double[] sp = arena.spawns.get(new java.util.Random().nextInt(arena.spawns.size()));
+            p.teleport(arena.loc(world, sp));
+            String cls = plugin.getConfig().getBoolean("classes-enabled", true) ? plugin.stats().playerClass(id) : null;
+            if (cls != null) Kits.apply(p, cls, plugin.stats().classLevel(id, cls));
+            plugin.extras().giveMatchItems(p, cls, cls == null ? 0 : plugin.stats().classLevel(id, cls));
+            plugin.stats().addGame(id);
+            broadcast("&e" + p.getName() + " &7dropped into the match! &8(" + alive.size() + " alive)");
+        } else {
+            p.teleport(cornucopia().clone().add(0, 25, 0));
+            p.setFlying(true);
+            Util.send(p, "&7A match is running. You are &bspectating&7. Next match you join automatically.");
+        }
+        plugin.tags().applyAll();
+        updateBoards();
+        return true;
+    }
+
+    /** Admin: bring an eliminated player back. */
+    public boolean revive(Player p) {
+        UUID id = p.getUniqueId();
+        if (!active() || world == null || !players.contains(id) || alive.contains(id)) return false;
+        eliminated.remove(id);
+        alive.add(id);
+        Player mate = null;
+        for (UUID o : alive) { Player t = Bukkit.getPlayer(o); if (t != null && !t.equals(p) && sameTeam(p, t)) { mate = t; break; } }
+        p.setGameMode(GameMode.SURVIVAL);
+        p.setHealth(20.0); p.setFoodLevel(20); p.setSaturation(20f); p.setFireTicks(0);
+        p.teleport(mate != null ? mate.getLocation() : cornucopia().clone().add(0, 3, 0));
+        String cls = plugin.getConfig().getBoolean("classes-enabled", true) ? plugin.stats().playerClass(id) : null;
+        plugin.extras().giveMatchItems(p, cls, cls == null ? 0 : plugin.stats().classLevel(id, cls));
+        p.showTitle(net.kyori.adventure.title.Title.title(Util.comp("&a&l\u271a REVIVED"), Util.comp("&7You are back in the fight!")));
+        broadcast("&a&l\u271a &e" + p.getName() + " &7was revived! &8(" + alive.size() + " alive)");
+        plugin.tags().applyAll();
+        return true;
+    }
+
     public void leave(Player p, boolean quit) {
         UUID id = p.getUniqueId();
         if (!players.contains(id)) return;
@@ -539,6 +588,10 @@ public class Game {
                     java.util.Set<Integer> aliveTeams = new java.util.HashSet<>();
                     for (UUID a : alive) { Integer t = team.get(a); aliveTeams.add(t == null ? a.hashCode() : t); }
                     l.add("&a\u2764 &fAlive: &a" + alive.size() + " &7(" + aliveTeams.size() + " teams)");
+                    for (UUID m : alive) {
+                        Player mate = Bukkit.getPlayer(m);
+                        if (mate != null && !mate.equals(p) && sameTeam(p, mate)) l.add("&b\u2764 &f" + mate.getName() + ": &c" + (int) Math.ceil(mate.getHealth()) + " &7hp");
+                    }
                     int tier = plugin.abilities().tier(p);
                     l.add("&c\u2694 &fKills: &c" + kills.getOrDefault(id, 0) + (tier > 1 ? " &6" + (tier == 3 ? "\u2605\u2605\u2605" : "\u2605\u2605") : ""));
                     l.add("&b\u231b &fTime: &b" + fmt(elapsed));

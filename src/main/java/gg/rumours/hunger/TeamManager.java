@@ -45,7 +45,12 @@ public class TeamManager {
         invites.put(to.getUniqueId(), lid);
         inviteTime.put(to.getUniqueId(), System.currentTimeMillis());
         Util.send(from, "Invite sent to &e" + to.getName() + "&7.");
-        Util.send(to, "&e" + from.getName() + " &7invited you to a team. Type &a/hg team accept &7(expires in 60s).");
+        net.kyori.adventure.text.Component msg = Util.comp("&b&l[TEAM] &e" + from.getName() + " &7invited you to a team.  ")
+                .append(Util.comp("&a&l[ACCEPT]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/hg team accept")).hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Util.comp("&aClick to join"))))
+                .append(Util.comp("  "))
+                .append(Util.comp("&c&l[DECLINE]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/hg team decline")).hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Util.comp("&cClick to decline"))))
+                .append(Util.comp(" &8(60s)"));
+        to.sendMessage(msg);
     }
 
     public void accept(Player p) {
@@ -62,6 +67,70 @@ public class TeamManager {
         tell(lid, "&e" + p.getName() + " &7joined the team.");
     }
 
+    public void decline(Player p) {
+        UUID lid = invites.remove(p.getUniqueId());
+        inviteTime.remove(p.getUniqueId());
+        if (lid == null) { Util.send(p, "You have no invite."); return; }
+        Player l = Bukkit.getPlayer(lid);
+        Util.send(p, "Invite declined.");
+        if (l != null) Util.send(l, "&e" + p.getName() + " &7declined your invite.");
+    }
+
+    private void setLeader(UUID oldL, UUID newL) {
+        Set<UUID> set = parties.remove(oldL);
+        if (set == null) return;
+        parties.put(newL, set);
+        for (UUID m : set) leaderOf.put(m, newL);
+    }
+
+    public void kick(Player leader, Player target) {
+        UUID lid = leaderOf.get(leader.getUniqueId());
+        if (lid == null || !lid.equals(leader.getUniqueId())) { Util.send(leader, "Only the party leader can kick."); return; }
+        Game g = plugin.games().byPlayer(lid);
+        if (g != null && g.active()) { Util.send(leader, "You can't change teams during a match."); return; }
+        Set<UUID> set = parties.get(lid);
+        if (set == null || target == null || !set.contains(target.getUniqueId()) || target.getUniqueId().equals(lid)) { Util.send(leader, "That player is not in your team."); return; }
+        set.remove(target.getUniqueId());
+        leaderOf.remove(target.getUniqueId());
+        Util.send(target, "&cYou were removed from the team.");
+        tell(lid, "&e" + target.getName() + " &7was removed.");
+        if (set.size() < 2) { for (UUID m : new ArrayList<>(set)) leaderOf.remove(m); parties.remove(lid); }
+    }
+
+    public void promote(Player leader, Player target) {
+        UUID lid = leaderOf.get(leader.getUniqueId());
+        if (lid == null || !lid.equals(leader.getUniqueId())) { Util.send(leader, "Only the party leader can do that."); return; }
+        Set<UUID> set = parties.get(lid);
+        if (set == null || target == null || !set.contains(target.getUniqueId()) || target.equals(leader)) { Util.send(leader, "That player is not in your team."); return; }
+        setLeader(lid, target.getUniqueId());
+        tell(target.getUniqueId(), "&e" + target.getName() + " &7is now the team leader.");
+    }
+
+    public void disband(Player leader) {
+        UUID lid = leaderOf.get(leader.getUniqueId());
+        if (lid == null || !lid.equals(leader.getUniqueId())) { Util.send(leader, "Only the party leader can disband."); return; }
+        Game g = plugin.games().byPlayer(lid);
+        if (g != null && g.active()) { Util.send(leader, "You can't change teams during a match."); return; }
+        tell(lid, "&cThe team was disbanded.");
+        Set<UUID> set = parties.remove(lid);
+        if (set != null) for (UUID m : set) leaderOf.remove(m);
+        leaderOf.remove(lid);
+    }
+
+    /** Nice team card: leader, members with online status and health. */
+    public void info(Player p) {
+        UUID id = p.getUniqueId();
+        UUID lid = leaderOf.get(id);
+        if (lid == null) { Util.send(p, "&7You are not in a team. &e/hg team invite <player>"); return; }
+        Util.send(p, "&b&l\u2500\u2500 YOUR TEAM \u2500\u2500");
+        for (UUID m : partyOf(id)) {
+            Player o = Bukkit.getPlayer(m);
+            String crown = m.equals(lid) ? "&6\u265b " : "&7\u2022 ";
+            p.sendMessage(Util.c(crown + (o == null ? "&8" + plugin.stats().name(m) + " &7(offline)" : "&f" + o.getName() + " &7- &c" + (int) Math.ceil(o.getHealth()) + " hp")));
+        }
+        Util.send(p, "&7Size " + partyOf(id).size() + "/" + maxSize());
+    }
+
     public void leave(Player p) {
         UUID id = p.getUniqueId();
         UUID lid = leaderOf.get(id);
@@ -69,6 +138,16 @@ public class TeamManager {
         Game g = plugin.games().byPlayer(id);
         if (g != null && g.active()) { Util.send(p, "You can't leave your team during a match."); return; }
         Set<UUID> set = parties.get(lid);
+        if (id.equals(lid) && set != null && set.size() > 2) {
+            set.remove(id);
+            leaderOf.remove(id);
+            UUID nl = set.iterator().next();
+            setLeader(lid, nl);
+            Util.send(p, "You left the team.");
+            tell(nl, "&e" + p.getName() + " &7left. &e" + plugin.stats().name(nl) + " &7is the new leader.");
+            teamChat.remove(id);
+            return;
+        }
         if (id.equals(lid) || set == null || set.size() <= 2) {
             // leader left or only two people: disband
             tell(lid, "&cThe party was disbanded.");

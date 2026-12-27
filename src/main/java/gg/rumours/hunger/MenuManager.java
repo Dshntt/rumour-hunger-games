@@ -456,6 +456,7 @@ public class MenuManager implements Listener {
         boolean portals = plugin.getConfig().getBoolean("allow-portals", false);
         boolean cls = plugin.getConfig().getBoolean("classes-enabled", true);
         put.accept(22, new Object[]{item(Material.IRON_CHESTPLATE, "&e&lCLASSES: " + (cls ? "&aON" : "&cOFF"), "&7Off = everyone plays equal", "&eClick to toggle"), "hg classes " + (cls ? "off" : "on")});
+        put.accept(26, new Object[]{item(Material.TOTEM_OF_UNDYING, "&a&lREVIVE ALL", "&7Bring back everyone eliminated"), "hg revive all"});
         put.accept(25, new Object[]{item(Material.OBSIDIAN, "&5&lPORTALS: " + (portals ? "&aON" : "&cOFF"), "&7Nether and end portals in matches", "&eClick to toggle"), "hg portals " + (portals ? "off" : "on")});
         int bs = 28;
         for (int size : new int[]{1500, 1000, 500, 250, 100, 40}) {
