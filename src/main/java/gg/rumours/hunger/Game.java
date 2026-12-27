@@ -267,7 +267,7 @@ public class Game {
         List<UUID> solos = new ArrayList<>();
         for (UUID id : alive) if (!placed.contains(id)) solos.add(id);
         Collections.shuffle(solos, rnd);
-        boolean fill = plugin.getConfig().getBoolean("auto-fill-teams", true);
+        boolean fill = plugin.getConfig().getBoolean("auto-fill-teams", true) && alive.size() >= size * 2;   // 2 testers must not be forced into one duo
         for (UUID id : solos) {
             Integer target = null;
             if (fill) {
