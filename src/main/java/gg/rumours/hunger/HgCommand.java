@@ -192,6 +192,10 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                     Util.send(s, k + ": " + (on ? "&aON" : "&cOFF") + (k.equals("teammode") || k.equals("autofill") ? " &7(from the next match)" : ""));
                 }
             }
+            case "craftlegend" -> {
+                if (!(s instanceof Player cp) || a.length < 2) return true;
+                plugin.legend().craftNow(cp, a[1]);
+            }
             case "revive" -> {
                 if (!admin(s)) return true;
                 Game g = s instanceof Player sp ? plugin.games().byPlayer(sp.getUniqueId()) : null;

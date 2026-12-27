@@ -24,7 +24,7 @@ border:
   stages: []                # border stays at full size during the mining phase
   deathmatch-at: 1890      # 90s brawl + 30 min mining
   deathmatch-size: 20
-  deathmatch-duration: 900   # 15 min deathmatch, border closes the whole time
+  deathmatch-duration: 420   # border closes in 7 min (smaller = faster)
 
 events:
   random:
@@ -36,6 +36,7 @@ events:
   feast-at: 1200             # seconds, 0 = off
 
 rewards:
+  first-blood-coins: 25
   coins-per-kill: 10
   coins-win: 100
   coins-mvp: 20

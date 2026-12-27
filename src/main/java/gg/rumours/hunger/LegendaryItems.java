@@ -49,6 +49,9 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -83,6 +86,86 @@ public class LegendaryItems implements Listener {
         this.idKey = new NamespacedKey(plugin, "legend");
         this.phoenixKey = new NamespacedKey(plugin, "phoenix_arrow");
         define();
+        new org.bukkit.scheduler.BukkitRunnable() {
+            @Override public void run() { try { craftNotify(); } catch (Exception ex) { plugin.getLogger().warning("craftNotify: " + ex.getMessage()); } }
+        }.runTaskTimer(plugin, 100L, 40L);
+    }
+
+    // ---------- "you can craft it" message with a click button ----------
+    private final Map<UUID, Set<String>> notified = new HashMap<>();
+
+    private Map<Material, Integer> need(Def d) {
+        Map<Material, Integer> n = new EnumMap<>(Material.class);
+        for (String row : d.shape) for (char c : row.toCharArray()) {
+            Material m = d.ing.get(c);
+            if (c != ' ' && m != null) n.merge(m, 1, Integer::sum);
+        }
+        return n;
+    }
+
+    private boolean has(Player p, Map<Material, Integer> need) {
+        for (Map.Entry<Material, Integer> e : need.entrySet()) {
+            int have = 0;
+            for (ItemStack it : p.getInventory().getStorageContents()) if (it != null && it.getType() == e.getKey()) have += it.getAmount();
+            if (have < e.getValue()) return false;
+        }
+        return true;
+    }
+
+    private void craftNotify() {
+        for (Game g : plugin.games().all()) {
+            if (!g.active()) continue;
+            for (UUID id : g.alive) {
+                Player p = Bukkit.getPlayer(id);
+                if (p == null) continue;
+                Set<String> done = notified.computeIfAbsent(id, k -> new HashSet<>());
+                for (Def d : defs.values()) {
+                    boolean can = has(p, need(d));
+                    if (!can) { done.remove(d.id); continue; }
+                    if (!done.add(d.id)) continue;
+                    StringBuilder tip = new StringBuilder("&7Uses: ");
+                    for (Map.Entry<Material, Integer> e : need(d).entrySet()) tip.append("&f").append(e.getValue()).append("x ").append(e.getKey().name().toLowerCase().replace('_', ' ')).append("&7, ");
+                    p.sendMessage(Util.comp("&6&l\u2726 &eYou can craft &6&l" + d.name + "&e!  ")
+                            .append(Util.comp("&a&l[CLICK TO CRAFT]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/hg craftlegend " + d.id))
+                                    .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Util.comp(tip.toString())))));
+                    p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 1.5f);
+                }
+            }
+        }
+        notified.keySet().removeIf(k -> Bukkit.getPlayer(k) == null);
+    }
+
+    /** Used by the chat button: take the ingredients and give the legendary. */
+    public boolean craftNow(Player p, String id) {
+        Def d = defs.get(id);
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        if (d == null) return false;
+        if (g == null || !g.active() || !g.alive.contains(p.getUniqueId())) { Util.send(p, "You can only craft legendaries inside a running match."); return false; }
+        Map<Material, Integer> need = need(d);
+        if (!has(p, need)) { Util.send(p, "&cYou don't have all the items for &e" + d.name + "&c."); return false; }
+        for (Map.Entry<Material, Integer> e : need.entrySet()) {
+            int left = e.getValue();
+            ItemStack[] inv = p.getInventory().getStorageContents();
+            for (int i = 0; i < inv.length && left > 0; i++) {
+                ItemStack it = inv[i];
+                if (it == null || it.getType() != e.getKey()) continue;
+                int take = Math.min(left, it.getAmount());
+                it.setAmount(it.getAmount() - take);
+                left -= take;
+            }
+            p.getInventory().setStorageContents(inv);
+        }
+        var rest = p.getInventory().addItem(create(id));
+        for (ItemStack r : rest.values()) p.getWorld().dropItemNaturally(p.getLocation(), r);
+        plugin.progress().quest(p.getUniqueId(), "craft", 1);
+        for (UUID u : g.players) {
+            Player t = Bukkit.getPlayer(u);
+            if (t != null) t.sendMessage(Util.c("&c[HG] &6" + p.getName() + " &7crafted the legendary &e&l" + d.name + "&7!"));
+        }
+        p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.3);
+        p.getWorld().playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+        notified.remove(p.getUniqueId());
+        return true;
     }
 
     private void add(String id, String name, TextColor c, Material m, String ability, String[] shape,

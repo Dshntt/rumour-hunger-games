@@ -51,6 +51,7 @@ public class Game {
     public final Set<UUID> starters = new LinkedHashSet<>();
     public final List<UUID> eliminated = new ArrayList<>();
     public final Map<UUID, Location> deathSpot = new HashMap<>();
+    private boolean firstBlood;
     public final Map<UUID, Double> damage = new HashMap<>();
     public final Map<UUID, Integer> streak = new HashMap<>();
     public final Map<UUID, Integer> coinStart = new HashMap<>();
@@ -309,6 +310,7 @@ public class Game {
         coinStart.clear();
         starters.clear();
         bounty = null;
+        firstBlood = false;
         for (UUID id : alive) { starters.add(id); coinStart.put(id, plugin.stats().coins(id)); }
         elapsed = 0;
         plugin.mutations().roll(this);
@@ -489,6 +491,12 @@ public class Game {
             plugin.stats().addCoins(killer.getUniqueId(), cfgInt("rewards.coins-per-kill", 10));
             plugin.progress().quest(killer.getUniqueId(), "kills", 1);
             plugin.abilities().onKill(killer, kills.get(killer.getUniqueId()));
+            if (!firstBlood) {
+                firstBlood = true;
+                int fb = cfgInt("rewards.first-blood-coins", 25);
+                plugin.stats().addCoins(killer.getUniqueId(), fb);
+                plugin.effects().titleAll(this, "&c&l\u2620 FIRST BLOOD", "&e" + killer.getName() + " &7+" + fb + " coins", org.bukkit.Sound.ENTITY_WITHER_SPAWN, 1.5f);
+            }
         }
         plugin.bounties().onKill(this, killer, victim);
         plugin.spectator().onDeath(victim, this);
@@ -496,6 +504,11 @@ public class Game {
         victim.setGameMode(GameMode.SPECTATOR);
         plugin.effects().killcam(victim, killer, this);
         broadcast(msg + " &8(" + alive.size() + " left)");
+        int left = alive.size();
+        if (active() && (left == 10 || left == 5 || left == 3) && !state.equals(State.ENDED)) {
+            broadcast("&6&l\u2691 &e" + left + " players left!");
+            for (UUID u : players) { Player t = Bukkit.getPlayer(u); if (t != null) t.playSound(t.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 0.8f); }
+        }
         checkWin();
     }
 
