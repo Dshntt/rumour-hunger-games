@@ -4,6 +4,7 @@ import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
+import java.util.UUID;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -27,7 +28,17 @@ public class ChatListener implements Listener {
         Game cg = plugin.games().byPlayer(p.getUniqueId());
         String tt = cg != null && cg.active() ? cg.teamTag(p) : "";
         String head = tt + plugin.tags().fullL(p);
+        UUID cid = p.getUniqueId();
+        StatsManager st = plugin.stats();
+        int k = st.get(cid, "kills"), d = st.get(cid, "deaths"), gm = st.get(cid, "games"), w = st.get(cid, "wins");
+        String card = "&6&l" + p.getName() + "\n&7Level &e" + plugin.progress().level(cid) + " &8\u2502 &7Rating &b" + plugin.progress().elo(cid) + " &8(" + plugin.progress().tierTag(cid) + "&8)"
+                + "\n&7Wins &a" + w + " &8\u2502 &7Games &f" + gm + " &8\u2502 &7Win rate &e" + (gm == 0 ? 0 : Math.round(w * 100.0 / gm)) + "%"
+                + "\n&7Kills &c" + k + " &8\u2502 &7K/D &f" + (d == 0 ? String.valueOf(k) : String.format("%.2f", k / (double) d))
+                + "\n&8Click to message";
+        Component headC = Util.comp(head)
+                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Util.comp(card)))
+                .clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/msg " + p.getName() + " "));
         e.renderer(ChatRenderer.viewerUnaware((source, name, message) ->
-                Util.comp(head).append(Util.comp("&8 \u00bb &f")).append(message)));
+                headC.append(Util.comp("&8 \u00bb &f")).append(message)));
     }
 }

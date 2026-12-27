@@ -9,26 +9,52 @@ def w(path,data,mode='w'):
 def js(path,obj): w(path,json.dumps(obj,indent=1))
 
 # ---------------- menu backgrounds ----------------
+import random
 def bg(rows):
-    H=114+rows*18; im=Image.new('RGBA',(176,H),(0,0,0,0)); d=ImageDraw.Draw(im)
-    d.rectangle([0,0,175,H-1],fill=(20,22,34,255))
-    d.rectangle([0,0,175,H-1],outline=(176,40,48,255))
-    d.rectangle([1,1,174,H-2],outline=(232,176,64,255))
-    d.rectangle([2,2,173,H-3],outline=(34,36,54,255))
-    d.rectangle([2,3,173,14],fill=(38,24,36,255)); d.line([(2,15),(173,15)],fill=(232,176,64,255))
-    d.line([(2,16),(173,16)],fill=(10,10,18,255))
-    def cell(x,y,fill,line,hi):
-        d.rectangle([x,y,x+17,y+17],fill=line); d.rectangle([x+1,y+1,x+16,y+16],fill=fill)
-        d.line([(x+1,y+1),(x+16,y+1)],fill=hi)
+    rnd=random.Random(7)
+    H=114+rows*18; im=Image.new('RGBA',(176,H),(0,0,0,0)); px=im.load(); d=ImageDraw.Draw(im)
+    def noise(c,a=5): n=rnd.randint(-a,a); return (max(0,min(255,c[0]+n)),max(0,min(255,c[1]+n)),max(0,min(255,c[2]+n)),255)
+    # dark navy plate with vertical gradient + grain
+    for y in range(H):
+        t=y/H
+        for x in range(176):
+            base=(int(26-8*t),int(28-8*t),int(46-12*t)); px[x,y]=noise(base)
+    # header band: crimson gradient with diagonal stripes
+    for y in range(2,16):
+        for x in range(2,174):
+            t=(y-2)/14; c=(int(96-40*t),int(20-8*t),int(34-10*t))
+            if (x+y)%6<2: c=tuple(min(255,v+10) for v in c)
+            px[x,y]=noise(c,3)
+    d.line([(2,16),(173,16)],fill=(255,214,110,255)); d.line([(2,17),(173,17)],fill=(60,36,10,255))
+    # beveled gold frame (light top/left, dark bottom/right)
+    d.rectangle([0,0,175,H-1],outline=(8,8,14,255))
+    d.line([(1,1),(174,1)],fill=(255,226,140,255)); d.line([(1,1),(1,H-2)],fill=(255,206,100,255))
+    d.line([(1,H-2),(174,H-2)],fill=(140,86,20,255)); d.line([(174,1),(174,H-2)],fill=(160,100,28,255))
+    d.rectangle([2,2,173,H-3],outline=(150,30,44,255))
+    d.rectangle([3,3,172,H-4],outline=(34,36,58,255)) if False else None
+    for (cx,cy) in ((4,4),(171,4),(4,H-5),(171,H-5)):  # rivets
+        d.rectangle([cx-1,cy-1,cx+1,cy+1],fill=(255,214,110,255)); px[cx,cy]=(255,250,200,255); px[cx+1,cy+1]=(150,96,24,255)
+    def cell(x,y,top,bot,fill,hi,lo):
+        d.rectangle([x,y,x+17,y+17],fill=lo)
+        for yy in range(1,17):
+            tt=yy/16
+            c=tuple(int(top[i]*(1-tt)+bot[i]*tt) for i in range(3))
+            d.line([(x+1,y+yy),(x+16,y+yy)],fill=c+(255,))
+        d.line([(x+1,y+1),(x+16,y+1)],fill=lo); d.line([(x+1,y+1),(x+1,y+16)],fill=lo)   # inset shadow top/left
+        d.line([(x+1,y+17),(x+17,y+17)],fill=hi); d.line([(x+17,y+1),(x+17,y+17)],fill=hi)  # lit bottom/right
     for r in range(rows):
-        for c in range(9): cell(7+18*c,17+18*r,(44,48,72,255),(12,13,22,255),(60,66,96,255))
-    py=18*rows+30   # player panel start
-    d.rectangle([3,py-6+0,172,H-4],fill=(120,128,150,255))
-    d.line([(3,py-7),(172,py-7)],fill=(232,176,64,255))
+        for c in range(9): cell(7+18*c,17+18*r,(30,33,54),(46,50,78),None,(82,90,130,255),(10,11,20,255))
+    py=18*rows+24
+    for y in range(py,H-4):
+        for x in range(3,173):
+            t=(y-py)/max(1,(H-4-py)); c=(int(138-26*t),int(146-26*t),int(168-26*t))
+            if (x*3+y*2)%11==0: c=tuple(min(255,v+7) for v in c)
+            px[x,y]=noise(c,3)
+    d.line([(3,py-1),(172,py-1)],fill=(255,214,110,255)); d.line([(3,py-2),(172,py-2)],fill=(110,44,50,255))
     base=103+(rows-4)*18-1
     for r in range(3):
-        for c in range(9): cell(7+18*c,base+18*r,(92,98,120,255),(40,44,60,255),(112,118,142,255))
-    for c in range(9): cell(7+18*c,base+58,(92,98,120,255),(40,44,60,255),(112,118,142,255))
+        for c in range(9): cell(7+18*c,base+18*r,(78,84,108),(96,102,128),None,(170,178,204,255),(30,34,50,255))
+    for c in range(9): cell(7+18*c,base+58,(78,84,108),(96,102,128),None,(170,178,204,255),(30,34,50,255))
     return im
 for r in range(1,7):
     bg(r).save(f'{A}/rumours/textures/font/gui{r}.png') if os.path.isdir(f'{A}/rumours/textures/font') else (os.makedirs(f'{A}/rumours/textures/font'),bg(r).save(f'{A}/rumours/textures/font/gui{r}.png'))
@@ -216,12 +242,57 @@ NEW={'sword':((230,90,70),(120,30,30)),'pause':((240,190,60),(150,100,20)),'hear
 GL={'arena_open':'play','arena_busy':'sword','arena_off':'close'}
 ICONS={**ICONS0,**NEW}
 os.makedirs(f'{A}/rumours/textures/item/ui',exist_ok=True)
+from PIL import ImageChops, ImageFilter
+def shift(m,dx,dy):
+    return ImageChops.offset(m,int(dx),int(dy))
+def mixc(a,b,t): return tuple(int(a[i]*(1-t)+b[i]*t) for i in range(3))
+def vgrad(size,top,bot,mask):
+    g=Image.new('RGBA',size,(0,0,0,0)); gd=ImageDraw.Draw(g)
+    for y in range(size[1]):
+        t=y/size[1]; gd.line([(0,y),(size[0],y)],fill=mixc(top,bot,t)+(255,))
+    out=Image.new('RGBA',size,(0,0,0,0)); out.paste(g,(0,0),mask); return out
 for n,(c1,c2) in ICONS.items():
-    im=plate(c1,c2); sh=Image.new('RGBA',(S,S),(0,0,0,0)); sd=ImageDraw.Draw(sh); glyph(GL.get(n,n),sd)
-    shadow=Image.new('RGBA',(S,S),(0,0,0,0)); a=sh.split()[3].point(lambda v:v*0.45)
-    blk=Image.new('RGBA',(S,S),(0,0,0,255)); shadow.paste(blk,(0,6),a)
-    im=Image.alpha_composite(im,shadow); im=Image.alpha_composite(im,sh)
-    im.resize((32,32),Image.LANCZOS).save(f'{A}/rumours/textures/item/ui/{n}.png')
+    M=Image.new('L',(S,S),0); ImageDraw.Draw(M).rounded_rectangle([8,8,S-9,S-9],radius=46,fill=255)
+    out=vgrad((S,S),c1,c2,M)
+    # rim: light on top, dark on bottom
+    inner=M.filter(ImageFilter.MinFilter(21)); rim=ImageChops.subtract(M,inner)
+    rimimg=Image.new('RGBA',(S,S),(0,0,0,0)); rd=ImageDraw.Draw(rimimg)
+    for y in range(S):
+        t=y/S; a_=int(190*(1-t*1.6)) if t<0.62 else 0
+        b_=int(150*max(0,(t-0.4)/0.6))
+        rd.line([(0,y),(S,y)],fill=(255,255,255,max(0,a_)) if a_>0 else (0,0,0,b_))
+    rc=Image.new('RGBA',(S,S),(0,0,0,0)); rc.paste(rimimg,(0,0),rim); out=Image.alpha_composite(out,rc)
+    # gloss on the top half
+    gl=Image.new('RGBA',(S,S),(0,0,0,0)); gd=ImageDraw.Draw(gl)
+    for y in range(20,int(S*0.5)):
+        gd.line([(0,y),(S,y)],fill=(255,255,255,int(70*(1-(y-20)/(S*0.5-20)))))
+    gm=ImageChops.multiply(M.filter(ImageFilter.MinFilter(15)),Image.new('L',(S,S),255))
+    glc=Image.new('RGBA',(S,S),(0,0,0,0)); glc.paste(gl,(0,0),gm); out=Image.alpha_composite(out,glc)
+    # glyph silhouette
+    sh=Image.new('RGBA',(S,S),(0,0,0,0)); sd=ImageDraw.Draw(sh); glyph(GL.get(n,n),sd)
+    alpha=sh.split()[3]
+    sil=alpha.point(lambda v:255 if v>0 else 0)
+    face=alpha.point(lambda v:255 if v>200 else 0)
+    detail=ImageChops.subtract(sil,face)
+    # soft drop shadow
+    shd=shift(sil,10,20).filter(ImageFilter.GaussianBlur(7)).point(lambda v:int(v*0.55))
+    blk=Image.new('RGBA',(S,S),(0,0,0,255)); sc=Image.new('RGBA',(S,S),(0,0,0,0)); sc.paste(blk,(0,0),shd); out=Image.alpha_composite(out,sc)
+    # extrusion (depth) toward bottom-right
+    dark=mixc(c2,(0,0,0),0.55)
+    for k in range(16,0,-1):
+        m=shift(sil,k*0.7,k*1.1)
+        col=mixc(dark,mixc(c2,(0,0,0),0.25),k/16)
+        lay=Image.new('RGBA',(S,S),(0,0,0,0)); lay.paste(Image.new('RGBA',(S,S),col+(255,)),(0,0),m); out=Image.alpha_composite(out,lay)
+    # lit face
+    fimg=vgrad((S,S),mixc((255,255,255),c1,0.10),mixc((236,240,252),c2,0.45),sil)
+    out=Image.alpha_composite(out,fimg)
+    # carved details
+    dc=Image.new('RGBA',(S,S),(0,0,0,0)); dc.paste(Image.new('RGBA',(S,S),mixc(c2,(0,0,0),0.55)+(255,)),(0,0),detail); out=Image.alpha_composite(out,dc)
+    # edge light (top-left) and edge shade (bottom-right) on the face
+    hi=ImageChops.subtract(sil,shift(sil,4,5)); lo=ImageChops.subtract(sil,shift(sil,-4,-5))
+    hc=Image.new('RGBA',(S,S),(0,0,0,0)); hc.paste(Image.new('RGBA',(S,S),(255,255,255,255)),(0,0),hi); out=Image.alpha_composite(out,hc)
+    lc=Image.new('RGBA',(S,S),(0,0,0,0)); lc.paste(Image.new('RGBA',(S,S),mixc(c2,(0,0,0),0.3)+(200,)),(0,0),lo.point(lambda v:v*0.8)); out=Image.alpha_composite(out,lc)
+    out.resize((64,64),Image.LANCZOS).save(f'{A}/rumours/textures/item/ui/{n}.png')
 Image.new('RGBA',(16,16),(0,0,0,0)).save(f'{A}/rumours/textures/item/ui/blank.png')
 for n in list(ICONS)+['blank']:
     js(f'{A}/rumours/models/item/ui/{n}.json',{"parent":"minecraft:item/generated","textures":{"layer0":f"rumours:item/ui/{n}"}})

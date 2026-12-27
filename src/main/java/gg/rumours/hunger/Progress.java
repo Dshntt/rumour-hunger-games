@@ -193,6 +193,17 @@ public class Progress implements Listener {
         byKills.sort((x, y) -> Integer.compare(g.kills.getOrDefault(y, 0), g.kills.getOrDefault(x, 0)));
         String mvpName = mvp == null ? "none" : plugin.stats().name(mvp);
 
+        List<UUID> byPlace = new ArrayList<>(g.starters);
+        byPlace.sort((x, y) -> Integer.compare(place.get(x), place.get(y)));
+        StringBuilder pb = new StringBuilder();
+        String[] medals = {"&e1st ", "&72nd ", "&63rd "};
+        int shown = 0;
+        for (UUID x : byPlace) {
+            if (shown >= 3) break;
+            pb.append(shown == 0 ? "" : " &8| ").append(medals[shown]).append("&f").append(plugin.stats().name(x));
+            shown++;
+        }
+        final String podium = pb.toString();
         for (UUID id : g.starters) {
             Player p = Bukkit.getPlayer(id);
             if (p == null || !g.players.contains(id)) continue;
@@ -208,6 +219,7 @@ public class Progress implements Listener {
                 p.sendMessage(Util.c(" &7#" + (i + 1) + " killer: &f" + plugin.stats().name(k) + " &8- &c" + g.kills.getOrDefault(k, 0) + " kills"));
             }
             if (wsMap.getOrDefault(id, 0) >= 2) p.sendMessage(Util.c(" &6\u2605 Win streak: &e" + wsMap.get(id) + " &7(+" + Math.min(100, plugin.getConfig().getInt("rewards.win-streak-coins", 15) * (wsMap.get(id) - 1)) + " coins)"));
+            p.sendMessage(Util.c(" &6&lPODIUM " + podium));
             p.sendMessage(Util.c(" &d&lMVP: &f" + mvpName + " &7(+" + plugin.getConfig().getInt("rewards.coins-mvp", 20) + " coins)"));
             p.sendMessage(Util.c(" &7Vote the next map with &e/hg vote"));
             plugin.tags().apply(p);

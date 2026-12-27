@@ -288,7 +288,7 @@ resource-pack:
   force: true
   use-models: true
   url: "https://github.com/Dshntt/rumour-hunger-games/raw/main/pack/RumourPack.zip"
-  sha1: "7a8d9b8a02321195410a1b3a66cbc6fa6d42a08e"
+  sha1: "cf550b692986f1e78a9cac88de5ac6bbdf527cce"
 
 # ---------------- extra features ----------------
 bounty:
@@ -368,3 +368,14 @@ ping:
 
 vote:
   auto-open: true          # open the next-match vote screen a few seconds after a match ends
+
+welcome:
+  enabled: true
+  title: "&c&lRUMOUR &6&lHUNGER GAMES"
+  subtitle: "&7Welcome, &f%player%"
+  lines:
+    - "&8&m                                        "
+    - "&6&l\u2694 &eWelcome to &c&lRUMOUR &6&lHUNGER GAMES&e, &f%player%&e!"
+    - "&7Press &f/hg menu &7or use the &fcompass &7to play."
+    - "&7Join our Discord: &b%discord%"
+    - "&8&m                                        "

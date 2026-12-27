@@ -29,6 +29,11 @@ public class Social implements Listener {
 
     public Social(HungerPlugin plugin) { this.plugin = plugin; }
 
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGH)
+    public void onQuitMsg(org.bukkit.event.player.PlayerQuitEvent e) {
+        e.quitMessage(Util.comp("&8[&c-&8] " + plugin.tags().fullL(e.getPlayer()) + " &7left"));
+    }
+
     // ---------- nametag health ----------
     @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
     public void onHurt(org.bukkit.event.entity.EntityDamageEvent e) {
@@ -127,9 +132,21 @@ public class Social implements Listener {
     }
 
     // ---------- daily reward ----------
-    @EventHandler
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGH)
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        e.joinMessage(Util.comp("&8[&a+&8] " + plugin.tags().fullL(p) + " &7joined"));
+        if (plugin.getConfig().getBoolean("welcome.enabled", true)) {
+            String dc = plugin.getConfig().getString("discord-link", "discord.gg/qg9BGnj9dr");
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!p.isOnline()) return;
+                p.showTitle(Title.title(Util.comp(plugin.getConfig().getString("welcome.title", "&c&lRUMOUR &6&lHUNGER GAMES")),
+                        Util.comp(plugin.getConfig().getString("welcome.subtitle", "&7Welcome, &f%player%").replace("%player%", p.getName()))));
+                for (String line : plugin.getConfig().getStringList("welcome.lines"))
+                    p.sendMessage(Util.comp(line.replace("%player%", p.getName()).replace("%discord%", dc)));
+                p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.4f);
+            }, 30L);
+        }
         Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) { daily(p, false); plugin.achievements().check(p.getUniqueId()); } }, 100L);
     }
 

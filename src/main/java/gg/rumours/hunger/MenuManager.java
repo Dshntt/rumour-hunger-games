@@ -124,6 +124,7 @@ public class MenuManager implements Listener {
             }
         }
         p.openInventory(inv);
+        p.playSound(p.getLocation(), org.bukkit.Sound.ITEM_BOOK_PAGE_TURN, 0.5f, 1.3f);
     }
 
     private MenuHolder holder(String type, int size, String title, Inventory[] out) {
@@ -484,7 +485,10 @@ public class MenuManager implements Listener {
         o[0].setItem(12, item(Material.AMETHYST_SHARD, "&d&lRanked rating", "&7Rating: &e" + pr.elo(id), "&7Tier: " + pr.tierTag(id),
                 "&8Bronze, Silver, Gold, Platinum,", "&8Diamond, Champion"));
         o[0].setItem(14, item(Material.DIAMOND_SWORD, "&c&lCombat", "&7Kills: &e" + kills, "&7Deaths: &e" + deaths, "&7K/D: &e" + kd));
-        o[0].setItem(16, item(Material.NETHER_STAR, "&6&lMatches", "&7Wins: &e" + st.get(id, "wins"), "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)));
+        int games = st.get(id, "games"), wins = st.get(id, "wins");
+        String wr = games == 0 ? "0%" : Math.round(wins * 100.0 / games) + "%";
+        o[0].setItem(16, ui(item(Material.NETHER_STAR, "&6&lMatches", "&7Wins: &e" + wins, "&7Games: &e" + games, "&7Win rate: &e" + wr, "&7Assists: &e" + st.get(id, "assists"),
+                "&7Best win streak: &e" + st.get(id, "bestwinstreak"), "&7Coins: &6" + st.coins(id), "&7Achievements: &e" + plugin.achievements().doneCount(id) + "&7/" + plugin.achievements().all.size()), "top"));
         o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
         show(p, o[0]);
     }
@@ -768,6 +772,9 @@ public class MenuManager implements Listener {
         if (top instanceof MenuHolder h) {
             e.setCancelled(true);
             if (e.getClickedInventory() == null || !e.getClickedInventory().equals(e.getView().getTopInventory())) return;
+            org.bukkit.inventory.ItemStack ci = e.getCurrentItem();
+            if (ci != null && ci.getType() != Material.AIR && !(ci.getType() == Material.GRAY_STAINED_GLASS_PANE && ci.hasItemMeta() && ci.getItemMeta().hasItemModel() && "ui/blank".equals(ci.getItemMeta().getItemModel().getKey())))
+                p.playSound(p.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, 1.25f);
             handle(p, h, e.getRawSlot(), e.getClick());
             return;
         }
