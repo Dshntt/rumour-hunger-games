@@ -1046,6 +1046,258 @@
   },
   {
    "type": "bitmap",
+   "file": "rumours:font/logo_0_0.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue700"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_0.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue701"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_1.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue702"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_1.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue703"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_2.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue704"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_2.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue705"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_3.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue706"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_3.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue707"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_4.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue708"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_4.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue709"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_5.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue70a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_5.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue70b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_6.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue70c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_6.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue70d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_7.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue70e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_7.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue70f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_8.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue710"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_8.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue711"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_9.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue712"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_9.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue713"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_10.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue714"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_10.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue715"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_11.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue716"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_11.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue717"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_12.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue718"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_12.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue719"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_0_13.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue71a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/logo_1_13.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue71b"
+   ]
+  },
+  {
+   "type": "bitmap",
    "file": "rumours:font/banner.png",
    "ascent": 12,
    "height": 16,

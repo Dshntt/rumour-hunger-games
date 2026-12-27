@@ -128,6 +128,23 @@ badge('RUMOUR',(235,60,70),(110,14,24),'logo1')
 badge('HUNGER GAMES',(250,190,50),(120,76,10),'logo2')
 prov.append({"type":"bitmap","file":"rumours:font/badge_logo1.png","ascent":8,"height":9,"chars":["\ue510"]})
 prov.append({"type":"bitmap","file":"rumours:font/badge_logo2.png","ascent":8,"height":9,"chars":["\ue511"]})
+
+# animated sidebar logo: 14 frames, a white shine sweeps across both boxes
+base1=Image.open(f'{A}/rumours/textures/font/badge_logo1.png').convert('RGBA'); base2=Image.open(f'{A}/rumours/textures/font/badge_logo2.png').convert('RGBA')
+W1,W2=base1.width,base2.width; FR=14
+for k in range(FR):
+    pos=-6+k*((W1+W2+12)/10.0)   # sweeps in the first 10 frames, then pauses
+    for idx,(bim,off) in enumerate(((base1,0),(base2,W1+3))):
+        im=bim.copy(); pxm=im.load()
+        for x in range(im.width):
+            dist=abs((x+off)-pos-(im.height-1)/2.0*0)   # vertical band, slanted by row below
+            for y in range(im.height):
+                d2=abs((x+off+(y*0.8))-pos)
+                if d2<2.2 and pxm[x,y][3]>0:
+                    a_=0.75 if d2<1.1 else 0.4
+                    r,g,b,al=pxm[x,y]; pxm[x,y]=(int(r+(255-r)*a_),int(g+(255-g)*a_),int(b+(255-b)*a_),al)
+        fn=f'logo_{idx}_{k}.png'; im.save(f'{A}/rumours/textures/font/{fn}')
+        prov.append({"type":"bitmap","file":f"rumours:font/{fn}","ascent":8,"height":9,"chars":[chr(0xE700+k*2+idx)]})
 # tab banner
 ban=Image.new('RGBA',(150,16),(0,0,0,0)); bd=ImageDraw.Draw(ban)
 for x in range(150):

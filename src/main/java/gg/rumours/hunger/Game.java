@@ -817,6 +817,16 @@ public class Game {
         }
     }
 
+    /** Sidebar logo shine animation (frames come from the resource pack). */
+    public void animateTitle(int frame) {
+        if (boards.isEmpty() || !plugin.getConfig().getBoolean("ui.badges", true)) return;
+        Component t = Util.comp("&f" + (char) (0xE700 + frame * 2) + " " + (char) (0xE701 + frame * 2));
+        for (Scoreboard sb : boards.values()) {
+            Objective o = sb.getObjective("hg");
+            if (o != null) o.displayName(t);
+        }
+    }
+
     private void board(Player p, List<String> lines) {
         Scoreboard sb = boards.computeIfAbsent(p.getUniqueId(), k -> Bukkit.getScoreboardManager().getNewScoreboard());
         Objective o = sb.getObjective("hg");

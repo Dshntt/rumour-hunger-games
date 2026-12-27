@@ -22,6 +22,8 @@ def post(im):
         for x in range(16):
             if base[y][x][3]==0 and (opq(x-1,y) or opq(x+1,y) or opq(x,y-1) or opq(x,y+1)):
                 o[x,y]=rgb(28,20,30)
+    for xx in (0,15):
+        if o[xx,8][3]==0: o[xx,8]=(0,0,0,1)   # invisible edge pixels = every icon has the same glyph width
     return out
 
 def sword(blade,edge,guard,hilt):

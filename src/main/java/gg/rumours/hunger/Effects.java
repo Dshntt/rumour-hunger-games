@@ -423,6 +423,7 @@ public class Effects {
     // ---------- per-tick border visuals + boss bar ----------
     private void tick() {
         tickCount++;
+        for (Game ag : plugin.games().all()) ag.animateTitle(tickCount % 14);
         trails();
         for (Game g : plugin.games().all()) {
             if (g.world == null || !g.active()) continue;
