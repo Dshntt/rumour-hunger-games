@@ -80,6 +80,8 @@ public class GameListener implements Listener {
             if (low.equals(alias) || low.startsWith(alias + " ")) { e.setMessage("/hg team" + m.substring(alias.length())); return; }
         }
         if (low.startsWith("/tc ")) e.setMessage("/hg tc" + m.substring(3));
+        if (low.equals("/emote") || low.startsWith("/emote ")) e.setMessage("/hg emote" + m.substring(6));
+        if (low.equals("/e") || low.startsWith("/e ")) e.setMessage("/hg emote" + m.substring(2));
     }
 
     /** Shift + right-click a player (outside a running match) = team invite. */

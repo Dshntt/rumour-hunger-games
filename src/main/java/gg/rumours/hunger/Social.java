@@ -213,5 +213,27 @@ public class Social implements Listener {
         try { if (found.get("particle") != null) part = Particle.valueOf(String.valueOf(found.get("particle")).toUpperCase()); } catch (Exception ignored) { }
         try { p.getWorld().spawnParticle(part, p.getLocation().add(0, 2.3, 0), 12, 0.3, 0.2, 0.3, 0.02); } catch (Exception ignored) { }
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.6f);
+        String bubble = found.get("bubble") != null ? String.valueOf(found.get("bubble")) : String.valueOf(found.get("name"));
+        bubble(p, bubble);
+    }
+
+    /** Floating text above the player's head for 3.5 seconds. */
+    private void bubble(Player p, String text) {
+        try {
+            org.bukkit.entity.TextDisplay td = p.getWorld().spawn(p.getLocation().add(0, 2.7, 0), org.bukkit.entity.TextDisplay.class, d -> {
+                d.text(Util.comp(text));
+                d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+                d.setBackgroundColor(org.bukkit.Color.fromARGB(150, 0, 0, 0));
+                d.setPersistent(false);
+                d.setViewRange(0.6f);
+            });
+            new org.bukkit.scheduler.BukkitRunnable() {
+                int t = 0;
+                @Override public void run() {
+                    if (t++ > 70 || !p.isOnline() || !td.isValid()) { td.remove(); cancel(); return; }
+                    td.teleport(p.getLocation().add(0, 2.7 + Math.sin(t / 6.0) * 0.05, 0));
+                }
+            }.runTaskTimer(plugin, 1L, 1L);
+        } catch (Throwable ignored) { }
     }
 }

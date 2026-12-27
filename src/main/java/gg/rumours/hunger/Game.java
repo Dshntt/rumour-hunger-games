@@ -698,89 +698,112 @@ public class Game {
 
     private String fmt(int s) { return Util.fmt(s); }
 
+    private static final String DIV = "&8&m                    ";
+
+    private static String bar(double frac, int n) {
+        int on = (int) Math.round(Math.max(0, Math.min(1, frac)) * n);
+        StringBuilder sb = new StringBuilder();
+        sb.append("&a");
+        for (int i = 0; i < n; i++) { if (i == on) sb.append("&8"); sb.append("\u2588"); }
+        return sb.toString();
+    }
+
+    private String row(String label, String value) { return " &8\u25aa &7" + label + " " + value; }
+
     private void updateBoards() {
         for (UUID id : players) {
             Player p = Bukkit.getPlayer(id);
             if (p == null) continue;
             List<String> l = new ArrayList<>();
-            l.add("&r");
+            Progress pr = plugin.progress();
+            int lvl = pr.level(id);
+            int xp = plugin.stats().get(id, "xp");
+            int lo = pr.xpForLevel(lvl), hi = pr.xpForLevel(lvl + 1);
+            String team = plugin.getConfig().getBoolean("team-mode", true) ? "Teams of " + cfgInt("team-size", 2) : "Solo";
+            l.add(DIV);
             switch (state) {
-                case WAITING -> {
-                    l.add("&e\u2726 &fPlayers: &a" + players.size() + "&7/" + cfgInt("max-players", 24));
-                    l.add("&e\u231b &fWaiting for players");
-                    l.add("&7Type &f/hg start &7to begin");
+                case WAITING, STARTING -> {
+                    int min = cfgInt("min-players", 2);
+                    l.add("&e&l\u2726 LOBBY");
+                    l.add(row("Players", "&a" + players.size() + "&8/&f" + cfgInt("max-players", 24)));
+                    if (state == State.STARTING) {
+                        String c = countdown <= 5 ? "&c" : countdown <= 10 ? "&e" : "&a";
+                        l.add(row("Starting in", c + "&l" + countdown + "s"));
+                    } else {
+                        l.add(row("Status", "&eNeed " + Math.max(0, min - players.size()) + " more"));
+                    }
+                    l.add(row("Mode", "&f" + team));
                     l.add("&r");
-                    l.add("&6\u2605 &fLevel: &e" + plugin.progress().level(id) + " &7" + plugin.progress().tierTag(id));
-                    l.add("&b\u25c8 &fRating: &b" + plugin.progress().elo(id));
-                    l.add("&a\u265b &fWins: &a" + plugin.stats().get(id, "wins"));
-                    l.add("&c\u2694 &fKills: &c" + plugin.stats().get(id, "kills"));
-                }
-                case STARTING -> {
-                    l.add("&e\u2726 &fPlayers: &a" + players.size());
-                    l.add("&a\u231b &fStarting in: &a" + countdown + "s");
-                    l.add("&r");
-                    l.add("&6\u2605 &fLevel: &e" + plugin.progress().level(id));
+                    l.add("&6&l\u2605 YOUR PROFILE");
+                    l.add(row("Level", "&e" + lvl + " &8(" + pr.tierTag(id) + "&8)"));
+                    l.add(" " + bar(hi > lo ? (xp - lo) / (double) (hi - lo) : 1, 10));
+                    l.add(row("Rating", "&b" + pr.elo(id)));
+                    l.add(row("Wins", "&a" + plugin.stats().get(id, "wins") + " &8\u2502 &7Kills &c" + plugin.stats().get(id, "kills")));
+                    int ws = plugin.stats().get(id, "winstreak");
+                    if (ws >= 2) l.add(row("Win streak", "&6" + ws));
                 }
                 default -> {
                     int brawl = cfgInt("brawl-seconds", 90);
+                    int dmAt = cfgInt("border.deathmatch-at", 1890);
                     if (state == State.FIGHT) {
-                        l.add("&c&l\u2694 BRAWL &7(PvP ON)");
-                        l.add("&e\u231b &fMining in: &e" + fmt(Math.max(0, brawl - elapsed)));
+                        l.add("&c&l\u2694 BRAWL &7\u2022 &cPvP ON");
+                        l.add(row("Mining in", "&e" + fmt(Math.max(0, brawl - elapsed))));
                     } else if (state == State.GRACE) {
-                        l.add("&a&l\u26cf MINING PHASE &7(no PvP)");
-                        l.add("&e\u231b &fDeathmatch in: &c" + fmt(Math.max(0, cfgInt("border.deathmatch-at", 1890) - elapsed)));
+                        l.add("&a&l\u26cf MINING &7\u2022 &aPvP OFF");
+                        l.add(row("Deathmatch", "&c" + fmt(Math.max(0, dmAt - elapsed))));
                     } else if (state == State.DEATHMATCH) {
                         l.add("&4&l\u2620 DEATHMATCH");
+                        l.add(row("Border", "&c" + (world != null ? (int) world.getWorldBorder().getSize() : 0)));
                     } else {
                         l.add("&c&l\u2694 FIGHT");
                     }
                     l.add("&r");
                     java.util.Set<Integer> aliveTeams = new java.util.HashSet<>();
-                    for (UUID a : alive) { Integer t = team.get(a); aliveTeams.add(t == null ? a.hashCode() : t); }
-                    l.add("&a\u2764 &fAlive: &a" + alive.size() + " &7(" + aliveTeams.size() + " teams)");
+                    for (UUID a : alive) { Integer t = this.team.get(a); aliveTeams.add(t == null ? a.hashCode() : t); }
+                    l.add("&f&l\u2764 MATCH");
+                    l.add(row("Alive", "&a" + alive.size() + " &8(&7" + aliveTeams.size() + " teams&8)"));
+                    int tier = plugin.abilities().tier(p);
+                    l.add(row("Kills", "&c" + kills.getOrDefault(id, 0) + (tier > 1 ? " &6" + (tier == 3 ? "\u2605\u2605\u2605" : "\u2605\u2605") : "")));
+                    l.add(row("Time", "&b" + fmt(elapsed)));
                     for (UUID m : alive) {
                         Player mate = Bukkit.getPlayer(m);
-                        if (mate != null && !mate.equals(p) && sameTeam(p, mate)) l.add("&b\u2764 &f" + mate.getName() + ": &c" + (int) Math.ceil(mate.getHealth()) + " &7hp");
+                        if (mate != null && !mate.equals(p) && sameTeam(p, mate)) l.add(" &b\u2764 &f" + mate.getName() + " &c" + TagManager.hearts(mate) + "\u2764");
                     }
-                    int tier = plugin.abilities().tier(p);
-                    l.add("&c\u2694 &fKills: &c" + kills.getOrDefault(id, 0) + (tier > 1 ? " &6" + (tier == 3 ? "\u2605\u2605\u2605" : "\u2605\u2605") : ""));
-                    l.add("&b\u231b &fTime: &b" + fmt(elapsed));
-                    long nowMs = System.currentTimeMillis();
-                    boolean anyFeed = false;
-                    for (Social.Feed f : feed) {
-                        if (nowMs - f.at() > 15000) continue;
-                        if (!anyFeed) { l.add("&r&r&r&r"); anyFeed = true; }
-                        l.add("&c\u2620 " + f.text());
-                    }
-                    l.add("&r&r&r");
-                    if (world != null) l.add("&6\u25a3 &fBorder: &6" + (int) world.getWorldBorder().getSize());
+                    l.add("&r");
+                    l.add("&d&l\u2604 WORLD");
+                    if (world != null && state != State.DEATHMATCH) l.add(row("Border", "&6" + (int) world.getWorldBorder().getSize()));
                     if (state != State.DEATHMATCH) {
                         int nextAt = -1; int nextSize = 0;
                         for (Map<?, ?> m : plugin.getConfig().getMapList("border.stages")) {
                             int at = ((Number) m.get("at")).intValue();
                             if (at > elapsed && (nextAt < 0 || at < nextAt)) { nextAt = at; nextSize = ((Number) m.get("size")).intValue(); }
                         }
-                        int dm = cfgInt("border.deathmatch-at", 1890);
-                        if (nextAt >= 0) l.add("&6\u25bc &fShrinks to &6" + nextSize + " &7in &e" + fmt(nextAt - elapsed));
-                        if (dm > elapsed) l.add("&4\u2620 &fDeathmatch: &c" + fmt(dm - elapsed));
+                        if (nextAt >= 0) l.add(row("Shrink", "&6" + nextSize + " &7in &e" + fmt(nextAt - elapsed)));
                         if (plugin.getConfig().getBoolean("events.random.enabled", true)) {
                             int first = plugin.getConfig().getInt("events.random.first-at", 300);
                             int every = Math.max(30, plugin.getConfig().getInt("events.random.every", 240));
                             int in = elapsed < first ? first - elapsed : every - ((elapsed - first) % every);
-                            l.add("&d\u2604 &fEvent: &d" + fmt(in));
+                            l.add(row("Event", "&d" + fmt(in)));
                         }
                         int drop = cfgInt("events.supply-drop-every", 0);
-                        if (drop > 0) l.add("&b\u2691 &fSupply drop: &b" + fmt(drop - (elapsed % drop)));
+                        if (drop > 0) l.add(row("Supply drop", "&b" + fmt(drop - (elapsed % drop))));
                         int refill = cfgInt("events.chest-refill-every", 0);
-                        if (refill > 0) l.add("&e\u267b &fChest refill: &e" + fmt(refill - (elapsed % refill)));
+                        if (refill > 0) l.add(row("Refill", "&e" + fmt(refill - (elapsed % refill))));
                     }
-                    if (mutation != null) l.add("&d\u2726 &fMutation: &d" + mutation.replace('_', ' '));
-                    if (bounty != null) l.add("&c\u2316 &fBounty: &c" + plugin.stats().name(bounty));
+                    if (mutation != null) l.add(row("Mutation", "&d" + mutation.replace('_', ' ')));
+                    if (bounty != null) l.add(row("Bounty", "&c" + plugin.stats().name(bounty)));
+                    long nowMs = System.currentTimeMillis();
+                    boolean anyFeed = false;
+                    for (Social.Feed f : feed) {
+                        if (nowMs - f.at() > 15000) continue;
+                        if (!anyFeed) { l.add("&r&r"); l.add("&c&l\u2620 KILL FEED"); anyFeed = true; }
+                        l.add(" " + f.text());
+                    }
                 }
             }
-            l.add("&r&r");
-            l.add("&6\u272a &fCoins: &6" + plugin.stats().coins(id));
-            l.add("&7" + plugin.getConfig().getString("server-ip", "rumours.foflare.com"));
+            l.add("&r&r&r");
+            l.add(" &6\u272a &e" + plugin.stats().coins(id) + " &7coins");
+            l.add("&e" + plugin.getConfig().getString("server-ip", "rumours.foflare.com"));
             board(p, l);
         }
     }
@@ -790,7 +813,8 @@ public class Game {
         Objective o = sb.getObjective("hg");
         if (o == null) {
             o = sb.registerNewObjective("hg", Criteria.DUMMY,
-                    Component.text("RUMOUR HUNGER GAMES", NamedTextColor.RED, TextDecoration.BOLD));
+                    plugin.getConfig().getBoolean("ui.badges", true) ? Util.comp("&f\ue510 \ue511")
+                            : Component.text("RUMOUR HUNGER GAMES", NamedTextColor.RED, TextDecoration.BOLD));
             o.setDisplaySlot(DisplaySlot.SIDEBAR);
             o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
         }

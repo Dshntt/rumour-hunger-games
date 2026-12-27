@@ -288,7 +288,7 @@ resource-pack:
   force: true
   use-models: true
   url: "https://github.com/Dshntt/rumour-hunger-games/raw/main/pack/RumourPack.zip"
-  sha1: "d7b648162a00da9d66aabd964f009f47305103cf"
+  sha1: "7a8d9b8a02321195410a1b3a66cbc6fa6d42a08e"
 
 # ---------------- extra features ----------------
 bounty:
@@ -354,11 +354,11 @@ kill-messages:
 
 # Emotes (bought with coins in /hg emote). Plays text in chat near you plus a particle.
 emotes:
-  - {id: gg,      name: "&aGG",          price: 0,   icon: EMERALD,        text: "says good game!",              particle: HAPPY_VILLAGER}
-  - {id: wave,    name: "&eWave",        price: 0,   icon: GOLD_NUGGET,    text: "waves hello",                  particle: NOTE}
-  - {id: clap,    name: "&6Clap",        price: 100, icon: HONEYCOMB,      text: "claps for you",                particle: CRIT}
-  - {id: rip,     name: "&7RIP",         price: 150, icon: BONE,           text: "pays respects",                particle: SOUL}
-  - {id: rage,    name: "&cRage",        price: 200, icon: BLAZE_POWDER,   text: "is raging!",                   particle: ANGRY_VILLAGER}
-  - {id: love,    name: "&dLove",        price: 250, icon: PINK_DYE,       text: "sends love",                   particle: HEART}
-  - {id: dance,   name: "&bDance",       price: 300, icon: NOTE_BLOCK,     text: "is dancing",                   particle: NOTE}
-  - {id: gold,    name: "&6Flex",        price: 500, icon: GOLD_BLOCK,     text: "is flexing their wins",        particle: TOTEM_OF_UNDYING}
+  - {id: gg,      name: "&aGG",          price: 0,   icon: EMERALD,        text: "says good game!",              particle: HAPPY_VILLAGER, bubble: "&a&lGG!"}
+  - {id: wave,    name: "&eWave",        price: 0,   icon: GOLD_NUGGET,    text: "waves hello",                  particle: NOTE, bubble: "&e&lHello!"}
+  - {id: clap,    name: "&6Clap",        price: 100, icon: HONEYCOMB,      text: "claps for you",                particle: CRIT, bubble: "&6&lClap clap"}
+  - {id: rip,     name: "&7RIP",         price: 150, icon: BONE,           text: "pays respects",                particle: SOUL, bubble: "&7&lRIP"}
+  - {id: rage,    name: "&cRage",        price: 200, icon: BLAZE_POWDER,   text: "is raging!",                   particle: ANGRY_VILLAGER, bubble: "&c&lRAGE!"}
+  - {id: love,    name: "&dLove",        price: 250, icon: PINK_DYE,       text: "sends love",                   particle: HEART, bubble: "&d&l\u2764 Love"}
+  - {id: dance,   name: "&bDance",       price: 300, icon: NOTE_BLOCK,     text: "is dancing",                   particle: NOTE, bubble: "&b&l\u266b Dance"}
+  - {id: gold,    name: "&6Flex",        price: 500, icon: GOLD_BLOCK,     text: "is flexing their wins",        particle: TOTEM_OF_UNDYING, bubble: "&6&lFLEX"}

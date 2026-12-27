@@ -1028,6 +1028,24 @@
   },
   {
    "type": "bitmap",
+   "file": "rumours:font/badge_logo1.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue510"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/badge_logo2.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue511"
+   ]
+  },
+  {
+   "type": "bitmap",
    "file": "rumours:font/banner.png",
    "ascent": 12,
    "height": 16,

@@ -164,6 +164,7 @@ public class MenuManager implements Listener {
         p.getInventory().setItem(0, ui(lobbyItem(Material.COMPASS, "&a&lPlay &7(right-click)", "play", "&7Pick an arena"), "play"));
         p.getInventory().setItem(1, ui(lobbyItem(Material.IRON_SWORD, "&e&lClasses", "classes", "&7Choose and upgrade your class"), "classes"));
         p.getInventory().setItem(2, ui(lobbyItem(Material.NAME_TAG, "&d&lTags", "tags", "&7Custom player tags"), "tags"));
+        p.getInventory().setItem(3, ui(lobbyItem(Material.PUFFERFISH, "&d&lEmotes", "emotes", "&7Show an emote"), "emote"));
         p.getInventory().setItem(4, ui(lobbyItem(Material.NETHER_STAR, "&6&lMenu", "menu", "&7Main menu"), "menu"));
         if (inGame) p.getInventory().setItem(8, ui(lobbyItem(Material.RED_BED, "&c&lLeave", "leave", "&7Back to the lobby"), "leave"));
     }
@@ -987,6 +988,7 @@ public class MenuManager implements Listener {
             case "play" -> openArenas(p);
             case "classes" -> openClasses(p);
             case "tags" -> openTags(p);
+            case "emotes" -> openStyle(p, "emote");
             case "menu" -> openMain(p);
             case "leave" -> Bukkit.dispatchCommand(p, "hg leave");
             default -> {}
