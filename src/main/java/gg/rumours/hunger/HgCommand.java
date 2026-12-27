@@ -92,6 +92,79 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                 if (a.length < 2 || !plugin.events().names().contains(a[1])) { Util.send(s, "Events: " + String.join(", ", plugin.events().names())); return true; }
                 plugin.events().trigger(g, a[1]);
             }
+            case "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals" -> {
+                if (!admin(s)) return true;
+                if (a[0].equalsIgnoreCase("portals")) {
+                    boolean on = a.length > 1 ? a[1].equalsIgnoreCase("on") : !plugin.getConfig().getBoolean("allow-portals", false);
+                    plugin.getConfig().set("allow-portals", on); plugin.saveConfig();
+                    Util.send(s, "Portals (nether/end) in matches: " + (on ? "&aON" : "&cOFF")); return true;
+                }
+                Game g = s instanceof Player sp ? plugin.games().byPlayer(sp.getUniqueId()) : null;
+                if (g == null) for (Game x : plugin.games().all()) if (x.active()) { g = x; break; }
+                if (g == null || !g.active() || g.world == null) { Util.send(s, "No running match."); return true; }
+                switch (a[0].toLowerCase()) {
+                    case "pvp" -> {
+                        String v = a.length > 1 ? a[1].toLowerCase() : "";
+                        if (v.equals("on")) g.pvpOverride = Boolean.TRUE;
+                        else if (v.equals("off")) g.pvpOverride = Boolean.FALSE;
+                        else if (v.equals("auto")) g.pvpOverride = null;
+                        else { Util.send(s, "Usage: /hg pvp on|off|auto  (now: " + (g.pvpOverride == null ? "auto" : g.pvpOverride ? "forced ON" : "forced OFF") + ")"); return true; }
+                        g.broadcast(g.pvpOverride == null ? "&7PvP is back to the normal phase rules." : g.pvpOverride ? "&c&l\u2694 PvP is now ON!" : "&a&l\u2714 PvP is now OFF.");
+                    }
+                    case "phase" -> {
+                        String v = a.length > 1 ? a[1].toLowerCase() : "";
+                        int brawl = plugin.getConfig().getInt("brawl-seconds", 90), dm = plugin.getConfig().getInt("border.deathmatch-at", 1890);
+                        switch (v) {
+                            case "brawl" -> { g.state = Game.State.FIGHT; g.setElapsed(0); }
+                            case "mining" -> { g.state = Game.State.GRACE; g.setElapsed(Math.max(g.elapsed(), brawl)); }
+                            case "deathmatch" -> g.setElapsed(dm);
+                            default -> { Util.send(s, "Usage: /hg phase brawl|mining|deathmatch"); return true; }
+                        }
+                        Util.send(s, "Phase set: " + v);
+                    }
+                    case "border" -> {
+                        if (a.length < 2) { Util.send(s, "Usage: /hg border <size> [seconds]  (now " + (int) g.world.getWorldBorder().getSize() + ")"); return true; }
+                        try {
+                            double size = Double.parseDouble(a[1]); long sec = a.length > 2 ? Long.parseLong(a[2]) : 0;
+                            g.world.getWorldBorder().setSize(size, sec);
+                            g.broadcast("&6\u25a3 Border: &e" + (int) size + (sec > 0 ? " &7in " + sec + "s" : ""));
+                        } catch (NumberFormatException ex) { Util.send(s, "Use numbers: /hg border 500 60"); }
+                    }
+                    case "pause" -> { g.paused = !g.paused; g.broadcast(g.paused ? "&e\u231b Match timer PAUSED." : "&a\u231b Match timer resumed."); }
+                    case "heal", "feed" -> {
+                        boolean heal = a[0].equalsIgnoreCase("heal");
+                        for (java.util.UUID id : g.alive) {
+                            Player t = Bukkit.getPlayer(id);
+                            if (t == null || (a.length > 1 && !a[1].equalsIgnoreCase("all") && !t.getName().equalsIgnoreCase(a[1]))) continue;
+                            if (heal) t.setHealth(t.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
+                            t.setFoodLevel(20); t.setSaturation(20f);
+                        }
+                        Util.send(s, (heal ? "Healed " : "Fed ") + (a.length > 1 ? a[1] : "everyone") + ".");
+                    }
+                    case "kill", "kick" -> {
+                        if (a.length < 2) { Util.send(s, "Usage: /hg " + a[0] + " <player>"); return true; }
+                        Player t = Bukkit.getPlayerExact(a[1]);
+                        if (t == null || !g.players.contains(t.getUniqueId())) { Util.send(s, "That player is not in the match."); return true; }
+                        if (a[0].equalsIgnoreCase("kill")) g.handleDeath(t, null); else g.leave(t, false);
+                        Util.send(s, "Done: " + t.getName());
+                    }
+                    case "announce" -> { if (a.length > 1) g.broadcast("&6&l\u2605 &e" + String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length))); }
+                    case "players" -> {
+                        StringBuilder sb = new StringBuilder("&eAlive (" + g.alive.size() + "): &f");
+                        for (java.util.UUID id : g.alive) { Player t = Bukkit.getPlayer(id); if (t != null) sb.append(t.getName()).append(", "); }
+                        Util.send(s, sb.toString());
+                    }
+                    case "info" -> Util.send(s, "Phase &e" + g.state + " &7| time &e" + g.elapsed() + "s &7| PvP &e" + (g.pvpOverride == null ? "auto" : g.pvpOverride ? "forced ON" : "forced OFF")
+                            + " &7| paused &e" + g.paused + " &7| border &e" + (int) g.world.getWorldBorder().getSize() + " &7| alive &e" + g.alive.size());
+                    case "tp" -> {
+                        if (!(s instanceof Player sp2) || a.length < 2) { Util.send(s, "Usage: /hg tp <player>"); return true; }
+                        Player t = Bukkit.getPlayerExact(a[1]);
+                        if (t == null) { Util.send(s, "Player not found."); return true; }
+                        sp2.teleport(t);
+                    }
+                    default -> { }
+                }
+            }
             case "stop" -> {
                 if (!admin(s)) return true;
                 if (a.length < 2) { Util.send(s, "Usage: /hg stop <arena>"); return true; }
@@ -254,7 +327,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
 
     private void help(CommandSender s) {
         Util.send(s, "/hg join [arena] | leave | list | stats | menu | top [kills|wins|coins] | class | upgrade | tag | team ...");
-        if (s.hasPermission("hg.admin")) Util.send(s, "Admin: /hg arena ... | start [arena] | stop <arena> | setlobby | reload | give <item>");
+        if (s.hasPermission("hg.admin")) Util.send(s, "Admin: arena | start | stop | setlobby | reload | give | event | mutation | pvp on/off/auto | phase | border | pause | heal | feed | kill | kick | announce | players | info | tp | portals");
     }
 
     @Override
@@ -262,11 +335,20 @@ public class HgCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again")) out.add(x);
-            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation"));
+            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation", "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("join") || a[0].equalsIgnoreCase("start") || a[0].equalsIgnoreCase("stop"))) {
             for (Arena ar : plugin.arenas().all()) out.add(ar.name);
+        } else if (a.length == 2 && a[0].equalsIgnoreCase("pvp")) {
+            out.addAll(List.of("on", "off", "auto"));
+        } else if (a.length == 2 && a[0].equalsIgnoreCase("phase")) {
+            out.addAll(List.of("brawl", "mining", "deathmatch"));
+        } else if (a.length == 2 && a[0].equalsIgnoreCase("portals")) {
+            out.addAll(List.of("on", "off"));
+        } else if (a.length == 2 && List.of("heal", "feed", "kill", "kick", "tp").contains(a[0].toLowerCase())) {
+            for (Player op : Bukkit.getOnlinePlayers()) out.add(op.getName());
+            if (a[0].equalsIgnoreCase("heal") || a[0].equalsIgnoreCase("feed")) out.add("all");
         } else if (a.length == 2 && a[0].equalsIgnoreCase("mutation")) {
             out.addAll(plugin.mutations().names());
             out.add("none");

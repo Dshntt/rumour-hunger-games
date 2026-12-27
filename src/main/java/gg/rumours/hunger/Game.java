@@ -70,6 +70,14 @@ public class Game {
     private int cfgInt(String path, int def) { return plugin.getConfig().getInt(path, def); }
     public static String key(Block b) { return b.getX() + "," + b.getY() + "," + b.getZ(); }
     public int elapsed() { return elapsed; }
+    /** Admin controls: null = normal phase rules, TRUE = PvP forced on, FALSE = PvP forced off. */
+    public Boolean pvpOverride;
+    public boolean paused;
+    public void setElapsed(int e) { elapsed = Math.max(0, e); }
+    public boolean pvpAllowed() {
+        if (pvpOverride != null) return pvpOverride;
+        return state == State.FIGHT || state == State.DEATHMATCH;
+    }
     public boolean active() { return state == State.GRACE || state == State.FIGHT || state == State.DEATHMATCH; }
 
     public Location cornucopia() { return world == null ? null : arena.loc(world, arena.cornucopia); }
@@ -164,8 +172,7 @@ public class Game {
                 updateBoards();
             }
             case GRACE, FIGHT, DEATHMATCH -> {
-                elapsed++;
-                runMatch();
+                if (!paused) { elapsed++; runMatch(); }
                 updateBoards();
             }
             case ENDED -> {

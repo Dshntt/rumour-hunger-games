@@ -39,7 +39,7 @@ public class GameListener implements Listener {
         Player attacker = attackerOf(e.getDamager());
         if (attacker == null) return;
         if (attacker.equals(victim)) return;
-        if (g.state != Game.State.FIGHT && g.state != Game.State.DEATHMATCH) {
+        if (!g.active() || !g.pvpAllowed()) {
             e.setCancelled(true);
             return;
         }
@@ -61,6 +61,15 @@ public class GameListener implements Listener {
         e.setCancelled(true);
         Player killer = e instanceof EntityDamageByEntityEvent ee ? attackerOf(ee.getDamager()) : null;
         g.handleDeath(p, killer);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPortal(org.bukkit.event.player.PlayerPortalEvent e) {
+        Game g = plugin.games().byPlayer(e.getPlayer().getUniqueId());
+        if (g != null && !plugin.getConfig().getBoolean("allow-portals", false)) {
+            e.setCancelled(true);
+            e.getPlayer().sendMessage(net.kyori.adventure.text.Component.text("Portals are disabled in matches.", net.kyori.adventure.text.format.NamedTextColor.RED));
+        }
     }
 
     @EventHandler
