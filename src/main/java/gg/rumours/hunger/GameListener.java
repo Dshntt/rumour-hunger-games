@@ -81,6 +81,8 @@ public class GameListener implements Listener {
         }
         if (low.startsWith("/tc ")) e.setMessage("/hg tc" + m.substring(3));
         if (low.equals("/emote") || low.startsWith("/emote ")) e.setMessage("/hg emote" + m.substring(6));
+        if (low.equals("/friend") || low.startsWith("/friend ")) e.setMessage("/hg friend" + m.substring(7));
+        if (low.equals("/friends") || low.startsWith("/friends ")) e.setMessage("/hg friend" + m.substring(8));
         if (low.equals("/ping") || low.startsWith("/ping ")) e.setMessage("/hg ping" + m.substring(5));
         if (low.equals("/e") || low.startsWith("/e ")) e.setMessage("/hg emote" + m.substring(2));
     }

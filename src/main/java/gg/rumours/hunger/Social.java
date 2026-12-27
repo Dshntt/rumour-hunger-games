@@ -137,6 +137,7 @@ public class Social implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         e.joinMessage(Util.comp("&8[&a+&8] " + plugin.tags().fullL(p) + " &7joined"));
+        plugin.friends().tellOnline(p);
         if (plugin.getConfig().getBoolean("welcome.enabled", true)) {
             String dc = plugin.getConfig().getString("discord-link", "discord.gg/qg9BGnj9dr");
             Bukkit.getScheduler().runTaskLater(plugin, () -> {

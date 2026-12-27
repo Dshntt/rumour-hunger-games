@@ -261,6 +261,31 @@ cosmetics:
     - {id: blood_splash, name: "&4Blood Splash",      price: 450, rarity: epic,      icon: REDSTONE}
     - {id: vortex,       name: "&fVortex",            price: 600, rarity: legendary, icon: END_ROD}
     - {id: meteor_crash, name: "&6Meteor Crash",      price: 800, rarity: legendary, icon: FIRE_CHARGE}
+  arrow:
+    - {id: crit,     name: "&fSharp Arrows",   price: 0,   rarity: common,    icon: ARROW,           particle: CRIT}
+    - {id: flame,    name: "&6Flame Arrows",   price: 200, rarity: common,    icon: BLAZE_POWDER,    particle: FLAME}
+    - {id: snow,     name: "&bFrost Arrows",   price: 200, rarity: common,    icon: SNOWBALL,        particle: SNOWFLAKE}
+    - {id: hearts,   name: "&dLove Arrows",    price: 250, rarity: rare,      icon: PINK_DYE,        particle: HEART}
+    - {id: magic,    name: "&5Magic Arrows",   price: 350, rarity: rare,      icon: AMETHYST_SHARD,  particle: ENCHANT}
+    - {id: soul,     name: "&3Soul Arrows",    price: 450, rarity: epic,      icon: SOUL_LANTERN,    particle: SOUL_FIRE_FLAME}
+    - {id: end,      name: "&fEnd Rod Arrows", price: 600, rarity: legendary, icon: END_ROD,         particle: END_ROD}
+  hit:
+    - {id: crit,     name: "&fCrit Sparks",    price: 0,   rarity: common,    icon: IRON_SWORD,      particle: CRIT}
+    - {id: flame,    name: "&6Flame Hit",      price: 200, rarity: common,    icon: BLAZE_POWDER,    particle: FLAME}
+    - {id: hearts,   name: "&dHeart Hit",      price: 250, rarity: rare,      icon: PINK_DYE,        particle: HEART}
+    - {id: magic,    name: "&5Magic Hit",      price: 350, rarity: rare,      icon: AMETHYST_SHARD,  particle: ENCHANTED_HIT}
+    - {id: soul,     name: "&3Soul Hit",       price: 450, rarity: epic,      icon: SOUL_LANTERN,    particle: SOUL}
+    - {id: totem,    name: "&aTotem Hit",      price: 600, rarity: epic,      icon: TOTEM_OF_UNDYING, particle: TOTEM_OF_UNDYING}
+    - {id: lightning,name: "&eLightning Hit",  price: 900, rarity: legendary, icon: LIGHTNING_ROD}
+  trim:
+    - {id: quartz_dune,   name: "&fQuartz Dune",       price: 0,   rarity: common,    icon: DUNE_ARMOR_TRIM_SMITHING_TEMPLATE,    pattern: dune,    material: quartz}
+    - {id: gold_sentry,   name: "&6Gold Sentry",       price: 250, rarity: common,    icon: SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE,  pattern: sentry,  material: gold}
+    - {id: copper_coast,  name: "&6Copper Coast",      price: 250, rarity: common,    icon: COAST_ARMOR_TRIM_SMITHING_TEMPLATE,   pattern: coast,   material: copper}
+    - {id: emerald_wild,  name: "&aEmerald Wild",      price: 350, rarity: rare,      icon: WILD_ARMOR_TRIM_SMITHING_TEMPLATE,    pattern: wild,    material: emerald}
+    - {id: amethyst_vex,  name: "&dAmethyst Vex",      price: 400, rarity: rare,      icon: VEX_ARMOR_TRIM_SMITHING_TEMPLATE,     pattern: vex,     material: amethyst}
+    - {id: redstone_rib,  name: "&cRedstone Rib",      price: 500, rarity: epic,      icon: RIB_ARMOR_TRIM_SMITHING_TEMPLATE,     pattern: rib,     material: redstone}
+    - {id: diamond_eye,   name: "&bDiamond Eye",       price: 700, rarity: epic,      icon: EYE_ARMOR_TRIM_SMITHING_TEMPLATE,     pattern: eye,     material: diamond}
+    - {id: netherite_silence, name: "&8Netherite Silence", price: 1000, rarity: legendary, icon: SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE, pattern: silence, material: netherite}
   trail:
     - {id: flame,   name: "&6Flame Trail",   price: 300, rarity: common,    icon: CAMPFIRE}
     - {id: hearts,  name: "&dHeart Trail",   price: 300, rarity: common,    icon: RED_DYE}
@@ -379,3 +404,12 @@ welcome:
     - "&7Press &f/hg menu &7or use the &fcompass &7to play."
     - "&7Join our Discord: &b%discord%"
     - "&8&m                                        "
+
+anti-camp:
+  enabled: true
+  seconds: 60              # standing within 5 blocks this long makes you glow
+  warn: 45
+  glow-seconds: 10
+
+friends:
+  max: 50

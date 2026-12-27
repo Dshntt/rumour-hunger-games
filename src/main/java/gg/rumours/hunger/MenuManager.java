@@ -190,6 +190,7 @@ public class MenuManager implements Listener {
         o[0].setItem(16, ui(item(Material.PAPER, "&f&lYOUR STATS",
                 "&7Kills: &e" + st.get(id, "kills"), "&7Wins: &e" + st.get(id, "wins"),
                 "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)), "stats"));
+        o[0].setItem(3, ui(item(Material.PLAYER_HEAD, "&d&lFRIENDS", "&7Online: &a" + onlineFriends(id), "&7See friends and join their match"), "team"));
         o[0].setItem(9, ui(item(Material.DIAMOND, "&b&lACHIEVEMENTS", "&7Completed: &f" + plugin.achievements().doneCount(id) + "&7/&f" + plugin.achievements().all.size(), "&7Goals with coin rewards"), "gem"));
         o[0].setItem(17, ui(item(Material.CLOCK, "&6&lDAILY REWARD", plugin.social().dailyReady(id) ? "&a\u2714 Ready! Click to claim" : "&7Claimed today",
                 "&7Streak: &e" + plugin.social().dailyStreak(id) + " &7day(s)", "&7Next: &6" + plugin.social().dailyReward(Math.min(plugin.getConfig().getInt("daily.max-days", 7), plugin.social().dailyStreak(id) + 1)) + " coins"), "calendar"));
@@ -314,7 +315,10 @@ public class MenuManager implements Listener {
         o[0].setItem(11, item(Material.TNT, "&c&lKILL EFFECTS", "&7Shown when you eliminate someone"));
         o[0].setItem(13, item(Material.FEATHER, "&b&lTRAILS", "&7Particles behind you"));
         o[0].setItem(15, item(Material.FIREWORK_ROCKET, "&6&lWIN EFFECTS", "&7Your victory celebration"));
-        o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
+        o[0].setItem(20, ui(item(Material.ARROW, "&e&lARROW TRAILS", "&7Particles behind your arrows"), "bow"));
+        o[0].setItem(22, ui(item(Material.IRON_SWORD, "&f&lHIT EFFECTS", "&7Particles or lightning when you hit"), "sword"));
+        o[0].setItem(24, ui(item(Material.NETHERITE_CHESTPLATE, "&d&lARMOR TRIMS", "&7Trim pattern on your worn armor"), "classes"));
+        o[0].setItem(26, ui(item(Material.ARROW, "&7Back"), "back"));
         show(p, o[0]);
     }
 
@@ -708,6 +712,34 @@ public class MenuManager implements Listener {
         show(p, h.inv);
     }
 
+    private int onlineFriends(UUID id) {
+        int n = 0;
+        for (UUID u : plugin.friends().list(id)) if (Bukkit.getPlayer(u) != null) n++;
+        return n;
+    }
+
+    public void openFriends(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("friends", 54, "&d&lFriends", o);
+        UUID id = p.getUniqueId();
+        List<UUID> fl = plugin.friends().list(id);
+        fl.sort((x, y) -> Boolean.compare(Bukkit.getPlayer(y) != null, Bukkit.getPlayer(x) != null));
+        int slot = 0;
+        for (UUID u : fl) {
+            if (slot >= 45) break;
+            Player f = Bukkit.getPlayer(u);
+            Game g = f == null ? null : plugin.games().byPlayer(u);
+            String nm = plugin.stats().name(u);
+            o[0].setItem(slot++, head(nm, (f != null ? "&a" : "&7") + nm,
+                    f == null ? "&8Offline" : g != null ? "&aIn a match &7(" + g.arena.name + ")" : "&aOnline &7(lobby)",
+                    f != null && g != null ? "&eLeft-click: join their match" : "&8Not joinable", "&cRight-click: remove"));
+            h.data.add(nm);
+        }
+        o[0].setItem(49, ui(item(Material.EMERALD, "&a&lADD A FRIEND", "&7Type &e/friend add <name>", "&7The player must be online"), "team"));
+        o[0].setItem(53, ui(item(Material.ARROW, "&7Back"), "back"));
+        show(p, o[0]);
+    }
+
     public void openPass(Player p) {
         Inventory[] o = new Inventory[1];
         MenuHolder h = holder("pass", 45, "&5&lBattle Pass", o);
@@ -811,6 +843,7 @@ public class MenuManager implements Listener {
                     case 26 -> openAdmin(p);
                     case 17 -> { plugin.social().daily(p, true); openMain(p); }
                     case 9 -> openAchievements(p);
+                    case 3 -> openFriends(p);
                     case 18 -> openStyle(p, "emote");
                     case 24 -> openStyle(p, "killmsg");
                     case 25 -> openPass(p);
@@ -885,6 +918,13 @@ public class MenuManager implements Listener {
             case "guide" -> { if (slot == 31) openMain(p); }
             case "quests", "profile" -> { if (slot == 22) openMain(p); }
             case "ach" -> { if (slot == 53) openMain(p); }
+            case "friends" -> {
+                if (slot == 53) { openMain(p); return; }
+                if (slot < 0 || slot >= h.data.size()) return;
+                String nm = h.data.get(slot);
+                if (click.isRightClick()) { plugin.friends().remove(p, nm); openFriends(p); }
+                else { p.closeInventory(); plugin.friends().join(p, nm); }
+            }
             case "vote" -> {
                 if (slot == 31) { openMain(p); return; }
                 if (slot == 20 || slot == 22 || slot == 24) {
@@ -961,7 +1001,10 @@ public class MenuManager implements Listener {
                     case 11 -> openCosCat(p, "kill");
                     case 13 -> openCosCat(p, "trail");
                     case 15 -> openCosCat(p, "win");
-                    case 22 -> openMain(p);
+                    case 20 -> openCosCat(p, "arrow");
+                    case 22 -> openCosCat(p, "hit");
+                    case 24 -> openCosCat(p, "trim");
+                    case 26 -> openMain(p);
                     default -> {}
                 }
             }
@@ -977,7 +1020,10 @@ public class MenuManager implements Listener {
                 int i = slot + 1;
                 if (slot < 0 || i >= h.data.size()) return;
                 String cid = h.data.get(i);
-                if (click.isRightClick()) { p.closeInventory(); plugin.effects().preview(p, cat, cid); return; }
+                if (click.isRightClick()) {
+                    if (cat.equals("arrow") || cat.equals("hit") || cat.equals("trim")) { Util.send(p, "Equip it and try it in a match."); return; }
+                    p.closeInventory(); plugin.effects().preview(p, cat, cid); return;
+                }
                 int price = 0;
                 for (Map<?, ?> cm : plugin.getConfig().getMapList("cosmetics." + cat))
                     if (cid.equals(String.valueOf(cm.get("id"))) && cm.get("price") instanceof Number n) price = n.intValue();

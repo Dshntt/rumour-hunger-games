@@ -30,6 +30,8 @@ public class HungerPlugin extends JavaPlugin {
     private Discord discord;
     private Social social;
     private Ping ping;
+    private Gear gear;
+    private Friends friends;
     private Achievements achievements;
     private WebApi web;
 
@@ -58,6 +60,8 @@ public class HungerPlugin extends JavaPlugin {
         discord = new Discord(this);
         social = new Social(this);
         ping = new Ping(this);
+        gear = new Gear(this);
+        friends = new Friends(this);
         achievements = new Achievements(this);
         games = new GameManager(this);
         getServer().getPluginManager().registerEvents(new GameListener(this), this);
@@ -67,6 +71,7 @@ public class HungerPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(progress, this);
         getServer().getPluginManager().registerEvents(social, this);
         getServer().getPluginManager().registerEvents(ping, this);
+        getServer().getPluginManager().registerEvents(gear, this);
         getServer().getPluginManager().registerEvents(abilities, this);
         getServer().getPluginManager().registerEvents(mutations, this);
         getServer().getPluginManager().registerEvents(lucky, this);
@@ -112,6 +117,7 @@ public class HungerPlugin extends JavaPlugin {
     public Discord discord() { return discord; }
     public Social social() { return social; }
     public Ping ping() { return ping; }
+    public Friends friends() { return friends; }
     public Achievements achievements() { return achievements; }
     public WebApi web() { return web; }
 

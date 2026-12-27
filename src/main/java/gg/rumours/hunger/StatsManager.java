@@ -30,6 +30,8 @@ public class StatsManager {
     public void inc(UUID id, String f, int n) { add(id, f, n); }
     public void setInt(UUID id, String f, int v) { y.set(k(id, f), v); }
     public boolean has(UUID id, String f) { return y.contains(k(id, f)); }
+    public java.util.List<String> getList(UUID id, String f) { return y.getStringList(k(id, f)); }
+    public void setList(UUID id, String f, java.util.List<String> v) { y.set(k(id, f), v); }
     public String getStr(UUID id, String f) { return y.getString(k(id, f)); }
     public void setStr(UUID id, String f, String v) { y.set(k(id, f), v); }
     public void addKill(UUID id) { add(id, "kills", 1); }

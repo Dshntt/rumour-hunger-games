@@ -412,6 +412,8 @@ public class Game {
         kills.clear();
         damage.clear();
         streak.clear();
+        campAt.clear();
+        campSecs.clear();
         eliminated.clear();
         coinStart.clear();
         starters.clear();
@@ -480,7 +482,32 @@ public class Game {
         }
     }
 
+    private final Map<UUID, Location> campAt = new HashMap<>();
+    private final Map<UUID, Integer> campSecs = new HashMap<>();
+
+    /** Players who stand still too long start glowing so camping does not work. */
+    private void antiCamp() {
+        if (!plugin.getConfig().getBoolean("anti-camp.enabled", true) || state == State.DEATHMATCH || alive.size() < 2) return;
+        int limit = cfgInt("anti-camp.seconds", 60), warn = cfgInt("anti-camp.warn", 45), glow = cfgInt("anti-camp.glow-seconds", 10);
+        for (UUID id : alive) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            Location a = campAt.get(id), now = p.getLocation();
+            if (a == null || a.getWorld() == null || !a.getWorld().equals(now.getWorld()) || a.distanceSquared(now) > 25) {
+                campAt.put(id, now.clone()); campSecs.put(id, 0); continue;
+            }
+            int s = campSecs.merge(id, 1, Integer::sum);
+            if (s == warn) p.sendActionBar(Util.comp("&c&l\u26a0 &eMove! You will glow in &c" + (limit - warn) + "s"));
+            if (s >= limit) {
+                p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.GLOWING, glow * 20, 0, false, false));
+                p.sendActionBar(Util.comp("&c&lYou are glowing for camping!"));
+                campSecs.put(id, Math.max(0, limit - glow));
+            }
+        }
+    }
+
     private void runMatch() {
+        antiCamp();
         if (state == State.FIGHT && elapsed >= cfgInt("brawl-seconds", 90)) {
             state = State.GRACE;
             broadcast("&a&l\u26cf MINING PHASE &7PvP OFF. Deathmatch in &e" + fmt(Math.max(0, cfgInt("border.deathmatch-at", 1890) - elapsed)));
