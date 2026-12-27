@@ -108,7 +108,7 @@ public class RandomEvents {
                 if (c == null || !bossed.add(w.getName())) return;
                 Location l = c.clone().add(0, 0, 0);
                 l.setY(w.getHighestBlockYAt(l) + 1);
-                plugin.effects().titleAll(g, "&4&lCOLOSSUS", "&7Kill it for a legendary"), Sound.ENTITY_RAVAGER_ROAR, 0.7f);
+                plugin.effects().titleAll(g, "&4&lCOLOSSUS", "&7Kill it for a legendary", Sound.ENTITY_RAVAGER_ROAR, 0.7f);
                 org.bukkit.entity.Ravager boss = (org.bukkit.entity.Ravager) w.spawnEntity(l, EntityType.RAVAGER);
                 boss.customName(net.kyori.adventure.text.Component.text("The Colossus", net.kyori.adventure.text.format.NamedTextColor.DARK_RED));
                 boss.setCustomNameVisible(true);
