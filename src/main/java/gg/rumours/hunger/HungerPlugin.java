@@ -36,6 +36,7 @@ public class HungerPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        Icons.enabled = getConfig().getBoolean("ui.badges", true);
         stats = new StatsManager(this);
         loot = new LootManager(this);
         legend = new LegendaryItems(this);

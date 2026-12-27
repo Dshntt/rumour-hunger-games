@@ -7,6 +7,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -232,24 +233,55 @@ public class Social implements Listener {
         try { p.getWorld().spawnParticle(part, p.getLocation().add(0, 2.3, 0), 12, 0.3, 0.2, 0.3, 0.02); } catch (Exception ignored) { }
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.6f);
         String bubble = found.get("bubble") != null ? String.valueOf(found.get("bubble")) : String.valueOf(found.get("name"));
-        bubble(p, bubble);
+        bubble(p, bubble, id, part);
     }
 
-    /** Floating text above the player's head for 3.5 seconds. */
-    private void bubble(Player p, String text) {
+    private static final Map<String, String> EMOTE_ICON = Map.of("gg", "emerald", "wave", "gold_nugget", "clap", "honeycomb", "rip", "bone",
+            "rage", "blaze_powder", "love", "pink_dye", "dance", "music_disc_cat", "gold", "gold_ingot");
+
+    /** Animated bubble: pops in, floats, spiral of particles, arm swings, then shrinks away. */
+    private void bubble(Player p, String text, String id, Particle part) {
         try {
-            org.bukkit.entity.TextDisplay td = p.getWorld().spawn(p.getLocation().add(0, 2.7, 0), org.bukkit.entity.TextDisplay.class, d -> {
-                d.text(Util.comp(text));
+            String icon = Icons.big(EMOTE_ICON.getOrDefault(id.toLowerCase(), "nether_star"));
+            String full = "&f" + icon + " " + text + " &f" + icon;
+            org.bukkit.entity.TextDisplay td = p.getWorld().spawn(p.getLocation().add(0, 2.5, 0), org.bukkit.entity.TextDisplay.class, d -> {
+                d.text(Util.comp(full));
                 d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
                 d.setBackgroundColor(org.bukkit.Color.fromARGB(150, 0, 0, 0));
                 d.setPersistent(false);
                 d.setViewRange(0.6f);
+                d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.AxisAngle4f(),
+                        new org.joml.Vector3f(0.05f, 0.05f, 0.05f), new org.joml.AxisAngle4f()));
             });
+            for (int i = 0; i < 4; i++) Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) p.swingMainHand(); }, i * 7L);
+            org.bukkit.World w = p.getWorld();
+            for (int k = 0; k < 28; k++) {
+                double ang = k * Math.PI * 2 / 28;
+                Location l = p.getLocation().add(Math.cos(ang) * 1.3, 0.2, Math.sin(ang) * 1.3);
+                try { w.spawnParticle(part, l, 1, 0, 0.1, 0, 0.02); } catch (Exception ignored) { }
+            }
             new org.bukkit.scheduler.BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
-                    if (t++ > 70 || !p.isOnline() || !td.isValid()) { td.remove(); cancel(); return; }
-                    td.teleport(p.getLocation().add(0, 2.7 + Math.sin(t / 6.0) * 0.05, 0));
+                    t++;
+                    if (t > 78 || !p.isOnline() || !td.isValid()) { td.remove(); cancel(); return; }
+                    float sc = t == 1 ? 1.7f : t == 9 ? 1.35f : t == 62 ? 0.01f : -1f;
+                    int dur = t == 1 ? 7 : t == 9 ? 4 : 14;
+                    if (sc > 0) {
+                        td.setInterpolationDelay(0);
+                        td.setInterpolationDuration(dur);
+                        td.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.AxisAngle4f(),
+                                new org.joml.Vector3f(sc, sc, sc), new org.joml.AxisAngle4f()));
+                    }
+                    td.teleport(p.getLocation().add(0, 2.5 + Math.min(t, 30) * 0.012 + Math.sin(t / 5.0) * 0.05, 0));
+                    if (t <= 56) {
+                        double ang = t * 0.55;
+                        double h = (t % 24) / 12.0;
+                        for (int s2 = 0; s2 < 2; s2++) {
+                            double a2 = ang + s2 * Math.PI;
+                            try { w.spawnParticle(part, p.getLocation().add(Math.cos(a2) * 0.9, h, Math.sin(a2) * 0.9), 1, 0, 0, 0, 0); } catch (Exception ignored) { }
+                        }
+                    }
                 }
             }.runTaskTimer(plugin, 1L, 1L);
         } catch (Throwable ignored) { }

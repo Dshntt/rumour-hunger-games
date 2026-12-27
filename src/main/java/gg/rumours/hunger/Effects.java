@@ -45,7 +45,8 @@ public class Effects {
                 Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1800), Duration.ofMillis(400))));
     }
 
-    public void titleAll(Game g, String big, String small, Sound s, float pitch) {
+    /** Plain, instant title (used for the countdown). */
+    public void titleNow(Game g, String big, String small, Sound s, float pitch) {
         for (UUID id : g.players) {
             Player p = Bukkit.getPlayer(id);
             if (p == null) continue;
@@ -54,25 +55,85 @@ public class Effects {
         }
     }
 
+    /** Animated announcement: letters type in, a white shine sweeps over them, sparks pop, plus a chat banner. */
+    public void titleAll(Game g, String big, String small, Sound s, float pitch) {
+        List<Player> ps = new java.util.ArrayList<>();
+        for (UUID id : g.players) { Player p = Bukkit.getPlayer(id); if (p != null) ps.add(p); }
+        animate(ps, big, small, s, pitch, true);
+    }
+
+    public void animate(List<Player> ps, String big, String small, Sound s, float pitch, boolean chat) {
+        java.util.regex.Matcher pm = java.util.regex.Pattern.compile("^(&[0-9a-fk-or])+").matcher(big);
+        final String prefix = pm.find() ? pm.group() : "&f";
+        final String text = big.substring(prefix.length()).replaceAll("&[0-9a-fk-or]", "").trim();
+        final boolean bold = prefix.contains("&l");
+        final int len = text.length();
+        final int reveal = (len + 1) / 2;
+        final int total = reveal + (len + 4) / 2 + 3;
+        if (chat) {
+            String line = "&8&m                                        ";
+            for (Player p : ps) {
+                p.sendMessage(Util.comp(line));
+                p.sendMessage(Util.comp(" " + prefix + text));
+                if (small != null && !small.isBlank()) p.sendMessage(Util.comp(" " + small));
+                p.sendMessage(Util.comp(line));
+            }
+        }
+        for (Player p : ps) if (s != null) p.playSound(p.getLocation(), s, 1f, pitch);
+        new BukkitRunnable() {
+            int f = 0;
+            @Override public void run() {
+                boolean last = f >= total;
+                int shown = Math.min(len, f * 2);
+                int pos = (f - reveal) * 2;
+                StringBuilder sb = new StringBuilder();
+                for (int j = 0; j < shown; j++) {
+                    char ch = text.charAt(j);
+                    if (ch >= 0xE000 && ch <= 0xF8FF) sb.append("&f").append(ch).append(prefix);
+                    else if (!last && f >= reveal && Math.abs(j - pos) <= 1 && ch != ' ') sb.append("&f").append(bold ? "&l" : "").append(ch).append(prefix);
+                    else sb.append(ch);
+                }
+                String frameBig = prefix + sb;
+                String frameSmall = f >= reveal ? small : "";
+                for (Player p : ps) {
+                    if (!p.isOnline()) continue;
+                    Title.Times t = last ? Title.Times.times(Duration.ZERO, Duration.ofMillis(1800), Duration.ofMillis(500))
+                            : Title.Times.times(Duration.ZERO, Duration.ofMillis(250), Duration.ZERO);
+                    p.showTitle(Title.title(Util.comp(frameBig), Util.comp(frameSmall == null ? "" : frameSmall), t));
+                    if (!last && f < reveal) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 0.5f, 0.8f + f * 0.08f);
+                    if (f == reveal) {
+                        p.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST, 0.8f, 1.2f);
+                        for (int k = 0; k < 24; k++) {
+                            double a = k * Math.PI / 12;
+                            p.spawnParticle(org.bukkit.Particle.END_ROD, p.getLocation().add(Math.cos(a) * 1.6, 1.0 + (k % 4) * 0.3, Math.sin(a) * 1.6), 1, 0, 0, 0, 0.02);
+                        }
+                    }
+                }
+                if (last) { cancel(); return; }
+                f++;
+            }
+        }.runTaskTimer(plugin, 0L, 2L);
+    }
+
     public void countdown(Game g, int n) {
         String col = n <= 3 ? "&c" : "&e";
-        titleAll(g, col + "&l" + n, "&7Get ready", Sound.BLOCK_NOTE_BLOCK_PLING, n <= 3 ? 1.6f : 1.0f);
+        titleNow(g, col + "&l" + n, "&7Get ready", Sound.BLOCK_NOTE_BLOCK_PLING, n <= 3 ? 1.6f : 1.0f);
     }
 
     public void gamesBegin(Game g) {
-        titleAll(g, "&c&l\u2694 BRAWL", "&7PvP is ON for 1:30", Sound.ENTITY_ENDER_DRAGON_GROWL, 1f);
+        titleAll(g, "&c&l" + Icons.big("diamond_sword") + " BRAWL " + Icons.big("diamond_sword"), "&7PvP is ON for 1:30", Sound.ENTITY_ENDER_DRAGON_GROWL, 1f);
     }
 
     public void pvpOn(Game g) {
-        titleAll(g, "&4&lPVP ON", "&7Fight or hide", Sound.ENTITY_WITHER_SPAWN, 1f);
+        titleAll(g, "&4&l" + Icons.big("iron_sword") + " PVP ON " + Icons.big("iron_sword"), "&7Fight or hide", Sound.ENTITY_WITHER_SPAWN, 1f);
     }
 
     public void borderShrink(Game g, int size) {
-        titleAll(g, "&6&lBORDER", "&7Closing to &f" + size, Sound.BLOCK_BEACON_DEACTIVATE, 0.6f);
+        titleAll(g, "&6&l" + Icons.big("ender_eye") + " BORDER " + Icons.big("ender_eye"), "&7Closing to &f" + size, Sound.BLOCK_BEACON_DEACTIVATE, 0.6f);
     }
 
     public void deathmatch(Game g) {
-        titleAll(g, "&4&l\u2620 DEATHMATCH", "&7Border closing. Fight!", Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f);
+        titleAll(g, "&4&l" + Icons.big("fire_charge") + " DEATHMATCH " + Icons.big("fire_charge"), "&7Border closing. Fight!", Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f);
     }
 
     public void supplyDrop(Game g, Location l) {

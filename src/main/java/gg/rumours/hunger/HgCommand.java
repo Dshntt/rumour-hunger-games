@@ -156,7 +156,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                         if (a[0].equalsIgnoreCase("kill")) g.handleDeath(t, null); else g.leave(t, false);
                         Util.send(s, "Done: " + t.getName());
                     }
-                    case "announce" -> { if (a.length > 1) g.broadcast("&6&l\u2605 &e" + String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length))); }
+                    case "announce" -> { if (a.length > 1) plugin.effects().titleAll(g, "&6&l" + Icons.big("nether_star") + " ANNOUNCEMENT " + Icons.big("nether_star"), "&e" + String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 1f); }
                     case "players" -> {
                         StringBuilder sb = new StringBuilder("&eAlive (" + g.alive.size() + "): &f");
                         for (java.util.UUID id : g.alive) { Player t = Bukkit.getPlayer(id); if (t != null) sb.append(t.getName()).append(", "); }

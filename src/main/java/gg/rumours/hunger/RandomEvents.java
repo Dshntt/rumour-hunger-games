@@ -53,7 +53,7 @@ public class RandomEvents {
         List<Player> ps = alive(g);
         switch (name) {
             case "meteors" -> {
-                plugin.effects().titleAll(g, "&6&lMETEORS", "&7Watch the red circles", Sound.ENTITY_WITHER_SPAWN, 1.4f);
+                plugin.effects().titleAll(g, "&6&l" + Icons.big("fire_charge") + " METEORS " + Icons.big("fire_charge"), "&7Watch the red circles", Sound.ENTITY_WITHER_SPAWN, 1.4f);
                 new BukkitRunnable() {
                     int t = 0;
                     @Override public void run() {
@@ -68,7 +68,7 @@ public class RandomEvents {
                 }.runTaskTimer(plugin, 40L, 20L);
             }
             case "blackout" -> {
-                plugin.effects().titleAll(g, "&8&lBLACKOUT", "&7You can barely see", Sound.ENTITY_ENDERMAN_STARE, 0.5f);
+                plugin.effects().titleAll(g, "&8&l" + Icons.big("fermented_spider_eye") + " BLACKOUT " + Icons.big("fermented_spider_eye"), "&7You can barely see", Sound.ENTITY_ENDERMAN_STARE, 0.5f);
                 long old = w.getTime();
                 w.setTime(18000);
                 for (Player p : ps) p.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 20 * 15, 0));
@@ -76,21 +76,21 @@ public class RandomEvents {
             }
             case "refill" -> {
                 g.filled.clear();
-                plugin.effects().titleAll(g, "&e&lREFILL", "&7All chests have new loot", Sound.BLOCK_BEACON_ACTIVATE, 1.2f);
+                plugin.effects().titleAll(g, "&e&l" + Icons.big("gold_ingot") + " REFILL " + Icons.big("gold_ingot"), "&7All chests have new loot", Sound.BLOCK_BEACON_ACTIVATE, 1.2f);
             }
             case "low_gravity" -> {
-                plugin.effects().titleAll(g, "&b&lLOW GRAVITY", "&7Jump high for 30s", Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1.5f);
+                plugin.effects().titleAll(g, "&b&l" + Icons.big("feather") + " LOW GRAVITY " + Icons.big("feather"), "&7Jump high for 30s", Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1.5f);
                 for (Player p : ps) {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 20 * 30, 3));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 20 * 30, 0));
                 }
             }
             case "speed_rush" -> {
-                plugin.effects().titleAll(g, "&a&lSPEED RUSH", "&7Speed II for 20s", Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1f);
+                plugin.effects().titleAll(g, "&a&l" + Icons.big("sugar") + " SPEED RUSH " + Icons.big("sugar"), "&7Speed II for 20s", Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1f);
                 for (Player p : ps) p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 20, 1));
             }
             case "mob_wave" -> {
-                plugin.effects().titleAll(g, "&2&lMOB WAVE", "&7Mobs at the center", Sound.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 0.8f);
+                plugin.effects().titleAll(g, "&2&l" + Icons.big("rotten_flesh") + " MOB WAVE " + Icons.big("rotten_flesh"), "&7Mobs at the center", Sound.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 0.8f);
                 Location c = g.cornucopia();
                 if (c == null) return;
                 List<Entity> mobs = new ArrayList<>();
@@ -108,7 +108,7 @@ public class RandomEvents {
                 if (c == null || !bossed.add(w.getName())) return;
                 Location l = c.clone().add(0, 0, 0);
                 l.setY(w.getHighestBlockYAt(l) + 1);
-                plugin.effects().titleAll(g, "&4&lCOLOSSUS", "&7Kill it for a legendary", Sound.ENTITY_RAVAGER_ROAR, 0.7f);
+                plugin.effects().titleAll(g, "&4&l" + Icons.big("netherite_sword") + " COLOSSUS " + Icons.big("netherite_sword"), "&7Kill it for a legendary", Sound.ENTITY_RAVAGER_ROAR, 0.7f);
                 org.bukkit.entity.Ravager boss = (org.bukkit.entity.Ravager) w.spawnEntity(l, EntityType.RAVAGER);
                 boss.customName(net.kyori.adventure.text.Component.text("The Colossus", net.kyori.adventure.text.format.NamedTextColor.DARK_RED));
                 boss.setCustomNameVisible(true);
