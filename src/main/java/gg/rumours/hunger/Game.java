@@ -221,8 +221,8 @@ public class Game {
             if (p == null) continue;
             prep(p, GameMode.SURVIVAL);
             p.teleport(arena.loc(world, sp.get(i++ % sp.size())));
-            String cls = plugin.stats().playerClass(id);
-            Kits.apply(p, cls, plugin.stats().classLevel(id, cls == null ? "" : cls));
+            String cls = plugin.getConfig().getBoolean("classes-enabled", true) ? plugin.stats().playerClass(id) : null;
+            if (cls != null) Kits.apply(p, cls, plugin.stats().classLevel(id, cls));
             plugin.extras().giveMatchItems(p, cls, plugin.stats().classLevel(id, cls == null ? "" : cls));
             plugin.stats().addGame(id);
         }

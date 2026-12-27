@@ -54,8 +54,15 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                 Util.send(s, "&c\u2694 Kills &f" + st.get(id, "kills") + " &8| &a\u265b Wins &f" + st.get(id, "wins")
                         + " &8| &e\u2726 Games &f" + st.get(id, "games") + " &8| &6\u272a Coins &f" + st.coins(id));
             }
+            case "classes" -> {
+                if (!admin(s)) return true;
+                boolean on = a.length > 1 ? a[1].equalsIgnoreCase("on") : !plugin.getConfig().getBoolean("classes-enabled", true);
+                plugin.getConfig().set("classes-enabled", on); plugin.saveConfig();
+                Util.send(s, "Classes: " + (on ? "&aON" : "&cOFF &7(everyone plays equal, no class kit or skill)"));
+            }
             case "class" -> {
                 if (!(s instanceof Player p)) return true;
+                if (!plugin.getConfig().getBoolean("classes-enabled", true)) { Util.send(s, "Classes are turned off. Everyone plays equal."); return true; }
                 UUID id = p.getUniqueId();
                 if (a.length < 2) {
                     Util.send(s, "Classes: " + String.join(", ", Kits.NAMES) + ". Yours: " + plugin.stats().playerClass(id));
@@ -67,6 +74,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                 Util.send(s, "Class set to &e" + cls + " &7(level " + plugin.stats().classLevel(id, cls) + "). Applies next match.");
             }
             case "upgrade" -> {
+                if (!plugin.getConfig().getBoolean("classes-enabled", true)) { Util.send(s, "Classes are turned off."); return true; }
                 if (!(s instanceof Player p)) return true;
                 if (a.length < 2 || !Kits.NAMES.contains(a[1].toLowerCase())) { Util.send(s, "Usage: /hg upgrade <class>"); return true; }
                 String cls = a[1].toLowerCase();
@@ -339,7 +347,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again")) out.add(x);
-            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation", "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals", "admin"));
+            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation", "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals", "admin", "classes"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("join") || a[0].equalsIgnoreCase("start") || a[0].equalsIgnoreCase("stop"))) {

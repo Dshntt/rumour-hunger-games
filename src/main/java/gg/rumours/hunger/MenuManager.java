@@ -170,6 +170,7 @@ public class MenuManager implements Listener {
     }
 
     public void openClasses(Player p) {
+        if (!plugin.getConfig().getBoolean("classes-enabled", true)) { Util.send(p, "Classes are turned off. Everyone plays equal."); return; }
         Inventory[] o = new Inventory[1];
         MenuHolder h = holder("classes", 27, "&e&lClasses", o);
         UUID id = p.getUniqueId();
@@ -453,6 +454,8 @@ public class MenuManager implements Listener {
         put.accept(23, new Object[]{item(Material.GOLDEN_APPLE, "&d&lHEAL ALL", "&7Full health and food"), "hg heal all"});
         put.accept(24, new Object[]{item(Material.COOKED_BEEF, "&6&lFEED ALL", "&7Refill food"), "hg feed all"});
         boolean portals = plugin.getConfig().getBoolean("allow-portals", false);
+        boolean cls = plugin.getConfig().getBoolean("classes-enabled", true);
+        put.accept(22, new Object[]{item(Material.IRON_CHESTPLATE, "&e&lCLASSES: " + (cls ? "&aON" : "&cOFF"), "&7Off = everyone plays equal", "&eClick to toggle"), "hg classes " + (cls ? "off" : "on")});
         put.accept(25, new Object[]{item(Material.OBSIDIAN, "&5&lPORTALS: " + (portals ? "&aON" : "&cOFF"), "&7Nether and end portals in matches", "&eClick to toggle"), "hg portals " + (portals ? "off" : "on")});
         int bs = 28;
         for (int size : new int[]{1500, 1000, 500, 250, 100, 40}) {

@@ -6,6 +6,7 @@ countdown-seconds: 30
 brawl-seconds: 90           # PvP is ON for the first 1:30, then 30 min mining phase (no PvP), then deathmatch
 team-mode: true             # true = duos/teams, false = everyone solo
 team-size: 2
+classes-enabled: true       # false = no classes: everyone gets the same start (admin: /hg classes on|off)
 allow-portals: false        # nether/end portals inside matches (admin: /hg portals on|off)
 allow-block-break: true     # mining phase
 map:
