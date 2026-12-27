@@ -139,14 +139,15 @@ bd.text((75,8),'RUMOUR HUNGER GAMES',font=fb,fill=(255,255,255,255),anchor='mm')
 ban.save(f'{A}/rumours/textures/font/banner.png')
 prov.append({"type":"bitmap","file":"rumours:font/banner.png","ascent":12,"height":16,"chars":[chr(0xE500)]})
 
-# vanilla item pictures as font glyphs (uses the client's own textures, nothing copied)
-ITEMS=['compass_00','clock_00','name_tag','diamond_sword','nether_star','experience_bottle','diamond','gold_ingot','iron_sword','gold_nugget',
-'golden_apple','arrow','blaze_powder','ender_pearl','golden_carrot','fermented_spider_eye','bow','bone','diamond_pickaxe','fire_charge','apple',
-'emerald','honeycomb','pink_dye','music_disc_cat','totem_of_undying','netherite_sword','book','paper','ender_eye','cooked_beef','gunpowder',
-'redstone','iron_ingot','feather','sugar','rotten_flesh','golden_sword','lava_bucket','spyglass','firework_rocket','glowstone_dust','iron_helmet']
+# item pictures as font glyphs (own pixel art from tools/sprites.py)
+import sys
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import sprites
+ITEMS=list(sprites.S)
 jl=[]
 for i,n in enumerate(ITEMS):
-    prov.append({"type":"bitmap","file":f"minecraft:item/{n}.png","ascent":8,"height":9,"chars":[chr(0xE600+i)]})
+    sprites.S[n].save(f'{A}/rumours/textures/font/i_{n}.png')
+    prov.append({"type":"bitmap","file":f"rumours:font/i_{n}.png","ascent":8,"height":9,"chars":[chr(0xE600+i)]})
     jl.append(f'        m.put("{n.replace("_00","")}", "\\u{0xE600+i:04x}");')
 open(os.path.join(ROOT,'..','src/main/java/gg/rumours/hunger/Icons.java'),'w').write("""package gg.rumours.hunger;
 
