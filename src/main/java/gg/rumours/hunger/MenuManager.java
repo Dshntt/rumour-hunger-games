@@ -124,6 +124,7 @@ public class MenuManager implements Listener {
         o[0].setItem(16, item(Material.PAPER, "&f&lYOUR STATS",
                 "&7Kills: &e" + st.get(id, "kills"), "&7Wins: &e" + st.get(id, "wins"),
                 "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)));
+        if (p.hasPermission("hg.admin")) o[0].setItem(26, item(Material.COMMAND_BLOCK, "&4&lADMIN PANEL", "&7Click buttons to control the match"));
         p.openInventory(h.inv);
     }
 
@@ -418,6 +419,81 @@ public class MenuManager implements Listener {
         p.openInventory(o[0]);
     }
 
+    // ---------- admin panel ----------
+    public void openAdmin(Player p) {
+        if (!p.hasPermission("hg.admin")) return;
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("admin", 54, "&4&lADMIN PANEL", o);
+        for (int i = 0; i < 54; i++) h.data.add("");
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        if (g == null || !g.active()) { g = null; for (Game x : plugin.games().all()) if (x.active()) { g = x; break; } }
+        boolean live = g != null && g.world != null;
+        java.util.function.BiConsumer<Integer, Object[]> put = (slot, arr) -> {
+            o[0].setItem(slot, (ItemStack) arr[0]);
+            h.data.set(slot, (String) arr[1]);
+        };
+        Game cur = plugin.games().byPlayer(p.getUniqueId());
+        String arenaName = cur != null ? cur.arena.name : (g != null ? g.arena.name : "");
+        put.accept(10, new Object[]{item(Material.LIME_CONCRETE, "&a&lSTART MATCH", "&7Start now (even 1 player)", "&eClick"), "hg start"});
+        put.accept(11, new Object[]{item(Material.RED_CONCRETE, "&c&lSTOP MATCH", "&7End the match and reset", "&eClick"), arenaName.isEmpty() ? "" : "hg stop " + arenaName});
+        put.accept(12, new Object[]{item(g != null && g.paused ? Material.CLOCK : Material.COMPASS, g != null && g.paused ? "&a&lRESUME TIMER" : "&e&lPAUSE TIMER", "&7Freeze the match clock"), "hg pause"});
+        put.accept(13, new Object[]{item(Material.IRON_SWORD, "&c&lPVP: ON", "&7Force PvP on", g != null && Boolean.TRUE.equals(g.pvpOverride) ? "&a\u2714 active" : "&eClick"), "hg pvp on"});
+        put.accept(14, new Object[]{item(Material.SHIELD, "&a&lPVP: OFF", "&7Force PvP off", g != null && Boolean.FALSE.equals(g.pvpOverride) ? "&a\u2714 active" : "&eClick"), "hg pvp off"});
+        put.accept(15, new Object[]{item(Material.REPEATER, "&7&lPVP: AUTO", "&7Follow the normal phases", g != null && g.pvpOverride == null ? "&a\u2714 active" : "&eClick"), "hg pvp auto"});
+        List<String> info = new ArrayList<>();
+        if (live) {
+            info.add("&7Phase: &e" + g.state); info.add("&7Time: &e" + Util.fmt(g.elapsed()));
+            info.add("&7PvP: &e" + (g.pvpOverride == null ? "auto" : g.pvpOverride ? "forced ON" : "forced OFF"));
+            info.add("&7Border: &e" + (int) g.world.getWorldBorder().getSize()); info.add("&7Alive: &e" + g.alive.size());
+        } else info.add("&7No running match");
+        o[0].setItem(16, item(Material.PAPER, "&f&lMATCH INFO", info.toArray(new String[0])));
+        put.accept(19, new Object[]{item(Material.NETHERITE_SWORD, "&c&lPHASE: BRAWL", "&7PvP on, loot fast"), "hg phase brawl"});
+        put.accept(20, new Object[]{item(Material.DIAMOND_PICKAXE, "&a&lPHASE: MINING", "&7No PvP, mine and craft"), "hg phase mining"});
+        put.accept(21, new Object[]{item(Material.WITHER_SKELETON_SKULL, "&4&lPHASE: DEATHMATCH", "&7Border closes now"), "hg phase deathmatch"});
+        put.accept(23, new Object[]{item(Material.GOLDEN_APPLE, "&d&lHEAL ALL", "&7Full health and food"), "hg heal all"});
+        put.accept(24, new Object[]{item(Material.COOKED_BEEF, "&6&lFEED ALL", "&7Refill food"), "hg feed all"});
+        boolean portals = plugin.getConfig().getBoolean("allow-portals", false);
+        put.accept(25, new Object[]{item(Material.OBSIDIAN, "&5&lPORTALS: " + (portals ? "&aON" : "&cOFF"), "&7Nether and end portals in matches", "&eClick to toggle"), "hg portals " + (portals ? "off" : "on")});
+        int bs = 28;
+        for (int size : new int[]{1500, 1000, 500, 250, 100, 40}) {
+            put.accept(bs++, new Object[]{item(Material.WHITE_STAINED_GLASS_PANE, "&6&lBORDER " + size, "&7Shrinks over 30 seconds"), "hg border " + size + " 30"});
+        }
+        put.accept(34, new Object[]{item(Material.BARRIER, "&6&lBORDER INSTANT 1500", "&7Reset the border now"), "hg border 1500"});
+        int es = 37;
+        for (String ev : plugin.events().names()) {
+            if (es > 43) break;
+            put.accept(es++, new Object[]{item(Material.FIREWORK_STAR, "&d&lEVENT: " + ev, "&7Trigger it now"), "hg event " + ev});
+        }
+        int ms = 46;
+        put.accept(ms++, new Object[]{item(Material.GRAY_DYE, "&7&lMUTATION: none", "&7Next match: no mutation"), "hg mutation none"});
+        for (String mu : plugin.mutations().names()) {
+            if (ms > 51) break;
+            put.accept(ms++, new Object[]{item(Material.GLOWSTONE_DUST, "&b&lMUTATION: " + mu.replace('_', ' '), "&7Force it for the next match"), "hg mutation " + mu});
+        }
+        put.accept(44, new Object[]{item(Material.PLAYER_HEAD, "&f&lPLAYERS", "&7Left-click: teleport", "&7Right-click: kick", "&7Shift-click: eliminate"), "@players"});
+        put.accept(52, new Object[]{item(Material.NETHER_STAR, "&6&lANNOUNCE", "&7Type: /hg announce <text>"), ""});
+        o[0].setItem(53, item(Material.BARRIER, "&cClose"));
+        h.data.set(53, "@close");
+        p.openInventory(o[0]);
+    }
+
+    public void openAdminPlayers(Player p) {
+        if (!p.hasPermission("hg.admin")) return;
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("adminplayers", 54, "&4&lPLAYERS &7(L=tp, R=kick, Shift=kill)", o);
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        if (g == null || !g.active()) { g = null; for (Game x : plugin.games().all()) if (x.active()) { g = x; break; } }
+        int slot = 0;
+        if (g != null) for (UUID id : g.alive) {
+            Player t = Bukkit.getPlayer(id);
+            if (t == null || slot >= 45) continue;
+            o[0].setItem(slot++, head(t.getName(), "&f" + t.getName(), "&7Health: &c" + (int) t.getHealth(), "&7Kills: &e" + g.kills.getOrDefault(id, 0)));
+            h.data.add(t.getName());
+        }
+        o[0].setItem(49, item(Material.ARROW, "&7Back"));
+        p.openInventory(o[0]);
+    }
+
     public void openSpectate(Player p) {
         Inventory[] o = new Inventory[1];
         MenuHolder h = holder("spec", 54, "&b&lSpectate players", o);
@@ -526,6 +602,7 @@ public class MenuManager implements Listener {
                     case 16 -> openProfile(p);
                     case 14 -> openTop(p);
                     case 15 -> openTeam(p);
+                    case 26 -> openAdmin(p);
                     default -> {}
                 }
             }
@@ -602,6 +679,26 @@ public class MenuManager implements Listener {
                     plugin.votes().vote(id, h.data.get(slot - 10));
                     Util.send(p, "Voted for &e" + h.data.get(slot - 10));
                     openVote(p);
+                }
+            }
+            case "admin" -> {
+                if (!p.hasPermission("hg.admin") || slot < 0 || slot >= h.data.size()) return;
+                String cmd = h.data.get(slot);
+                if (cmd.isEmpty()) return;
+                if (cmd.equals("@close")) { p.closeInventory(); return; }
+                if (cmd.equals("@players")) { openAdminPlayers(p); return; }
+                Bukkit.dispatchCommand(p, cmd);
+                Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline() && p.getOpenInventory().getTopInventory().getHolder() instanceof MenuHolder mh && mh.type.equals("admin")) openAdmin(p); }, 2L);
+            }
+            case "adminplayers" -> {
+                if (!p.hasPermission("hg.admin")) return;
+                if (slot == 49) { openAdmin(p); return; }
+                if (slot >= 0 && slot < h.data.size()) {
+                    String n = h.data.get(slot);
+                    if (click.isShiftClick()) Bukkit.dispatchCommand(p, "hg kill " + n);
+                    else if (click.isRightClick()) Bukkit.dispatchCommand(p, "hg kick " + n);
+                    else { Player t = Bukkit.getPlayerExact(n); if (t != null) { p.teleport(t.getLocation().add(0, 1, 0)); p.closeInventory(); return; } }
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) openAdminPlayers(p); }, 2L);
                 }
             }
             case "spec" -> {
