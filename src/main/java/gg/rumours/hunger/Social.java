@@ -1,0 +1,206 @@
+package gg.rumours.hunger;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.title.Title;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.ItemStack;
+
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Kill feed, assists, kill messages, emotes, daily reward, battle pass and the death card. */
+public class Social implements Listener {
+    public record Feed(String text, long at) {}
+
+    private final HungerPlugin plugin;
+    private final Map<UUID, Long> emoteCd = new HashMap<>();
+
+    public Social(HungerPlugin plugin) { this.plugin = plugin; }
+
+    // ---------- weapon / kill message ----------
+    public String weapon(Player k) {
+        if (k == null) return "";
+        ItemStack it = k.getInventory().getItemInMainHand();
+        if (it == null || it.getType().isAir()) return "fists";
+        if (it.hasItemMeta() && it.getItemMeta().hasDisplayName())
+            return PlainTextComponentSerializer.plainText().serialize(it.getItemMeta().displayName());
+        StringBuilder sb = new StringBuilder();
+        for (String w : it.getType().name().toLowerCase().split("_")) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        return sb.toString();
+    }
+
+    public String killMessage(Player victim, Player killer, String weapon) {
+        if (killer == null || killer.equals(victim)) return "&c" + victim.getName() + " &7has died.";
+        String sel = plugin.stats().selected(killer.getUniqueId(), "killmsg");
+        String text = "&c%victim% &7was slain by &e%killer%";
+        if (sel != null) {
+            for (Map<?, ?> m : plugin.getConfig().getMapList("kill-messages")) {
+                if (sel.equals(String.valueOf(m.get("id"))) && m.get("text") != null) text = String.valueOf(m.get("text"));
+            }
+        }
+        String w = weapon == null || weapon.isEmpty() ? "" : " &8[&f" + weapon + "&8]";
+        return text.replace("%victim%", victim.getName()).replace("%killer%", killer.getName()) + w;
+    }
+
+    // ---------- feed + assists ----------
+    public void feed(Game g, String text) {
+        g.feed.addLast(new Feed(text, System.currentTimeMillis()));
+        while (g.feed.size() > 3) g.feed.removeFirst();
+    }
+
+    public void onElimination(Game g, Player victim, Player killer, String weapon) {
+        String vn = victim.getName();
+        String line = killer != null && !killer.equals(victim)
+                ? "&e" + killer.getName() + " &8\u279c &c" + vn
+                : "&c" + vn + " &7died";
+        feed(g, line);
+        Map<UUID, Long> hit = g.hits.remove(victim.getUniqueId());
+        if (hit == null) return;
+        long now = System.currentTimeMillis();
+        int coins = plugin.getConfig().getInt("rewards.assist-coins", 5);
+        int xp = plugin.getConfig().getInt("rewards.assist-xp", 10);
+        long window = plugin.getConfig().getInt("rewards.assist-window", 15) * 1000L;
+        for (Map.Entry<UUID, Long> e : hit.entrySet()) {
+            UUID a = e.getKey();
+            if (killer != null && a.equals(killer.getUniqueId())) continue;
+            if (a.equals(victim.getUniqueId()) || now - e.getValue() > window) continue;
+            if (!g.players.contains(a)) continue;
+            plugin.stats().addCoins(a, coins);
+            plugin.stats().inc(a, "assists", 1);
+            plugin.progress().addXp(a, xp);
+            Player ap = Bukkit.getPlayer(a);
+            if (ap != null) {
+                ap.sendActionBar(Util.comp("&b&lASSIST &7on &f" + vn + " &8- &6+" + coins + " coins &b+" + xp + " xp"));
+                ap.playSound(ap.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
+            }
+        }
+    }
+
+    // ---------- death card ----------
+    public void deathCard(Player victim, Game g, Player killer, String weapon, double killerHp, int place) {
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!victim.isOnline() || !g.players.contains(victim.getUniqueId())) return;
+            UUID id = victim.getUniqueId();
+            boolean pk = killer != null && !killer.equals(victim);
+            victim.showTitle(Title.title(Util.comp("&c&l\u2620 YOU DIED"),
+                    Util.comp(pk ? "&7Killed by &e" + killer.getName() + " &8(&c" + (int) Math.ceil(killerHp) + "\u2764&8)" : "&7Better luck next time"),
+                    Title.Times.times(java.time.Duration.ofMillis(200), java.time.Duration.ofSeconds(3), java.time.Duration.ofMillis(600))));
+            victim.sendMessage(Util.comp("&8&m          &r &c&lELIMINATED &8&m          "));
+            if (pk) victim.sendMessage(Util.comp(" &7Killed by &e" + killer.getName() + " &7with &f" + weapon + " &8(&c" + (int) Math.ceil(killerHp) + "\u2764 &7left&8)"));
+            victim.sendMessage(Util.comp(" &7Placement: &e#" + place + "&7/" + g.starters.size() + "  &7Kills: &c" + g.kills.getOrDefault(id, 0)
+                    + "  &7Damage: &6" + (int) (double) g.damage.getOrDefault(id, 0.0)));
+            Component btn = Component.text(" ")
+                    .append(Component.text("[SPECTATE]", NamedTextColor.GREEN, TextDecoration.BOLD).clickEvent(ClickEvent.runCommand("/hg spectate")))
+                    .append(Component.text("  "))
+                    .append(Component.text("[PLAY AGAIN]", NamedTextColor.YELLOW, TextDecoration.BOLD).clickEvent(ClickEvent.runCommand("/hg again")))
+                    .append(Component.text("  "))
+                    .append(Component.text("[MENU]", NamedTextColor.AQUA, TextDecoration.BOLD).clickEvent(ClickEvent.runCommand("/hg menu")));
+            victim.sendMessage(btn);
+        }, 25L);
+    }
+
+    // ---------- daily reward ----------
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) daily(p, false); }, 100L);
+    }
+
+    public boolean dailyReady(UUID id) { return !LocalDate.now().toString().equals(plugin.stats().getStr(id, "daily.date")); }
+
+    public int dailyStreak(UUID id) {
+        String last = plugin.stats().getStr(id, "daily.date");
+        int s = plugin.stats().get(id, "daily.streak");
+        if (last == null) return 0;
+        if (LocalDate.now().toString().equals(last) || LocalDate.now().minusDays(1).toString().equals(last)) return s;
+        return 0;
+    }
+
+    public int dailyReward(int day) {
+        int max = plugin.getConfig().getInt("daily.max-days", 7);
+        int c = plugin.getConfig().getInt("daily.base", 20) + plugin.getConfig().getInt("daily.per-day", 10) * (day - 1);
+        if (day >= max) c += plugin.getConfig().getInt("daily.bonus", 100);
+        return c;
+    }
+
+    public void daily(Player p, boolean manual) {
+        UUID id = p.getUniqueId();
+        StatsManager st = plugin.stats();
+        if (!dailyReady(id)) {
+            if (manual) Util.send(p, "Daily reward already claimed. Streak: &e" + st.get(id, "daily.streak") + " &7day(s). Come back tomorrow!");
+            return;
+        }
+        int streak = dailyStreak(id) + 1;
+        st.setInt(id, "daily.streak", streak);
+        st.setStr(id, "daily.date", LocalDate.now().toString());
+        int max = plugin.getConfig().getInt("daily.max-days", 7);
+        int day = ((streak - 1) % max) + 1;
+        int coins = dailyReward(day);
+        st.addCoins(id, coins);
+        p.showTitle(Title.title(Util.comp("&6&lDAILY REWARD"), Util.comp("&e+" + coins + " coins &7- day &f" + day + "&7/" + max + " streak")));
+        p.sendMessage(Util.comp("&6&l\u2605 DAILY REWARD &7+&6" + coins + " coins &8(streak " + streak + " days, day " + day + "/" + max + ")"));
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+        st.save();
+    }
+
+    // ---------- battle pass ----------
+    public int bpTiers() { return plugin.getConfig().getInt("battlepass.tiers", 30); }
+    public int bpPerTier() { return Math.max(10, plugin.getConfig().getInt("battlepass.xp-per-tier", 100)); }
+    public int bpTier(UUID id) { return Math.min(bpTiers(), plugin.stats().get(id, "bpxp") / bpPerTier()); }
+    public int bpCoins(int tier) { return plugin.getConfig().getInt("battlepass.coins-base", 40) + plugin.getConfig().getInt("battlepass.coins-per-tier", 10) * tier; }
+    public String bpTag(int tier) { return plugin.getConfig().getString("battlepass.tag-rewards." + tier); }
+
+    public void bpAdd(UUID id, int n) {
+        int before = bpTier(id);
+        plugin.stats().inc(id, "bpxp", n);
+        int after = bpTier(id);
+        for (int t = before + 1; t <= after; t++) {
+            int coins = bpCoins(t);
+            plugin.stats().addCoins(id, coins);
+            String tag = bpTag(t);
+            if (tag != null && !plugin.stats().ownedTags(id).contains(tag)) plugin.stats().addTag(id, tag);
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                p.sendMessage(Util.comp("&d&l\u2605 BATTLE PASS &7tier &f" + t + " &7unlocked: &6+" + coins + " coins"
+                        + (tag != null ? " &7+ tag &f" + plugin.tags().tagDisplay(tag) : "")));
+                p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.3f);
+            }
+        }
+    }
+
+    // ---------- emotes ----------
+    public void emote(Player p, String id) {
+        Map<?, ?> found = null;
+        for (Map<?, ?> m : plugin.getConfig().getMapList("emotes")) if (id.equalsIgnoreCase(String.valueOf(m.get("id")))) found = m;
+        if (found == null) { Util.send(p, "Unknown emote. Open the Emotes menu."); return; }
+        int price = found.get("price") instanceof Number n ? n.intValue() : 0;
+        if (price > 0 && !plugin.stats().owned(p.getUniqueId(), "emote").contains(id.toLowerCase())) { Util.send(p, "You do not own this emote."); return; }
+        long now = System.currentTimeMillis();
+        if (now - emoteCd.getOrDefault(p.getUniqueId(), 0L) < 4000) { Util.send(p, "Slow down a bit."); return; }
+        emoteCd.put(p.getUniqueId(), now);
+        String text = String.valueOf(found.get("text"));
+        String line = "&8[&dEmote&8] &f" + p.getName() + " &7" + text;
+        for (Player o : p.getWorld().getPlayers()) {
+            if (o.getLocation().distanceSquared(p.getLocation()) <= 60 * 60) o.sendMessage(Util.comp(line));
+        }
+        Particle part = Particle.HAPPY_VILLAGER;
+        try { if (found.get("particle") != null) part = Particle.valueOf(String.valueOf(found.get("particle")).toUpperCase()); } catch (Exception ignored) { }
+        try { p.getWorld().spawnParticle(part, p.getLocation().add(0, 2.3, 0), 12, 0.3, 0.2, 0.3, 0.02); } catch (Exception ignored) { }
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.6f);
+    }
+}

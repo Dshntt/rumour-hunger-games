@@ -35,6 +35,11 @@ public class Bounties {
             case 10 -> "is &d&lGODLIKE";
             default -> null;
         };
+        int sc = plugin.getConfig().getInt("rewards.streak-coins." + s, 0);
+        if (sc > 0) {
+            plugin.stats().addCoins(kid, sc);
+            killer.showTitle(net.kyori.adventure.title.Title.title(Util.comp("&c&l" + s + " KILL STREAK"), Util.comp("&6+" + sc + " coins")));
+        }
         if (msg != null) {
             g.broadcast("&e" + killer.getName() + " &7" + msg + " &8(" + s + " kills in a row)");
             for (UUID id : g.players) {

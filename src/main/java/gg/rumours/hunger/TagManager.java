@@ -57,6 +57,18 @@ public class TagManager {
 
     public String tagOf(Player p) { return tagDisplay(plugin.stats().selectedTag(p.getUniqueId())); }
 
+    public String levelBadge(Player p) {
+        int l = plugin.progress().level(p.getUniqueId());
+        if (plugin.getConfig().getBoolean("ui.badges", true)) return "&f" + (char) (0xE300 + Math.min(60, Math.max(1, l))) + " ";
+        return "&8[&e" + l + "&8] ";
+    }
+
+    /** Rank + level badge + name + tag. */
+    public String fullL(Player p) {
+        String t = tagOf(p);
+        return prefix(p) + levelBadge(p) + nameColor(p) + p.getName() + (t == null ? "" : " " + t);
+    }
+
     /** Prefix + name + custom tag, in & colour codes. */
     public String full(Player p) {
         String t = tagOf(p);
@@ -66,8 +78,9 @@ public class TagManager {
     public void apply(Player p) {
         Game g = plugin.games().byPlayer(p.getUniqueId());
         String tt = g != null && g.active() ? g.teamTag(p) : "";
-        p.displayName(Util.comp(tt + full(p)));
-        p.playerListName(Util.comp(tt + full(p) + " &8[" + plugin.progress().tierTag(p.getUniqueId()) + "&8]"));
+        p.displayName(Util.comp(tt + fullL(p)));
+        String kl = g != null && g.active() ? " &c\u2620" + g.kills.getOrDefault(p.getUniqueId(), 0) : "";
+        p.playerListName(Util.comp(tt + fullL(p) + " &8[" + plugin.progress().tierTag(p.getUniqueId()) + "&8]" + kl));
     }
 
     public void applyAll() {
@@ -82,7 +95,8 @@ public class TagManager {
     }
 
     public void refreshTabText() {
-        String title = plugin.getConfig().getString("tab.header", "&c&lRUMOUR &6&lHUNGER GAMES");
+        String title = plugin.getConfig().getBoolean("ui.badges", true) ? "&f\ue500\n"
+                : plugin.getConfig().getString("tab.header", "&c&lRUMOUR &6&lHUNGER GAMES");
         String ip = plugin.getConfig().getString("server-ip", "rumours.foflare.com");
         String dc = plugin.getConfig().getString("discord-link", "discord.gg/qg9BGnj9dr");
         int online = Bukkit.getOnlinePlayers().size();
@@ -114,7 +128,7 @@ public class TagManager {
             Team t = sb.getTeam(tn);
             if (t == null) t = sb.registerNewTeam(tn);
             Game pg = plugin.games().byPlayer(p.getUniqueId());
-            t.prefix(Util.comp((pg != null && pg.active() ? pg.teamTag(p) : "") + prefix(p) + nameColor(p)));
+            t.prefix(Util.comp((pg != null && pg.active() ? pg.teamTag(p) : "") + prefix(p) + levelBadge(p) + nameColor(p)));
             String tag = tagOf(p);
             t.suffix(Util.comp(tag == null ? "" : " " + tag));
             if (!t.hasEntry(p.getName())) t.addEntry(p.getName());

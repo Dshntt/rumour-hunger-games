@@ -43,6 +43,7 @@ public class Progress implements Listener {
     public void addXp(UUID id, int n) {
         int before = level(id);
         plugin.stats().inc(id, "xp", n);
+        plugin.social().bpAdd(id, n);
         int after = level(id);
         plugin.stats().setInt(id, "level", after);
         if (after > before) {
@@ -132,6 +133,7 @@ public class Progress implements Listener {
         Game g = plugin.games().byPlayer(a.getUniqueId());
         if (g == null || !g.active()) return;
         g.damage.merge(a.getUniqueId(), e.getFinalDamage(), Double::sum);
+        g.hits.computeIfAbsent(v.getUniqueId(), k -> new HashMap<>()).put(a.getUniqueId(), System.currentTimeMillis());
         if ("vampirism".equals(g.mutation) && a.getAttribute(Attribute.MAX_HEALTH) != null) {
             double max = a.getAttribute(Attribute.MAX_HEALTH).getValue();
             a.setHealth(Math.min(max, a.getHealth() + e.getFinalDamage() * plugin.getConfig().getDouble("mutations.vampirism-percent", 0.5)));
@@ -159,6 +161,16 @@ public class Progress implements Listener {
         }
         if (mvp != null) plugin.stats().addCoins(mvp, plugin.getConfig().getInt("rewards.coins-mvp", 20));
 
+        Map<UUID, Integer> wsMap = new HashMap<>();
+        for (UUID id : g.starters) {
+            if (winners.contains(id)) {
+                int ws = plugin.stats().get(id, "winstreak") + 1;
+                plugin.stats().setInt(id, "winstreak", ws);
+                if (ws > plugin.stats().get(id, "bestwinstreak")) plugin.stats().setInt(id, "bestwinstreak", ws);
+                if (ws >= 2) plugin.stats().addCoins(id, Math.min(100, plugin.getConfig().getInt("rewards.win-streak-coins", 15) * (ws - 1)));
+                wsMap.put(id, ws);
+            } else plugin.stats().setInt(id, "winstreak", 0);
+        }
         Map<UUID, int[]> result = new HashMap<>(); // xp, elo delta
         for (UUID id : g.starters) {
             boolean won = winners.contains(id);
@@ -194,6 +206,7 @@ public class Progress implements Listener {
                 UUID k = byKills.get(i);
                 p.sendMessage(Util.c(" &7#" + (i + 1) + " killer: &f" + plugin.stats().name(k) + " &8- &c" + g.kills.getOrDefault(k, 0) + " kills"));
             }
+            if (wsMap.getOrDefault(id, 0) >= 2) p.sendMessage(Util.c(" &6\u2605 Win streak: &e" + wsMap.get(id) + " &7(+" + Math.min(100, plugin.getConfig().getInt("rewards.win-streak-coins", 15) * (wsMap.get(id) - 1)) + " coins)"));
             p.sendMessage(Util.c(" &d&lMVP: &f" + mvpName + " &7(+" + plugin.getConfig().getInt("rewards.coins-mvp", 20) + " coins)"));
             p.sendMessage(Util.c(" &7Vote the next map with &e/hg vote"));
             plugin.tags().apply(p);

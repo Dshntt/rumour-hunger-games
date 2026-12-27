@@ -41,6 +41,15 @@ rewards:
   coins-win: 100
   coins-mvp: 20
   coins-participation: 5
+  assist-coins: 5
+  assist-xp: 10
+  assist-window: 15        # seconds after your last hit that still counts as an assist
+  win-streak-coins: 15     # per win in a row (after the first), max 100
+  streak-coins:            # bonus coins at these kill streaks
+    3: 10
+    5: 20
+    7: 30
+    10: 50
 
 chest-items: {min: 3, max: 6}
 
@@ -273,7 +282,7 @@ resource-pack:
   force: true
   use-models: true
   url: "https://github.com/Dshntt/rumour-hunger-games/raw/main/pack/RumourPack.zip"
-  sha1: "6fc2358ef4162fcef7510bb100f2b1286cae3661"
+  sha1: "d7b648162a00da9d66aabd964f009f47305103cf"
 
 # ---------------- extra features ----------------
 bounty:
@@ -307,3 +316,43 @@ web:
 ui:
   enabled: true
   badges: true
+
+# Daily login reward (coins). Day 7 adds the bonus, then the cycle restarts.
+daily:
+  base: 20
+  per-day: 10
+  max-days: 7
+  bonus: 100
+
+# Battle pass: every XP you earn also fills the pass. Each tier gives coins (and some give a tag).
+battlepass:
+  tiers: 30
+  xp-per-tier: 100
+  coins-base: 40
+  coins-per-tier: 10
+  tag-rewards:
+    10: hunter
+    20: legend
+    30: rumour
+
+# Custom kill messages (bought with coins in /hg killmsg). %killer% and %victim% are replaced.
+kill-messages:
+  - {id: classic,  name: "&fClassic",         price: 0,   icon: PAPER,         text: "&c%victim% &7was slain by &e%killer%"}
+  - {id: shadow,   name: "&8Shadow Realm",    price: 100, icon: COAL,          text: "&c%victim% &7was sent to the shadow realm by &e%killer%"}
+  - {id: yeet,     name: "&bYeeted",          price: 150, icon: FEATHER,       text: "&c%victim% &7got yeeted by &e%killer%"}
+  - {id: bonk,     name: "&6Bonk",            price: 200, icon: STICK,         text: "&c%victim% &7got bonked by &e%killer%"}
+  - {id: deleted,  name: "&aDeleted",         price: 300, icon: REDSTONE,      text: "&e%killer% &7deleted &c%victim%"}
+  - {id: owned,    name: "&dOwned",           price: 400, icon: AMETHYST_SHARD, text: "&e%killer% &7absolutely owned &c%victim%"}
+  - {id: royal,    name: "&6Royal Execution", price: 600, icon: GOLDEN_SWORD,  text: "&6\u265b &e%killer% &7executed &c%victim% &7in front of the crowd"}
+  - {id: legend,   name: "&4Legendary Finish",price: 900, icon: NETHER_STAR,   text: "&4&l\u2620 &e%killer% &7ended &c%victim% &7with a legendary finish"}
+
+# Emotes (bought with coins in /hg emote). Plays text in chat near you plus a particle.
+emotes:
+  - {id: gg,      name: "&aGG",          price: 0,   icon: EMERALD,        text: "says good game!",              particle: HAPPY_VILLAGER}
+  - {id: wave,    name: "&eWave",        price: 0,   icon: GOLD_NUGGET,    text: "waves hello",                  particle: NOTE}
+  - {id: clap,    name: "&6Clap",        price: 100, icon: HONEYCOMB,      text: "claps for you",                particle: CRIT}
+  - {id: rip,     name: "&7RIP",         price: 150, icon: BONE,           text: "pays respects",                particle: SOUL}
+  - {id: rage,    name: "&cRage",        price: 200, icon: BLAZE_POWDER,   text: "is raging!",                   particle: ANGRY_VILLAGER}
+  - {id: love,    name: "&dLove",        price: 250, icon: PINK_DYE,       text: "sends love",                   particle: HEART}
+  - {id: dance,   name: "&bDance",       price: 300, icon: NOTE_BLOCK,     text: "is dancing",                   particle: NOTE}
+  - {id: gold,    name: "&6Flex",        price: 500, icon: GOLD_BLOCK,     text: "is flexing their wins",        particle: TOTEM_OF_UNDYING}

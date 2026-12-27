@@ -84,6 +84,48 @@ public class MenuManager implements Listener {
         return it;
     }
 
+    private static final Map<String, Map<Material, String>> SKIN = new java.util.HashMap<>();
+    static {
+        SKIN.put("classes", Map.of(Material.STONE_PICKAXE, "pickaxe", Material.STONE_SWORD, "sword", Material.BOW, "bow",
+                Material.GOLD_INGOT, "gem", Material.COBWEB, "trap", Material.GOLD_NUGGET, "coins"));
+        SKIN.put("cos", Map.of(Material.TNT, "skull", Material.FEATHER, "feather", Material.FIREWORK_ROCKET, "top"));
+        Map<Material, String> ad = new java.util.HashMap<>();
+        ad.put(Material.LIME_CONCRETE, "play"); ad.put(Material.RED_CONCRETE, "close"); ad.put(Material.CLOCK, "pause"); ad.put(Material.COMPASS, "pause");
+        ad.put(Material.IRON_SWORD, "sword"); ad.put(Material.SHIELD, "classes"); ad.put(Material.REPEATER, "admin"); ad.put(Material.PAPER, "stats");
+        ad.put(Material.NETHERITE_SWORD, "sword"); ad.put(Material.DIAMOND_PICKAXE, "pickaxe"); ad.put(Material.WITHER_SKELETON_SKULL, "skull");
+        ad.put(Material.GOLDEN_APPLE, "heart"); ad.put(Material.COOKED_BEEF, "food"); ad.put(Material.IRON_CHESTPLATE, "classes");
+        ad.put(Material.GLISTERING_MELON_SLICE, "heart"); ad.put(Material.WHITE_BANNER, "team"); ad.put(Material.BLUE_BANNER, "team");
+        ad.put(Material.TNT, "sword"); ad.put(Material.HOPPER, "team"); ad.put(Material.TOTEM_OF_UNDYING, "heart"); ad.put(Material.OBSIDIAN, "bolt");
+        ad.put(Material.WHITE_STAINED_GLASS_PANE, "border"); ad.put(Material.BARRIER, "close"); ad.put(Material.FIREWORK_STAR, "bolt");
+        ad.put(Material.GRAY_DYE, "flask"); ad.put(Material.GLOWSTONE_DUST, "flask"); ad.put(Material.PLAYER_HEAD, "profile"); ad.put(Material.NETHER_STAR, "horn");
+        SKIN.put("admin", ad);
+        Map<Material, String> gd = new java.util.HashMap<>();
+        gd.put(Material.CLOCK, "clock"); gd.put(Material.BARRIER, "border"); gd.put(Material.CHEST, "loot"); gd.put(Material.ENDER_CHEST, "loot");
+        gd.put(Material.TNT, "bolt"); gd.put(Material.COMPASS, "compass"); gd.put(Material.CHEST_MINECART, "loot"); gd.put(Material.WHITE_BANNER, "team");
+        gd.put(Material.IRON_SWORD, "sword"); gd.put(Material.NETHER_STAR, "top"); gd.put(Material.NAME_TAG, "tags");
+        SKIN.put("guide", gd);
+        SKIN.put("team", Map.of(Material.WHITE_BANNER, "team", Material.EMERALD, "gem", Material.BARRIER, "close"));
+        SKIN.put("spec", Map.of(Material.BARRIER, "close", Material.COMPASS, "compass", Material.ENDER_EYE, "bolt"));
+        SKIN.put("tags", Map.of(Material.BARRIER, "close"));
+        SKIN.put("coscat", Map.of(Material.BARRIER, "close"));
+    }
+
+    /** Applies pack icons to known vanilla items in a menu, then opens it. */
+    private void show(Player p, Inventory inv) {
+        if (uiOn() && inv.getHolder() instanceof MenuHolder mh) {
+            Map<Material, String> map = SKIN.get(mh.type);
+            if (map != null) {
+                for (int i = 0; i < inv.getSize(); i++) {
+                    ItemStack it = inv.getItem(i);
+                    if (it == null || it.getType() == Material.GRAY_STAINED_GLASS_PANE || !it.hasItemMeta() || it.getItemMeta().hasItemModel()) continue;
+                    String id = map.get(it.getType());
+                    if (id != null) ui(it, id);
+                }
+            }
+        }
+        p.openInventory(inv);
+    }
+
     private MenuHolder holder(String type, int size, String title, Inventory[] out) {
         MenuHolder h = new MenuHolder(type);
         String full = title;
@@ -120,10 +162,10 @@ public class MenuManager implements Listener {
 
     public void giveLobbyItems(Player p, boolean inGame) {
         p.getInventory().setItem(0, ui(lobbyItem(Material.COMPASS, "&a&lPlay &7(right-click)", "play", "&7Pick an arena"), "play"));
-        p.getInventory().setItem(1, lobbyItem(Material.IRON_SWORD, "&e&lClasses", "classes", "&7Choose and upgrade your class"));
-        p.getInventory().setItem(2, lobbyItem(Material.NAME_TAG, "&d&lTags", "tags", "&7Custom player tags"));
-        p.getInventory().setItem(4, lobbyItem(Material.NETHER_STAR, "&6&lMenu", "menu", "&7Main menu"));
-        if (inGame) p.getInventory().setItem(8, lobbyItem(Material.RED_BED, "&c&lLeave", "leave", "&7Back to the lobby"));
+        p.getInventory().setItem(1, ui(lobbyItem(Material.IRON_SWORD, "&e&lClasses", "classes", "&7Choose and upgrade your class"), "classes"));
+        p.getInventory().setItem(2, ui(lobbyItem(Material.NAME_TAG, "&d&lTags", "tags", "&7Custom player tags"), "tags"));
+        p.getInventory().setItem(4, ui(lobbyItem(Material.NETHER_STAR, "&6&lMenu", "menu", "&7Main menu"), "menu"));
+        if (inGame) p.getInventory().setItem(8, ui(lobbyItem(Material.RED_BED, "&c&lLeave", "leave", "&7Back to the lobby"), "leave"));
     }
 
     // ---------- menus ----------
@@ -146,28 +188,44 @@ public class MenuManager implements Listener {
         o[0].setItem(16, ui(item(Material.PAPER, "&f&lYOUR STATS",
                 "&7Kills: &e" + st.get(id, "kills"), "&7Wins: &e" + st.get(id, "wins"),
                 "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)), "stats"));
+        o[0].setItem(17, ui(item(Material.CLOCK, "&6&lDAILY REWARD", plugin.social().dailyReady(id) ? "&a\u2714 Ready! Click to claim" : "&7Claimed today",
+                "&7Streak: &e" + plugin.social().dailyStreak(id) + " &7day(s)", "&7Next: &6" + plugin.social().dailyReward(Math.min(plugin.getConfig().getInt("daily.max-days", 7), plugin.social().dailyStreak(id) + 1)) + " coins"), "calendar"));
+        o[0].setItem(18, ui(item(Material.PUFFERFISH, "&d&lEMOTES", "&7Show off in chat and above your head"), "emote"));
+        o[0].setItem(24, ui(item(Material.SKELETON_SKULL, "&c&lKILL MESSAGES", "&7Custom text when you eliminate someone"), "killmsg"));
+        o[0].setItem(25, ui(item(Material.NETHER_STAR, "&5&lBATTLE PASS", "&7Tier: &f" + plugin.social().bpTier(id) + "&7/" + plugin.social().bpTiers(), "&7Earn XP to unlock coin and tag rewards"), "bp"));
         if (p.hasPermission("hg.admin")) o[0].setItem(26, ui(item(Material.COMMAND_BLOCK, "&4&lADMIN PANEL", "&7Click buttons to control the match"), "admin"));
-        p.openInventory(h.inv);
+        show(p, h.inv);
     }
 
     public void openArenas(Player p) {
         Inventory[] o = new Inventory[1];
-        MenuHolder h = holder("arenas", 27, "&a&lChoose an arena", o);
+        MenuHolder h = holder("arenas", 36, "&a&lChoose an arena", o);
         int slot = 10;
+        int max = plugin.getConfig().getInt("max-players", 24);
         for (Arena a : plugin.arenas().all()) {
             if (slot > 16) break;
             Game g = plugin.games().get(a);
-            ItemStack it;
-            if (!a.ready()) it = item(Material.GRAY_CONCRETE, "&7" + a.name, "&cNot set up");
-            else if (g.state == Game.State.WAITING || g.state == Game.State.STARTING)
-                it = item(Material.LIME_CONCRETE, "&a" + a.name, "&7Players: &f" + g.players.size() + "/" + plugin.getConfig().getInt("max-players", 24), "&eClick to join");
-            else it = item(Material.RED_CONCRETE, "&c" + a.name, "&7In progress (" + g.alive.size() + " alive)");
-            o[0].setItem(slot, it);
+            ItemStack card, btn;
+            if (!a.ready()) {
+                card = ui(item(Material.GRAY_CONCRETE, "&7&l" + a.name.toUpperCase(), "&cNot set up yet"), "arena_off");
+                btn = ui(item(Material.BARRIER, "&7Unavailable"), "lock");
+            } else if (g.state == Game.State.WAITING || g.state == Game.State.STARTING) {
+                String st = g.state == Game.State.STARTING ? "&eStarting in " + g.countdown + "s" : "&aWaiting for players";
+                card = ui(item(Material.LIME_CONCRETE, "&a&l" + a.name.toUpperCase(), "&7Status: " + st,
+                        "&7Players: &f" + g.players.size() + "&7/" + max, "&7Mode: &f" + (plugin.getConfig().getBoolean("team-mode", true) ? "Teams of " + plugin.getConfig().getInt("team-size", 2) : "Solo")), "arena_open");
+                btn = ui(item(Material.LIME_STAINED_GLASS_PANE, "&a&l\u25b6 JOIN", "&7Click to join this match"), "play");
+            } else {
+                card = ui(item(Material.RED_CONCRETE, "&c&l" + a.name.toUpperCase(), "&7Status: &cIn progress",
+                        "&7Alive: &f" + g.alive.size() + "&7/" + g.starters.size(), "&7Time: &f" + Util.fmt(g.elapsed())), "arena_busy");
+                btn = ui(item(Material.ENDER_EYE, "&e&l\u25b6 JOIN LATE / WATCH", "&7Late join drops you in for the first minutes,", "&7after that you spectate"), "play");
+            }
+            o[0].setItem(slot, card);
+            o[0].setItem(slot + 9, btn);
             h.data.add(a.name);
             slot++;
         }
-        o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(h.inv);
+        o[0].setItem(31, ui(item(Material.ARROW, "&7Back"), "back"));
+        show(p, h.inv);
     }
 
     private String perk(String c) {
@@ -211,7 +269,7 @@ public class MenuManager implements Listener {
         }
         o[0].setItem(4, item(Material.GOLD_NUGGET, "&6Coins: &f" + st.coins(id)));
         o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(h.inv);
+        show(p, h.inv);
     }
 
     public void openTags(Player p) {
@@ -236,7 +294,7 @@ public class MenuManager implements Listener {
         o[0].setItem(30, item(Material.BARRIER, "&cRemove tag"));
         o[0].setItem(31, ui(item(Material.ARROW, "&7Back"), "back"));
         o[0].setItem(32, item(Material.GOLD_NUGGET, "&6Coins: &f" + st.coins(id)));
-        p.openInventory(h.inv);
+        show(p, h.inv);
     }
 
     private ItemStack topItem(Material m, String title, String field) {
@@ -254,7 +312,7 @@ public class MenuManager implements Listener {
         o[0].setItem(13, item(Material.FEATHER, "&b&lTRAILS", "&7Particles behind you"));
         o[0].setItem(15, item(Material.FIREWORK_ROCKET, "&6&lWIN EFFECTS", "&7Your victory celebration"));
         o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(o[0]);
+        show(p, o[0]);
     }
 
     private static String rarityLine(Map<?, ?> cm) {
@@ -292,7 +350,7 @@ public class MenuManager implements Listener {
         o[0].setItem(30, item(Material.BARRIER, "&cUnequip"));
         o[0].setItem(31, ui(item(Material.ARROW, "&7Back"), "back"));
         o[0].setItem(32, item(Material.GOLD_NUGGET, "&6Coins: &f" + st.coins(id)));
-        p.openInventory(h.inv);
+        show(p, h.inv);
     }
 
     public void openRecipes(Player p) {
@@ -316,7 +374,7 @@ public class MenuManager implements Listener {
         }
         o[0].setItem(40, item(Material.CRAFTING_TABLE, "&6Crafting rules", "&7Legendaries can only be crafted", "&7inside a match, on a crafting table.", "&7Collect the ingredients from chests."));
         o[0].setItem(49, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(o[0]);
+        show(p, o[0]);
     }
 
     public void openRecipe(Player p, String lid) {
@@ -345,7 +403,7 @@ public class MenuManager implements Listener {
         al.addAll(Abilities.loreFor(lid));
         o[0].setItem(33, item(Material.BOOK, "&e&l" + d.name, al.toArray(new String[0])));
         o[0].setItem(40, item(Material.ARROW, "&7Back to recipes"));
-        p.openInventory(o[0]);
+        show(p, o[0]);
     }
 
     private ItemStack head(String name, String title, String... lore) {
@@ -389,7 +447,7 @@ public class MenuManager implements Listener {
         o[0].setItem(49, item(Material.CLOCK, (field.equals("games") ? "&a" : "&e") + "&lGames"));
         o[0].setItem(50, item(Material.GOLD_INGOT, (field.equals("coins") ? "&a" : "&e") + "&lCoins"));
         o[0].setItem(53, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(o[0]);
+        show(p, o[0]);
     }
 
     public void openQuests(Player p) {
@@ -407,7 +465,7 @@ public class MenuManager implements Listener {
             o[0].setItem(i++, done ? glint(it) : it);
         }
         o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(o[0]);
+        show(p, o[0]);
     }
 
     public void openProfile(Player p) {
@@ -426,7 +484,7 @@ public class MenuManager implements Listener {
         o[0].setItem(14, item(Material.DIAMOND_SWORD, "&c&lCombat", "&7Kills: &e" + kills, "&7Deaths: &e" + deaths, "&7K/D: &e" + kd));
         o[0].setItem(16, item(Material.NETHER_STAR, "&6&lMatches", "&7Wins: &e" + st.get(id, "wins"), "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)));
         o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(o[0]);
+        show(p, o[0]);
     }
 
     public void openVote(Player p) {
@@ -439,7 +497,7 @@ public class MenuManager implements Listener {
             h.data.add(a.name);
         }
         o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(o[0]);
+        show(p, o[0]);
     }
 
     // ---------- admin panel ----------
@@ -507,7 +565,7 @@ public class MenuManager implements Listener {
         put.accept(52, new Object[]{item(Material.NETHER_STAR, "&6&lANNOUNCE", "&7Type: /hg announce <text>"), ""});
         o[0].setItem(53, item(Material.BARRIER, "&cClose"));
         h.data.set(53, "@close");
-        p.openInventory(o[0]);
+        show(p, o[0]);
     }
 
     public void openAdminPlayers(Player p) {
@@ -524,7 +582,7 @@ public class MenuManager implements Listener {
             h.data.add(t.getName());
         }
         o[0].setItem(49, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(o[0]);
+        show(p, o[0]);
     }
 
     public void openSpectate(Player p) {
@@ -535,11 +593,20 @@ public class MenuManager implements Listener {
         if (g != null) for (UUID id : g.alive) {
             Player t = Bukkit.getPlayer(id);
             if (t == null || slot >= 45) continue;
-            o[0].setItem(slot++, head(t.getName(), "&f" + t.getName(), "&7Health: &c" + (int) t.getHealth(), "&7Kills: &e" + g.kills.getOrDefault(id, 0), "&aClick to teleport"));
+            int hp = (int) Math.ceil(t.getHealth());
+            StringBuilder bar = new StringBuilder("&c");
+            for (int i = 0; i < 10; i++) { if (i == (hp + 1) / 2) bar.append("&8"); bar.append("\u2764"); }
+            String tn = g.teamName.get(g.team.get(id));
+            o[0].setItem(slot++, head(t.getName(), plugin.tags().fullL(t),
+                    bar.toString() + " &7" + hp,
+                    "&7Kills: &e" + g.kills.getOrDefault(id, 0) + "  &7Damage: &6" + (int) (double) g.damage.getOrDefault(id, 0.0),
+                    tn != null ? "&7Team: &f" + tn : "&7Solo", "&aClick to teleport"));
             h.data.add(t.getName());
         }
-        o[0].setItem(49, item(Material.BARRIER, "&cClose"));
-        p.openInventory(o[0]);
+        o[0].setItem(45, ui(item(Material.COMPASS, "&b&lNEAREST PLAYER", "&7Teleport to the closest player"), "compass"));
+        o[0].setItem(46, ui(item(Material.ENDER_EYE, "&d&lRANDOM PLAYER", "&7Teleport to a random player"), "bolt"));
+        o[0].setItem(49, ui(item(Material.BARRIER, "&cClose"), "close"));
+        show(p, o[0]);
     }
 
     public void openGuide(Player p) {
@@ -557,7 +624,7 @@ public class MenuManager implements Listener {
         o[0].setItem(21, item(Material.NETHER_STAR, "&6&lLegendaries", "&7Craft them mid-match from chest loot.", "&7See the Recipes menu."));
         o[0].setItem(22, item(Material.NAME_TAG, "&d&lTags & cosmetics", "&7Buy with coins from winning and kills."));
         o[0].setItem(31, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(o[0]);
+        show(p, o[0]);
     }
 
     public void openTeam(Player p) {
@@ -572,7 +639,7 @@ public class MenuManager implements Listener {
         o[0].setItem(13, item(Material.EMERALD, "&a&lInvite a player", "&7Pick from online players"));
         o[0].setItem(15, item(Material.BARRIER, "&cLeave party"));
         o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(h.inv);
+        show(p, h.inv);
     }
 
     public void openInvite(Player p) {
@@ -591,7 +658,63 @@ public class MenuManager implements Listener {
             h.data.add(t.getName());
         }
         o[0].setItem(49, ui(item(Material.ARROW, "&7Back"), "back"));
-        p.openInventory(h.inv);
+        show(p, h.inv);
+    }
+
+    public void openPass(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("pass", 45, "&5&lBattle Pass", o);
+        UUID id = p.getUniqueId();
+        Social so = plugin.social();
+        int cur = so.bpTier(id), tiers = Math.min(30, so.bpTiers());
+        for (int t = 1; t <= tiers; t++) {
+            String tag = so.bpTag(t);
+            boolean got = t <= cur;
+            ItemStack it = item(got ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE,
+                    (got ? "&a&lTier " : "&7&lTier ") + t,
+                    "&7Reward: &6" + so.bpCoins(t) + " coins" + (tag != null ? " &7+ tag " + plugin.tags().tagDisplay(tag) : ""),
+                    got ? "&a\u2714 Unlocked" : "&8Locked");
+            ui(it, got ? "check" : "lock");
+            if (tag != null) it = glint(it);
+            o[0].setItem(t - 1, it);
+        }
+        int xp = plugin.stats().get(id, "bpxp");
+        int per = so.bpPerTier();
+        o[0].setItem(40, ui(item(Material.NETHER_STAR, "&5&lYOUR PASS", "&7Tier: &f" + cur + "&7/" + tiers,
+                cur >= tiers ? "&aMaxed out!" : "&7Next tier: &f" + (xp % per) + "&7/" + per + " xp", "&7Earn XP by playing, kills and wins")), "bp"));
+        o[0].setItem(44, ui(item(Material.ARROW, "&7Back"), "back"));
+        show(p, o[0]);
+    }
+
+    private List<Map<?, ?>> styleList(String kind) { return plugin.getConfig().getMapList(kind.equals("emote") ? "emotes" : "kill-messages"); }
+
+    public void openStyle(Player p, String kind) {
+        Inventory[] o = new Inventory[1];
+        boolean em = kind.equals("emote");
+        MenuHolder h = holder("style", 36, em ? "&d&lEmotes" : "&c&lKill messages", o);
+        h.data.add(kind);
+        UUID id = p.getUniqueId();
+        StatsManager st = plugin.stats();
+        int slot = 0;
+        for (Map<?, ?> cm : styleList(kind)) {
+            if (slot >= 27) break;
+            String cid = String.valueOf(cm.get("id"));
+            int price = cm.get("price") instanceof Number n ? n.intValue() : 0;
+            Material mat = Material.matchMaterial(String.valueOf(cm.get("icon")));
+            if (mat == null) mat = Material.PAPER;
+            boolean has = price <= 0 || st.owned(id, kind).contains(cid);
+            boolean sel = !em && cid.equals(st.selected(id, kind));
+            String preview = String.valueOf(cm.get("text")).replace("%killer%", p.getName()).replace("%victim%", "Enemy");
+            ItemStack it = item(mat, String.valueOf(cm.get("name")), "&7" + (em ? p.getName() + " " : "") + preview,
+                    has ? (em ? "&eClick to use" : (sel ? "&aEquipped" : "&eClick to equip")) : "&7Price: &6" + price + " coins &8(click to buy)");
+            if (sel) it = glint(it);
+            o[0].setItem(slot++, it);
+            h.data.add(cid);
+        }
+        o[0].setItem(4, item(Material.GOLD_NUGGET, "&6Coins: &f" + st.coins(id)));
+        if (!em) o[0].setItem(30, ui(item(Material.BARRIER, "&cUnequip"), "close"));
+        o[0].setItem(31, ui(item(Material.ARROW, "&7Back"), "back"));
+        show(p, o[0]);
     }
 
     // ---------- click handling ----------
@@ -636,13 +759,17 @@ public class MenuManager implements Listener {
                     case 14 -> openTop(p);
                     case 15 -> openTeam(p);
                     case 26 -> openAdmin(p);
+                    case 17 -> { plugin.social().daily(p, true); openMain(p); }
+                    case 18 -> openStyle(p, "emote");
+                    case 24 -> openStyle(p, "killmsg");
+                    case 25 -> openPass(p);
                     default -> {}
                 }
             }
             case "arenas" -> {
-                if (slot == 22) { openMain(p); return; }
-                int i = slot - 10;
-                if (i < 0 || i >= h.data.size()) return;
+                if (slot == 31) { openMain(p); return; }
+                int i = (slot % 9) - 1;
+                if (slot < 10 || slot > 25 || i < 0 || i >= h.data.size()) return;
                 p.closeInventory();
                 Bukkit.dispatchCommand(p, "hg join " + h.data.get(i));
             }
@@ -734,8 +861,37 @@ public class MenuManager implements Listener {
                     Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) openAdminPlayers(p); }, 2L);
                 }
             }
+            case "pass" -> { if (slot == 44) openMain(p); }
+            case "style" -> {
+                String kind = h.data.get(0);
+                boolean em = kind.equals("emote");
+                if (slot == 31) { openMain(p); return; }
+                if (slot == 30 && !em) { plugin.stats().setSelected(id, kind, null); openStyle(p, kind); return; }
+                if (slot < 0 || slot >= 27 || slot + 1 >= h.data.size()) return;
+                String cid = h.data.get(slot + 1);
+                int price = 0;
+                for (Map<?, ?> cm : styleList(kind)) if (cid.equals(String.valueOf(cm.get("id")))) price = cm.get("price") instanceof Number n ? n.intValue() : 0;
+                boolean has = price <= 0 || plugin.stats().owned(id, kind).contains(cid);
+                if (!has) {
+                    if (plugin.stats().spend(id, price)) { plugin.stats().addOwned(id, kind, cid); Util.send(p, "Bought for " + price + " coins."); }
+                    else { Util.send(p, "You need " + price + " coins."); return; }
+                }
+                if (em) { p.closeInventory(); plugin.social().emote(p, cid); return; }
+                plugin.stats().setSelected(id, kind, cid);
+                openStyle(p, kind);
+            }
             case "spec" -> {
                 if (slot == 49) { p.closeInventory(); return; }
+                if (slot == 45 || slot == 46) {
+                    Player best = null; double bd = Double.MAX_VALUE;
+                    java.util.List<Player> cands = new ArrayList<>();
+                    for (String n : h.data) { Player t = Bukkit.getPlayerExact(n); if (t != null && t.getWorld().equals(p.getWorld())) cands.add(t); }
+                    if (cands.isEmpty()) return;
+                    if (slot == 46) best = cands.get(new java.util.Random().nextInt(cands.size()));
+                    else for (Player t : cands) { double d = t.getLocation().distanceSquared(p.getLocation()); if (d < bd) { bd = d; best = t; } }
+                    p.teleport(best.getLocation().add(0, 2, 0)); p.closeInventory();
+                    return;
+                }
                 if (slot >= 0 && slot < h.data.size()) {
                     Player t = Bukkit.getPlayerExact(h.data.get(slot));
                     if (t != null) { p.teleport(t.getLocation().add(0, 2, 0)); p.closeInventory(); }

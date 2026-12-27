@@ -39,7 +39,7 @@ F={'A':"010 101 111 101 101",'B':"110 101 110 101 110",'C':"011 100 100 100 011"
 'M':"10001 11011 10101 10001 10001",'N':"10001 11001 10101 10011 10001",'O':"010 101 101 101 010",
 'P':"110 101 110 100 100",'R':"110 101 110 101 101",'S':"011 100 010 001 110",'T':"111 010 010 010 010",
 'V':"101 101 101 101 010",'W':"10001 10001 10101 11011 10001",'Y':"101 101 010 010 010",'X':"101 101 010 101 101",
-'-':"000 000 111 000 000",'K':"101 101 110 101 101",'G':"011 100 101 101 011",'U':"101 101 101 101 111",'F':"111 100 110 100 100",'J':"001 001 001 101 010",'Z':"111 001 010 100 111",'Q':"010 101 101 111 011"}
+'-':"000 000 111 000 000",'K':"101 101 110 101 101",'G':"011 100 101 101 011",'U':"101 101 101 101 111",'F':"111 100 110 100 100",'J':"001 001 001 101 010",'Z':"111 001 010 100 111",'Q':"010 101 101 111 011",'0':"111 101 101 101 111",'1':"010 110 010 010 111",'2':"110 001 010 100 111",'3':"110 001 110 001 110",'4':"101 101 111 001 001",'5':"111 100 110 001 110",'6':"011 100 111 101 111",'7':"111 001 010 010 010",'8':"111 101 111 101 111",'9':"111 101 111 001 110"}
 def textpix(s):
     cols=[]
     for ch in s:
@@ -69,6 +69,45 @@ for i,(n,t,m,dk) in enumerate(BADGES):
     prov.append({"type":"bitmap","file":f"rumours:font/badge_{n}.png","ascent":8,"height":9,"chars":[ch]})
 for r in range(1,7):
     prov.append({"type":"bitmap","file":f"rumours:font/gui{r}.png","ascent":13,"height":114+r*18,"chars":[chr(0xE100+r-1)]})
+
+LV=[(1,(130,140,160),(50,56,72)),(10,(60,200,90),(16,84,36)),(20,(60,150,245),(20,52,120)),(30,(186,90,240),(70,28,110)),(40,(245,150,40),(115,60,10)),(50,(235,60,70),(100,18,30))]
+for lv in range(1,61):
+    col=[c for c in LV if lv>=c[0]][-1]
+    badge(str(lv),col[1],col[2],f'lv{lv}')
+    prov.append({"type":"bitmap","file":f"rumours:font/badge_lv{lv}.png","ascent":8,"height":9,"chars":[chr(0xE300+lv)]})
+# team name letters (white cell, dark letter, tinted by text colour)
+import string
+def cell(ch):
+    im=Image.new('RGBA',(7,9),(255,255,255,255)); d=ImageDraw.Draw(im)
+    d.line([(0,0),(6,0)],fill=(235,235,235,255))
+    if ch in F:
+        rows=F[ch].split(); wd=len(rows[0]); x0=(7-wd)//2
+        for yy,row in enumerate(rows):
+            for xx,b in enumerate(row):
+                if b=='1': im.putpixel((x0+xx,2+yy),(34,34,34,255))
+    return im
+TEAMCH=string.ascii_uppercase+string.digits+'-'
+for i,ch in enumerate(TEAMCH):
+    cell(ch).save(f'{A}/rumours/textures/font/t_{i}.png')
+    prov.append({"type":"bitmap","file":f"rumours:font/t_{i}.png","ascent":8,"height":9,"chars":[chr(0xE400+i)]})
+cell(' ').save(f'{A}/rumours/textures/font/t_blank.png')
+prov.append({"type":"bitmap","file":"rumours:font/t_blank.png","ascent":8,"height":9,"chars":[chr(0xE430)]})
+for nm,ch,xs in (('capl',0xE431,[(0,0),(0,8)]),('capr',0xE432,[(1,0),(1,8)])):
+    im=Image.new('RGBA',(2,9),(255,255,255,255))
+    for q in xs: im.putpixel(q,(0,0,0,0))
+    if nm=='capl': im.putpixel((0,1),(255,255,255,255)); 
+    im.save(f'{A}/rumours/textures/font/t_{nm}.png')
+    prov.append({"type":"bitmap","file":f"rumours:font/t_{nm}.png","ascent":8,"height":9,"chars":[chr(ch)]})
+# tab banner
+ban=Image.new('RGBA',(150,16),(0,0,0,0)); bd=ImageDraw.Draw(ban)
+for x in range(150):
+    t=x/150; bd.line([(x,0),(x,15)],fill=(int(200+50*t),int(40+130*t),int(48-10*t),255))
+bd.rectangle([0,0,149,15],outline=(255,225,140,255)); bd.rectangle([1,1,148,14],outline=(90,12,24,255))
+fb=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',9)
+bd.text((76,9),'RUMOUR HUNGER GAMES',font=fb,fill=(60,6,14,255),anchor='mm')
+bd.text((75,8),'RUMOUR HUNGER GAMES',font=fb,fill=(255,255,255,255),anchor='mm')
+ban.save(f'{A}/rumours/textures/font/banner.png')
+prov.append({"type":"bitmap","file":"rumours:font/banner.png","ascent":12,"height":16,"chars":[chr(0xE500)]})
 prov.append({"type":"space","advances":space})
 js(f'{A}/minecraft/font/default.json',{"providers":prov})
 
@@ -122,16 +161,59 @@ def glyph(name,d):
     elif name=='next': d.polygon(P([(82,50),(54,24),(54,40),(20,40),(20,60),(54,60),(54,76)]),fill=wh)
     elif name=='close': d.line(P([(26,26),(74,74)]),fill=wh,width=22); d.line(P([(74,26),(26,74)]),fill=wh,width=22)
     elif name=='coins': d.ellipse(P([(20,20),(80,80)]),fill=wh); d.ellipse(P([(32,32),(68,68)]),outline=(0,0,0,110),width=9)
+    elif name=='sword':
+        d.polygon(P([(74,16),(84,16),(84,26),(44,66),(34,56)]),fill=wh); d.rectangle(P([(26,58),(44,66)]),fill=wh) if False else None
+        d.polygon(P([(24,52),(48,76),(40,84),(16,60)]),fill=wh); d.line(P([(30,70),(20,80)]),fill=wh,width=16)
+    elif name=='pause': d.rectangle(P([(28,24),(44,76)]),fill=wh); d.rectangle(P([(56,24),(72,76)]),fill=wh)
+    elif name=='heart': d.ellipse(P([(18,22),(52,56)]),fill=wh); d.ellipse(P([(48,22),(82,56)]),fill=wh); d.polygon(P([(20,46),(80,46),(50,82)]),fill=wh)
+    elif name=='food': d.ellipse(P([(40,16),(84,60)]),fill=wh); d.line(P([(48,52),(22,78)]),fill=wh,width=18); d.ellipse(P([(12,70),(28,86)]),fill=wh)
+    elif name=='clock':
+        d.ellipse(P([(18,18),(82,82)]),outline=wh,width=14); d.line(P([(50,50),(50,30)]),fill=wh,width=9); d.line(P([(50,50),(65,58)]),fill=wh,width=9)
+    elif name=='skull':
+        d.ellipse(P([(22,16),(78,64)]),fill=wh); d.rectangle(P([(34,56),(66,80)]),fill=wh)
+        d.ellipse(P([(32,36),(46,52)]),fill=(0,0,0,150)); d.ellipse(P([(54,36),(68,52)]),fill=(0,0,0,150))
+    elif name=='border': d.rectangle(P([(20,20),(80,80)]),outline=wh,width=11); d.rectangle(P([(40,40),(60,60)]),fill=wh)
+    elif name=='bolt': d.polygon(P([(56,12),(24,54),(46,54),(38,88),(78,40),(54,40)]),fill=wh)
+    elif name=='flask': d.rectangle(P([(42,14),(58,36)]),fill=wh); d.polygon(P([(42,34),(58,34),(82,80),(18,80)]),fill=wh); d.line(P([(30,62),(70,62)]),fill=(0,0,0,110),width=8)
+    elif name=='horn': d.polygon(P([(18,40),(40,40),(78,18),(78,82),(40,60),(18,60)]),fill=wh); d.rectangle(P([(24,60),(36,82)]),fill=wh)
+    elif name=='pickaxe': d.line(P([(24,86),(66,36)]),fill=wh,width=13); d.polygon(P([(30,28),(52,14),(84,26),(88,50),(74,46),(66,34),(46,26)]),fill=wh)
+    elif name=='bow': d.arc(P([(8,18),(78,82)]),270,90,fill=wh,width=12); d.line(P([(43,18),(43,82)]),fill=wh,width=4); d.line(P([(24,50),(84,50)]),fill=wh,width=6); d.polygon(P([(84,50),(72,42),(72,58)]),fill=wh)
+    elif name=='loot': d.rounded_rectangle(P([(16,34),(84,80)]),radius=8,fill=wh); d.rounded_rectangle(P([(16,20),(84,40)]),radius=10,fill=wh); d.line(P([(16,42),(84,42)]),fill=(0,0,0,110),width=6); d.rectangle(P([(44,40),(56,56)]),fill=(0,0,0,130))
+    elif name=='compass': d.ellipse(P([(14,14),(86,86)]),outline=wh,width=10); d.polygon(P([(50,22),(60,50),(50,78),(40,50)]),fill=wh)
+    elif name=='gem': d.polygon(P([(26,24),(74,24),(88,42),(50,84),(12,42)]),fill=wh); d.line(P([(12,42),(88,42)]),fill=(0,0,0,100),width=5); d.line(P([(38,24),(50,84),(62,24)]),fill=(0,0,0,80),width=4)
+    elif name=='feather': d.polygon(P([(80,16),(30,30),(20,60),(40,80),(70,60)]),fill=wh); d.line(P([(24,80),(70,32)]),fill=(0,0,0,110),width=6)
+    elif name=='trap':
+        for a in (0,45,90,135): 
+            import math; r=math.radians(a); d.line(P([(50-34*math.cos(r),50-34*math.sin(r)),(50+34*math.cos(r),50+34*math.sin(r))]),fill=wh,width=6)
+        d.ellipse(P([(26,26),(74,74)]),outline=wh,width=6); d.ellipse(P([(40,40),(60,60)]),outline=wh,width=5)
+    elif name=='calendar': d.rounded_rectangle(P([(18,24),(82,84)]),radius=10,fill=wh); d.rectangle(P([(18,24),(82,42)]),fill=(0,0,0,110)); d.rectangle(P([(30,14),(38,32)]),fill=wh); d.rectangle(P([(62,14),(70,32)]),fill=wh)
+    elif name=='emote':
+        d.ellipse(P([(14,14),(86,86)]),fill=wh); d.ellipse(P([(34,34),(44,48)]),fill=(0,0,0,150)); d.ellipse(P([(56,34),(66,48)]),fill=(0,0,0,150)); d.arc(P([(28,38),(72,74)]),20,160,fill=(0,0,0,150),width=7)
+    elif name=='killmsg': d.rounded_rectangle(P([(14,22),(86,66)]),radius=12,fill=wh); d.polygon(P([(30,64),(30,84),(50,64)]),fill=wh); 
+    elif name=='bp': d.polygon(P([(50,12),(61,38),(88,40),(67,58),(74,86),(50,70),(26,86),(33,58),(12,40),(39,38)]),fill=wh)
+    elif name=='menu':
+        for x,y in ((20,20),(54,20),(20,54),(54,54)): d.rounded_rectangle(P([(x,y),(x+26,y+26)]),radius=5,fill=wh)
+    elif name=='lock': d.rounded_rectangle(P([(24,44),(76,84)]),radius=8,fill=wh); d.arc(P([(32,14),(68,60)]),180,360,fill=wh,width=10); d.ellipse(P([(44,56),(56,68)]),fill=(0,0,0,130))
+    elif name=='check': d.line(P([(20,52),(42,74),(82,28)]),fill=wh,width=18)
     elif name=='leave': d.polygon(P([(18,22),(52,22),(52,34),(32,34),(32,66),(52,66),(52,78),(18,78)]),fill=wh); d.polygon(P([(48,40),(66,40),(66,28),(86,50),(66,72),(66,60),(48,60)]),fill=wh)
-ICONS={'play':((64,200,96),(24,110,52)),'classes':((240,190,60),(160,100,20)),'tags':((200,90,230),(100,34,140)),
+ICONS0={'play':((64,200,96),(24,110,52)),'classes':((240,190,60),(160,100,20)),'tags':((200,90,230),(100,34,140)),
 'cosmetics':((150,90,240),(70,40,150)),'recipes':((235,150,60),(150,70,20)),'guide':((70,170,240),(24,80,150)),
 'quests':((90,210,140),(30,120,80)),'profile':((200,206,220),(100,108,130)),'vote':((250,210,70),(170,120,20)),
 'top':((255,200,60),(190,110,20)),'team':((60,200,220),(20,100,130)),'stats':((120,140,250),(50,60,160)),
 'admin':((240,70,80),(120,20,34)),'back':((150,156,176),(70,76,96)),'next':((150,156,176),(70,76,96)),
 'close':((240,90,90),(130,30,40)),'coins':((250,200,60),(170,110,20)),'leave':((240,90,90),(130,30,40))}
+NEW={'sword':((230,90,70),(120,30,30)),'pause':((240,190,60),(150,100,20)),'heart':((240,90,130),(140,30,70)),'food':((220,140,70),(120,70,30)),
+'clock':((90,170,240),(30,80,150)),'skull':((200,206,220),(70,76,96)),'border':((240,170,70),(150,90,20)),'bolt':((250,215,70),(170,120,20)),
+'flask':((120,220,200),(30,120,110)),'horn':((250,150,70),(150,70,20)),'pickaxe':((150,160,180),(70,76,96)),'bow':((200,150,90),(110,70,30)),
+'loot':((235,170,60),(130,80,20)),'compass':((90,200,230),(30,100,140)),'gem':((90,220,200),(20,120,130)),'feather':((120,200,250),(40,100,170)),
+'trap':((200,206,220),(100,108,130)),'calendar':((240,120,90),(140,50,40)),'emote':((250,210,70),(170,120,20)),'killmsg':((120,170,250),(40,70,160)),
+'bp':((190,100,250),(80,30,150)),'menu':((140,150,170),(60,66,90)),'lock':((120,126,146),(50,54,70)),'check':((70,210,110),(20,110,50)),
+'arena_open':((64,200,96),(24,110,52)),'arena_busy':((230,80,80),(120,24,34)),'arena_off':((130,136,156),(60,64,84))}
+GL={'arena_open':'play','arena_busy':'sword','arena_off':'close'}
+ICONS={**ICONS0,**NEW}
 os.makedirs(f'{A}/rumours/textures/item/ui',exist_ok=True)
 for n,(c1,c2) in ICONS.items():
-    im=plate(c1,c2); sh=Image.new('RGBA',(S,S),(0,0,0,0)); sd=ImageDraw.Draw(sh); glyph(n,sd)
+    im=plate(c1,c2); sh=Image.new('RGBA',(S,S),(0,0,0,0)); sd=ImageDraw.Draw(sh); glyph(GL.get(n,n),sd)
     shadow=Image.new('RGBA',(S,S),(0,0,0,0)); a=sh.split()[3].point(lambda v:v*0.45)
     blk=Image.new('RGBA',(S,S),(0,0,0,255)); shadow.paste(blk,(0,6),a)
     im=Image.alpha_composite(im,shadow); im=Image.alpha_composite(im,sh)

@@ -28,6 +28,7 @@ public class HungerPlugin extends JavaPlugin {
     private MapVote votes;
     private Spectator spectator;
     private Discord discord;
+    private Social social;
     private WebApi web;
 
     @Override
@@ -52,12 +53,14 @@ public class HungerPlugin extends JavaPlugin {
         votes = new MapVote(this);
         spectator = new Spectator(this);
         discord = new Discord(this);
+        social = new Social(this);
         games = new GameManager(this);
         getServer().getPluginManager().registerEvents(new GameListener(this), this);
         getServer().getPluginManager().registerEvents(legend, this);
         getServer().getPluginManager().registerEvents(menus, this);
         getServer().getPluginManager().registerEvents(extras, this);
         getServer().getPluginManager().registerEvents(progress, this);
+        getServer().getPluginManager().registerEvents(social, this);
         getServer().getPluginManager().registerEvents(abilities, this);
         getServer().getPluginManager().registerEvents(mutations, this);
         getServer().getPluginManager().registerEvents(lucky, this);
@@ -101,6 +104,7 @@ public class HungerPlugin extends JavaPlugin {
     public MapVote votes() { return votes; }
     public Spectator spectator() { return spectator; }
     public Discord discord() { return discord; }
+    public Social social() { return social; }
     public WebApi web() { return web; }
 
     /**

@@ -60,7 +60,8 @@ public class Game {
     private final Map<UUID, Scoreboard> boards = new HashMap<>();
     private final Random rnd = new Random();
     private final BukkitTask task;
-    private int countdown, elapsed, endTimer;
+    public int countdown;
+    private int elapsed, endTimer;
     private boolean forced;
 
     public Game(HungerPlugin plugin, Arena arena) {
@@ -85,6 +86,10 @@ public class Game {
     public Location cornucopia() { return world == null ? null : arena.loc(world, arena.cornucopia); }
 
     public final Map<Integer, String> teamName = new HashMap<>();
+    public final java.util.ArrayDeque<Social.Feed> feed = new java.util.ArrayDeque<>();
+    public final Map<UUID, Map<UUID, Long>> hits = new HashMap<>();
+    private String lastWeapon = "";
+    private double lastKillerHp = 0;
     private static final String[] TEAM_COL = {"&a", "&b", "&c", "&d", "&e", "&6", "&9", "&5", "&3", "&2", "&4", "&f"};
 
     /** "[Name] " in the team colour, or "" for solo players / team mode off. */
@@ -94,7 +99,9 @@ public class Game {
         int n = 0;
         for (Integer o : team.values()) if (o.equals(t)) n++;
         if (n < 2) return "";
-        return TEAM_COL[t % TEAM_COL.length] + "[" + teamName.getOrDefault(t, "T" + (t + 1)) + "] ";
+        String nm = teamName.getOrDefault(t, "T" + (t + 1));
+        if (plugin.getConfig().getBoolean("ui.badges", true)) return TEAM_COL[t % TEAM_COL.length] + Util.boxName(nm) + "&f ";
+        return TEAM_COL[t % TEAM_COL.length] + "[" + nm + "] ";
     }
 
     private void nameTeams() {
@@ -441,11 +448,12 @@ public class Game {
 
     // ---------- deaths and winning ----------
     public void handleDeath(Player victim, Player killer) {
+        lastWeapon = plugin.social().weapon(killer);
+        double khp = killer != null ? killer.getHealth() : 0;
+        String msg = plugin.social().killMessage(victim, killer, lastWeapon);
         dropInventory(victim);
         victim.setHealth(20.0);
-        String msg = killer != null && !killer.equals(victim)
-                ? "&c" + victim.getName() + " &7was slain by &e" + killer.getName()
-                : "&c" + victim.getName() + " &7has died.";
+        lastKillerHp = khp;
         eliminate(victim, killer, msg);
     }
 
@@ -499,7 +507,9 @@ public class Game {
             }
         }
         plugin.bounties().onKill(this, killer, victim);
-        plugin.spectator().onDeath(victim, this);
+        plugin.social().onElimination(this, victim, killer, lastWeapon);
+        plugin.social().deathCard(victim, this, killer, lastWeapon, lastKillerHp, alive.size() + 1);
+        lastWeapon = "";
         plugin.effects().kill(victim, killer);
         victim.setGameMode(GameMode.SPECTATOR);
         plugin.effects().killcam(victim, killer, this);
@@ -637,6 +647,13 @@ public class Game {
                     int tier = plugin.abilities().tier(p);
                     l.add("&c\u2694 &fKills: &c" + kills.getOrDefault(id, 0) + (tier > 1 ? " &6" + (tier == 3 ? "\u2605\u2605\u2605" : "\u2605\u2605") : ""));
                     l.add("&b\u231b &fTime: &b" + fmt(elapsed));
+                    long nowMs = System.currentTimeMillis();
+                    boolean anyFeed = false;
+                    for (Social.Feed f : feed) {
+                        if (nowMs - f.at() > 15000) continue;
+                        if (!anyFeed) { l.add("&r&r&r&r"); anyFeed = true; }
+                        l.add("&c\u2620 " + f.text());
+                    }
                     l.add("&r&r&r");
                     if (world != null) l.add("&6\u25a3 &fBorder: &6" + (int) world.getWorldBorder().getSize());
                     if (state != State.DEATHMATCH) {
