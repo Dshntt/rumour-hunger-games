@@ -118,6 +118,14 @@ public class Progress implements Listener {
     // ---------- damage tracking and lifesteal ----------
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent e) {
+        // vampirism: heal from any damage you deal (players and mobs)
+        if (e.getEntity() instanceof org.bukkit.entity.LivingEntity && !(e.getEntity() instanceof Player)) {
+            Player ma = GameListener.attackerOf(e.getDamager());
+            Game mg = ma == null ? null : plugin.games().byPlayer(ma.getUniqueId());
+            if (mg != null && mg.active() && "vampirism".equals(mg.mutation) && ma.getAttribute(Attribute.MAX_HEALTH) != null)
+                ma.setHealth(Math.min(ma.getAttribute(Attribute.MAX_HEALTH).getValue(), ma.getHealth() + e.getFinalDamage() * plugin.getConfig().getDouble("mutations.vampirism-percent", 0.5)));
+            return;
+        }
         if (!(e.getEntity() instanceof Player v)) return;
         Player a = GameListener.attackerOf(e.getDamager());
         if (a == null || a.equals(v)) return;
@@ -126,7 +134,7 @@ public class Progress implements Listener {
         g.damage.merge(a.getUniqueId(), e.getFinalDamage(), Double::sum);
         if ("vampirism".equals(g.mutation) && a.getAttribute(Attribute.MAX_HEALTH) != null) {
             double max = a.getAttribute(Attribute.MAX_HEALTH).getValue();
-            a.setHealth(Math.min(max, a.getHealth() + e.getFinalDamage() * 0.3));
+            a.setHealth(Math.min(max, a.getHealth() + e.getFinalDamage() * plugin.getConfig().getDouble("mutations.vampirism-percent", 0.5)));
         }
     }
 

@@ -279,6 +279,7 @@ bounty:
 
 mutations:
   enabled: true
+  vampirism-percent: 0.5    # share of the damage you deal that heals you (0.5 = 50%)
   chance: 0.7               # chance a match gets a random mutation
   # names: glowing, double_jump, low_gravity, speedy, big_hearts, vampirism (force next match with /hg mutation <name>)
 
