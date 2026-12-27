@@ -88,7 +88,7 @@ public class GameListener implements Listener {
         if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
         if (!(e.getRightClicked() instanceof Player t) || !e.getPlayer().isSneaking()) return;
         Game g = plugin.games().byPlayer(e.getPlayer().getUniqueId());
-        if (g != null && g.active()) return;
+        if (g != null && g.active() && !e.getPlayer().getInventory().getItemInMainHand().getType().isAir()) return;
         e.setCancelled(true);
         plugin.teams().invite(e.getPlayer(), t);
     }

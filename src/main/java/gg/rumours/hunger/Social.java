@@ -29,6 +29,17 @@ public class Social implements Listener {
 
     public Social(HungerPlugin plugin) { this.plugin = plugin; }
 
+    // ---------- nametag health ----------
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onHurt(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (e.getEntity() instanceof Player p) Bukkit.getScheduler().runTask(plugin, () -> plugin.tags().syncHealth(p));
+    }
+
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onHeal(org.bukkit.event.entity.EntityRegainHealthEvent e) {
+        if (e.getEntity() instanceof Player p) Bukkit.getScheduler().runTask(plugin, () -> plugin.tags().syncHealth(p));
+    }
+
     // ---------- weapon / kill message ----------
     public String weapon(Player k) {
         if (k == null) return "";

@@ -46,7 +46,14 @@ public class TeamManager {
         rename(p, name);
     }
 
+    private Game match(Player p) {
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        return g != null && g.active() ? g : null;
+    }
+
     public void rename(Player p, String name) {
+        Game mg = match(p);
+        if (mg != null) { mg.matchRename(p, name); return; }
         UUID lid = leaderOf.get(p.getUniqueId());
         if (lid == null || !lid.equals(p.getUniqueId())) { Util.send(p, "Only the team leader can name the team."); return; }
         if (name == null || !name.matches("[A-Za-z0-9_]{2,10}")) { Util.send(p, "Team name: 2-10 letters or numbers."); return; }
@@ -59,8 +66,12 @@ public class TeamManager {
 
     public void invite(Player from, Player to) {
         if (from.equals(to)) { Util.send(from, "You can't invite yourself."); return; }
-        Game g = plugin.games().byPlayer(from.getUniqueId());
-        if (g != null && g.active()) { Util.send(from, "You can't change teams during a match."); return; }
+        Game mg = match(from);
+        if (mg != null) {
+            if (plugin.games().byPlayer(to.getUniqueId()) != mg) { Util.send(from, to.getName() + " is not in your match."); return; }
+            mg.matchInvite(from, to);
+            return;
+        }
         UUID lid = leaderOf.getOrDefault(from.getUniqueId(), from.getUniqueId());
         if (!lid.equals(from.getUniqueId())) { Util.send(from, "Only the party leader can invite."); return; }
         if (inParty(to.getUniqueId())) { Util.send(from, to.getName() + " is already in a party."); return; }
@@ -78,6 +89,8 @@ public class TeamManager {
     }
 
     public void accept(Player p) {
+        Game mg = match(p);
+        if (mg != null) { mg.matchAccept(p); return; }
         UUID lid = invites.remove(p.getUniqueId());
         Long t = inviteTime.remove(p.getUniqueId());
         if (lid == null || t == null || System.currentTimeMillis() - t > 60000) { Util.send(p, "You have no valid invite."); return; }
@@ -92,6 +105,8 @@ public class TeamManager {
     }
 
     public void decline(Player p) {
+        Game mg = match(p);
+        if (mg != null) { mg.matchDecline(p); return; }
         UUID lid = invites.remove(p.getUniqueId());
         inviteTime.remove(p.getUniqueId());
         if (lid == null) { Util.send(p, "You have no invite."); return; }
@@ -147,6 +162,17 @@ public class TeamManager {
     /** Nice team card: leader, members with online status and health. */
     public void info(Player p) {
         UUID id = p.getUniqueId();
+        Game ig = match(p);
+        if (ig != null) {
+            Integer tt = ig.team.get(id);
+            Util.send(p, "&b&l\u2500\u2500 TEAM " + (ig.teamSize(tt) > 1 ? ig.teamLabel(tt) : "(solo)") + " \u2500\u2500");
+            for (UUID m : ig.alive) {
+                Player o = Bukkit.getPlayer(m);
+                if (o != null && tt != null && tt.equals(ig.team.get(m))) p.sendMessage(Util.c("&7\u2022 &f" + o.getName() + " &7- &c" + (int) Math.ceil(o.getHealth()) + " hp"));
+            }
+            Util.send(p, "&7Size " + ig.teamSize(tt) + "/" + maxSize() + "  &8| &e/team name <name> &8| &e/team invite <player>");
+            return;
+        }
         UUID lid = leaderOf.get(id);
         if (lid == null) { Util.send(p, "&7You are not in a team. &e/hg team invite <player>"); return; }
         Util.send(p, "&b&l\u2500\u2500 YOUR TEAM \u2500\u2500");
@@ -161,9 +187,11 @@ public class TeamManager {
     public void leave(Player p) {
         UUID id = p.getUniqueId();
         UUID lid = leaderOf.get(id);
+        Game mg = match(p);
+        if (mg != null) { mg.matchLeave(p); return; }
         if (lid == null) { Util.send(p, "You are not in a party."); return; }
-        Game g = plugin.games().byPlayer(id);
-        if (g != null && g.active()) { Util.send(p, "You can't leave your team during a match."); return; }
+        mg = null;
+        if (mg != null) { mg.matchLeave(p); return; }
         Set<UUID> set = parties.get(lid);
         if (id.equals(lid) && set != null && set.size() > 2) {
             set.remove(id);

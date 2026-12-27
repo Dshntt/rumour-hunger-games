@@ -115,13 +115,31 @@ public class TagManager {
         }
     }
 
+    public static int hearts(Player p) { return (int) Math.ceil((p.getHealth() + p.getAbsorptionAmount()) / 2.0); }
+
+    /** Pushes one player's health to every scoreboard that can see them (call after damage / healing). */
+    public void syncHealth(Player p) {
+        java.util.Set<Scoreboard> boards = new java.util.HashSet<>();
+        boards.add(Bukkit.getScoreboardManager().getMainScoreboard());
+        boards.add(p.getScoreboard());
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        if (g != null) for (java.util.UUID id : g.players) { Player q = Bukkit.getPlayer(id); if (q != null) boards.add(q.getScoreboard()); }
+        int v = hearts(p);
+        for (Scoreboard sb : boards) {
+            org.bukkit.scoreboard.Objective o = sb.getObjective("hg_hp");
+            if (o != null) o.getScore(p.getName()).setScore(v);
+        }
+    }
+
     /** Draws rank prefixes above heads and sorts the tab list by rank, on the given scoreboard. */
     public void nametags(Scoreboard sb, Collection<? extends Player> players) {
         org.bukkit.scoreboard.Objective hp = sb.getObjective("hg_hp");
+        if (hp != null && !org.bukkit.scoreboard.Criteria.DUMMY.equals(hp.getTrackedCriteria())) { hp.unregister(); hp = null; }
         if (hp == null) {
-            hp = sb.registerNewObjective("hg_hp", org.bukkit.scoreboard.Criteria.HEALTH, Util.comp("&c\u2764"), org.bukkit.scoreboard.RenderType.INTEGER);
+            hp = sb.registerNewObjective("hg_hp", org.bukkit.scoreboard.Criteria.DUMMY, Util.comp("&c\u2764"), org.bukkit.scoreboard.RenderType.INTEGER);
             hp.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.BELOW_NAME);
         }
+        for (Player p : players) hp.getScore(p.getName()).setScore(hearts(p));
         for (Player p : players) {
             String tn = String.format("%02d", Math.min(99, rankIndex(p))) + p.getName();
             if (tn.length() > 16) tn = tn.substring(0, 16);

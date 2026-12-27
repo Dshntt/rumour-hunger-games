@@ -632,12 +632,25 @@ public class MenuManager implements Listener {
         MenuHolder h = holder("team", 27, "&b&lTeam", o);
         UUID id = p.getUniqueId();
         List<String> lore = new ArrayList<>();
-        for (String n : plugin.teams().names(id)) lore.add("&7- &f" + n);
-        if (lore.isEmpty()) lore.add("&7You are not in a party");
-        lore.add("&7Max size: &f" + plugin.teams().maxSize());
-        o[0].setItem(11, item(Material.WHITE_BANNER, "&b&lYour party", lore.toArray(new String[0])));
-        o[0].setItem(13, item(Material.EMERALD, "&a&lInvite a player", "&7Pick from online players"));
-        o[0].setItem(15, item(Material.BARRIER, "&cLeave party"));
+        Game g = plugin.games().byPlayer(id);
+        String title = "&b&lYour party";
+        if (g != null && g.active()) {
+            Integer t = g.team.get(id);
+            title = "&b&lTeam " + (g.teamSize(t) > 1 ? g.teamLabel(t) : "(solo)");
+            for (UUID m : g.alive) {
+                Player q = Bukkit.getPlayer(m);
+                if (q != null && t != null && t.equals(g.team.get(m))) lore.add("&7- &f" + q.getName() + " &c" + (int) Math.ceil(q.getHealth()) + "hp");
+            }
+            lore.add("&7Size: &f" + g.teamSize(t) + "&7/" + plugin.teams().maxSize());
+        } else {
+            for (String n : plugin.teams().names(id)) lore.add("&7- &f" + n);
+            if (lore.isEmpty()) lore.add("&7You are not in a party");
+            lore.add("&7Max size: &f" + plugin.teams().maxSize());
+        }
+        o[0].setItem(11, item(Material.WHITE_BANNER, title, lore.toArray(new String[0])));
+        o[0].setItem(13, item(Material.EMERALD, "&a&lInvite a player", g != null && g.active() ? "&7Pick an alive solo player" : "&7Pick from online players"));
+        o[0].setItem(15, item(Material.BARRIER, "&cLeave team"));
+        o[0].setItem(17, ui(item(Material.NAME_TAG, "&e&lRENAME TEAM", "&7Click, then type the new name", "&72-10 letters or numbers"), "tags"));
         o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
         show(p, h.inv);
     }
@@ -645,9 +658,14 @@ public class MenuManager implements Listener {
     public void openInvite(Player p) {
         Inventory[] o = new Inventory[1];
         MenuHolder h = holder("invite", 54, "&a&lInvite a player", o);
+        Game g = plugin.games().byPlayer(p.getUniqueId());
+        boolean inMatch = g != null && g.active();
         int slot = 0;
         for (Player t : Bukkit.getOnlinePlayers()) {
-            if (t.equals(p) || plugin.teams().inParty(t.getUniqueId()) || slot >= 45) continue;
+            if (t.equals(p) || slot >= 45) continue;
+            if (inMatch) {
+                if (!g.alive.contains(t.getUniqueId()) || g.teamSize(g.team.get(t.getUniqueId())) > 1) continue;
+            } else if (plugin.teams().inParty(t.getUniqueId())) continue;
             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
             SkullMeta sm = (SkullMeta) head.getItemMeta();
             sm.setOwningPlayer(t);
@@ -935,6 +953,11 @@ public class MenuManager implements Listener {
                 switch (slot) {
                     case 13 -> openInvite(p);
                     case 15 -> { plugin.teams().leave(p); openTeam(p); }
+                    case 17 -> {
+                        p.closeInventory();
+                        p.sendMessage(Component.text("[CLICK HERE TO RENAME YOUR TEAM]", net.kyori.adventure.text.format.NamedTextColor.YELLOW, TextDecoration.BOLD)
+                                .clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/team name ")));
+                    }
                     case 22 -> openMain(p);
                     default -> {}
                 }

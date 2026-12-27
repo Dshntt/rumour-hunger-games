@@ -104,6 +104,88 @@ public class Game {
         return TEAM_COL[t % TEAM_COL.length] + "[" + nm + "] ";
     }
 
+    // ---------- in-match team tools ----------
+    public final Map<UUID, UUID> matchInv = new HashMap<>();
+    public final Map<UUID, Long> matchInvAt = new HashMap<>();
+
+    public int teamSize(Integer t) {
+        int n = 0;
+        for (UUID id : alive) if (t != null && t.equals(team.get(id))) n++;
+        return n;
+    }
+
+    private void teamBroadcast(Integer t, String msg) {
+        for (UUID id : alive) {
+            if (t != null && t.equals(team.get(id))) { Player p = Bukkit.getPlayer(id); if (p != null) Util.send(p, "&b[Team] &7" + msg); }
+        }
+    }
+
+    public String teamLabel(Integer t) { return teamName.getOrDefault(t, "T" + (t + 1)); }
+
+    public void matchInvite(Player from, Player to) {
+        UUID f = from.getUniqueId(), t = to.getUniqueId();
+        if (!plugin.getConfig().getBoolean("team-mode", true)) { Util.send(from, "Teams are turned off."); return; }
+        if (from.equals(to)) { Util.send(from, "You can't invite yourself."); return; }
+        if (!alive.contains(f)) { Util.send(from, "Only alive players can invite."); return; }
+        if (!alive.contains(t)) { Util.send(from, to.getName() + " is not alive in this match."); return; }
+        Integer ft = team.get(f), tt = team.get(t);
+        if (ft != null && ft.equals(tt)) { Util.send(from, to.getName() + " is already on your team."); return; }
+        if (teamSize(ft) >= plugin.teams().maxSize()) { Util.send(from, "Your team is full (" + plugin.teams().maxSize() + ")."); return; }
+        if (teamSize(tt) > 1) { Util.send(from, to.getName() + " is already in a team."); return; }
+        matchInv.put(t, f);
+        matchInvAt.put(t, System.currentTimeMillis());
+        Util.send(from, "Team invite sent to &e" + to.getName() + "&7.");
+        net.kyori.adventure.text.Component msg = Util.comp("&b&l[TEAM] &e" + from.getName() + " &7invites you to team &f" + (teamSize(ft) > 1 ? teamLabel(ft) : "up") + "&7.  ")
+                .append(Util.comp("&a&l[ACCEPT]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/hg team accept")))
+                .append(Util.comp("  "))
+                .append(Util.comp("&c&l[DECLINE]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/hg team decline")))
+                .append(Util.comp(" &8(60s)"));
+        to.sendMessage(msg);
+    }
+
+    public void matchAccept(Player p) {
+        UUID inv = matchInv.remove(p.getUniqueId());
+        Long at = matchInvAt.remove(p.getUniqueId());
+        if (inv == null || at == null || System.currentTimeMillis() - at > 60000) { Util.send(p, "You have no valid invite."); return; }
+        if (!alive.contains(p.getUniqueId()) || !alive.contains(inv)) { Util.send(p, "That invite is no longer valid."); return; }
+        Integer ft = team.get(inv);
+        if (teamSize(ft) >= plugin.teams().maxSize()) { Util.send(p, "That team is full."); return; }
+        if (teamSize(team.get(p.getUniqueId())) > 1) { Util.send(p, "You are already in a team. Leave it first: /team leave"); return; }
+        team.put(p.getUniqueId(), ft);
+        teamBroadcast(ft, "&e" + p.getName() + " &7joined the team &f" + teamLabel(ft) + "&7.");
+        plugin.tags().applyAll();
+    }
+
+    public void matchDecline(Player p) {
+        UUID inv = matchInv.remove(p.getUniqueId());
+        matchInvAt.remove(p.getUniqueId());
+        if (inv == null) { Util.send(p, "You have no invite."); return; }
+        Util.send(p, "Invite declined.");
+        Player l = Bukkit.getPlayer(inv);
+        if (l != null) Util.send(l, "&e" + p.getName() + " &7declined your invite.");
+    }
+
+    public void matchLeave(Player p) {
+        UUID id = p.getUniqueId();
+        Integer t = team.get(id);
+        if (teamSize(t) < 2) { Util.send(p, "You are not in a team."); return; }
+        int nt = 0;
+        for (Integer x : team.values()) nt = Math.max(nt, x + 1);
+        team.put(id, nt);
+        Util.send(p, "You left the team. You are now solo.");
+        teamBroadcast(t, "&e" + p.getName() + " &7left the team.");
+        plugin.tags().applyAll();
+    }
+
+    public void matchRename(Player p, String name) {
+        Integer t = team.get(p.getUniqueId());
+        if (teamSize(t) < 2) { Util.send(p, "You need a team first. Invite someone: &e/team invite <player>"); return; }
+        if (name == null || !name.matches("[A-Za-z0-9_]{2,10}")) { Util.send(p, "Team name: 2-10 letters or numbers."); return; }
+        teamName.put(t, name);
+        teamBroadcast(t, "&e" + p.getName() + " &7renamed the team to &a" + name + "&7.");
+        plugin.tags().applyAll();
+    }
+
     private void nameTeams() {
         teamName.clear();
         for (UUID id : alive) {
