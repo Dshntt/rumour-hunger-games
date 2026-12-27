@@ -17,6 +17,21 @@ public class MapVote {
         for (String v : votes.values()) if (v.equals(arena.toLowerCase())) n++;
         return n;
     }
+    private final Map<UUID, String> modeVotes = new HashMap<>();
+    public void voteMode(UUID id, String mode) { modeVotes.put(id, mode); }
+    public int modeCount(String mode) { int n = 0; for (String v : modeVotes.values()) if (v.equals(mode)) n++; return n; }
+
+    /** Applies the winning mode (solo / duos / squads) to the config right before a match starts. */
+    public void applyMode() {
+        String best = null; int bv = 0;
+        for (String m : new String[]{"solo", "duos", "squads"}) { int c = modeCount(m); if (c > bv) { bv = c; best = m; } }
+        if (best == null) return;
+        int size = best.equals("solo") ? 1 : best.equals("duos") ? 2 : 4;
+        plugin.getConfig().set("team-size", Math.max(1, size));
+        plugin.getConfig().set("team-mode", size > 1);
+        modeVotes.clear();
+    }
+
     public void clear() { votes.clear(); }
 
     /** Joinable game with the most votes, or null when nobody voted. */

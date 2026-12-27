@@ -94,6 +94,7 @@ public class Social implements Listener {
             plugin.stats().addCoins(a, coins);
             plugin.stats().inc(a, "assists", 1);
             plugin.progress().addXp(a, xp);
+            plugin.achievements().check(a);
             Player ap = Bukkit.getPlayer(a);
             if (ap != null) {
                 ap.sendActionBar(Util.comp("&b&lASSIST &7on &f" + vn + " &8- &6+" + coins + " coins &b+" + xp + " xp"));
@@ -129,7 +130,7 @@ public class Social implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
-        Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) daily(p, false); }, 100L);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) { daily(p, false); plugin.achievements().check(p.getUniqueId()); } }, 100L);
     }
 
     public boolean dailyReady(UUID id) { return !LocalDate.now().toString().equals(plugin.stats().getStr(id, "daily.date")); }

@@ -262,6 +262,17 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                 if (g == null || !g.active()) { Util.send(s, "You are not in a running match."); return true; }
                 plugin.menus().openSpectate(p);
             }
+            case "ping" -> { if (s instanceof Player p) plugin.ping().ping(p, a.length > 1 ? a[1] : "auto"); }
+            case "ach", "achievements" -> { if (s instanceof Player p) plugin.menus().openAchievements(p); }
+            case "mode" -> {
+                if (!admin(s)) return true;
+                String md = a.length > 1 ? a[1].toLowerCase() : "";
+                int size = md.equals("solo") ? 1 : md.equals("duos") ? 2 : md.equals("squads") ? 4 : 0;
+                if (size == 0) { Util.send(s, "Usage: /hg mode <solo|duos|squads>"); return true; }
+                plugin.getConfig().set("team-size", size);
+                plugin.getConfig().set("team-mode", size > 1);
+                Util.send(s, "Mode set to &e" + md + "&7 for the next match.");
+            }
             case "daily" -> { if (s instanceof Player p) plugin.social().daily(p, true); }
             case "pass", "bp" -> { if (s instanceof Player p) plugin.menus().openPass(p); }
             case "killmsg" -> { if (s instanceof Player p) plugin.menus().openStyle(p, "killmsg"); }
@@ -396,7 +407,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
-            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again", "daily", "pass", "killmsg", "emote")) out.add(x);
+            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again", "daily", "pass", "killmsg", "emote", "ping", "ach")) out.add(x);
             if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation", "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals", "admin", "classes", "revive", "teamsize", "teammode", "friendlyfire", "autofill", "regen"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);

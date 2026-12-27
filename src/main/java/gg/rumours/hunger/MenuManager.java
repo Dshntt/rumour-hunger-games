@@ -189,6 +189,7 @@ public class MenuManager implements Listener {
         o[0].setItem(16, ui(item(Material.PAPER, "&f&lYOUR STATS",
                 "&7Kills: &e" + st.get(id, "kills"), "&7Wins: &e" + st.get(id, "wins"),
                 "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)), "stats"));
+        o[0].setItem(9, ui(item(Material.DIAMOND, "&b&lACHIEVEMENTS", "&7Completed: &f" + plugin.achievements().doneCount(id) + "&7/&f" + plugin.achievements().all.size(), "&7Goals with coin rewards"), "gem"));
         o[0].setItem(17, ui(item(Material.CLOCK, "&6&lDAILY REWARD", plugin.social().dailyReady(id) ? "&a\u2714 Ready! Click to claim" : "&7Claimed today",
                 "&7Streak: &e" + plugin.social().dailyStreak(id) + " &7day(s)", "&7Next: &6" + plugin.social().dailyReward(Math.min(plugin.getConfig().getInt("daily.max-days", 7), plugin.social().dailyStreak(id) + 1)) + " coins"), "calendar"));
         o[0].setItem(18, ui(item(Material.PUFFERFISH, "&d&lEMOTES", "&7Show off in chat and above your head"), "emote"));
@@ -490,14 +491,37 @@ public class MenuManager implements Listener {
 
     public void openVote(Player p) {
         Inventory[] o = new Inventory[1];
-        MenuHolder h = holder("vote", 27, "&e&lVote next map", o);
+        MenuHolder h = holder("vote", 36, "&e&lVote next match", o);
         int slot = 10;
         for (Arena a : plugin.arenas().all()) {
             if (!a.ready() || slot > 16) continue;
-            o[0].setItem(slot++, item(Material.FILLED_MAP, "&e&l" + a.name, "&7Votes: &f" + plugin.votes().count(a.name), "&aClick to vote"));
+            o[0].setItem(slot++, ui(item(Material.FILLED_MAP, "&e&l" + a.name.toUpperCase(), "&7Votes: &f" + plugin.votes().count(a.name), "&aClick to vote"), "arena_open"));
             h.data.add(a.name);
         }
-        o[0].setItem(22, ui(item(Material.ARROW, "&7Back"), "back"));
+        o[0].setItem(20, ui(item(Material.PLAYER_HEAD, "&a&lSOLO", "&7Everyone for themselves", "&7Votes: &f" + plugin.votes().modeCount("solo"), "&aClick to vote"), "profile"));
+        o[0].setItem(22, ui(item(Material.WHITE_BANNER, "&b&lDUOS", "&7Teams of 2", "&7Votes: &f" + plugin.votes().modeCount("duos"), "&aClick to vote"), "team"));
+        o[0].setItem(24, ui(item(Material.RED_BANNER, "&c&lSQUADS", "&7Teams of 4", "&7Votes: &f" + plugin.votes().modeCount("squads"), "&aClick to vote"), "team"));
+        o[0].setItem(31, ui(item(Material.ARROW, "&7Back"), "back"));
+        show(p, o[0]);
+    }
+
+    public void openAchievements(Player p) {
+        Inventory[] o = new Inventory[1];
+        MenuHolder h = holder("ach", 54, "&6&lAchievements", o);
+        UUID id = p.getUniqueId();
+        Achievements ac = plugin.achievements();
+        int slot = 0;
+        for (Achievements.Ach a : ac.all) {
+            if (slot >= 45) break;
+            boolean d = ac.done(id, a);
+            int v = Math.min(a.goal(), a.value().apply(id));
+            ItemStack it = item(d ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE, (d ? "&a&l" : "&7&l") + a.name(),
+                    "&7" + a.desc(), d ? "&a\u2714 Completed" : "&7Progress: &f" + v + "&7/&f" + a.goal(), "&7Reward: &6" + a.coins() + " coins");
+            ui(it, d ? "check" : "lock");
+            o[0].setItem(slot++, it);
+        }
+        o[0].setItem(49, ui(item(Material.DIAMOND, "&6&lPROGRESS", "&7Completed: &f" + ac.doneCount(id) + "&7/&f" + ac.all.size()), "gem"));
+        o[0].setItem(53, ui(item(Material.ARROW, "&7Back"), "back"));
         show(p, o[0]);
     }
 
@@ -779,6 +803,7 @@ public class MenuManager implements Listener {
                     case 15 -> openTeam(p);
                     case 26 -> openAdmin(p);
                     case 17 -> { plugin.social().daily(p, true); openMain(p); }
+                    case 9 -> openAchievements(p);
                     case 18 -> openStyle(p, "emote");
                     case 24 -> openStyle(p, "killmsg");
                     case 25 -> openPass(p);
@@ -852,9 +877,17 @@ public class MenuManager implements Listener {
             case "recipe" -> { if (slot == 40) openRecipes(p); }
             case "guide" -> { if (slot == 31) openMain(p); }
             case "quests", "profile" -> { if (slot == 22) openMain(p); }
+            case "ach" -> { if (slot == 53) openMain(p); }
             case "vote" -> {
-                if (slot == 22) { openMain(p); return; }
-                if (slot >= 10 && slot - 10 < h.data.size()) {
+                if (slot == 31) { openMain(p); return; }
+                if (slot == 20 || slot == 22 || slot == 24) {
+                    String mode = slot == 20 ? "solo" : slot == 22 ? "duos" : "squads";
+                    plugin.votes().voteMode(id, mode);
+                    Util.send(p, "Voted for &e" + mode);
+                    openVote(p);
+                    return;
+                }
+                if (slot >= 10 && slot <= 16 && slot - 10 < h.data.size()) {
                     plugin.votes().vote(id, h.data.get(slot - 10));
                     Util.send(p, "Voted for &e" + h.data.get(slot - 10));
                     openVote(p);

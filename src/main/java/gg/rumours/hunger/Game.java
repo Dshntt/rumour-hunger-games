@@ -363,6 +363,7 @@ public class Game {
     }
 
     private void begin() {
+        plugin.votes().applyMode();
         String name = "hg_" + arena.name.toLowerCase() + "_" + (System.currentTimeMillis() % 100000);
         try {
             world = WorldUtil.clone(arena.template, name);
@@ -475,6 +476,7 @@ public class Game {
             List<String> mates = new ArrayList<>();
             for (UUID o : alive) if (!o.equals(id) && team.get(o).equals(team.get(id))) mates.add(plugin.stats().name(o));
             Util.send(p, mates.isEmpty() ? "You are playing &esolo&7." : "Your team: &a" + String.join(", ", mates));
+            if (!mates.isEmpty()) Util.send(p, "Tip: press &eF &7(empty off-hand) or &e/ping &7to mark a spot for your team.");
         }
     }
 
@@ -597,6 +599,7 @@ public class Game {
             plugin.stats().addCoins(killer.getUniqueId(), cfgInt("rewards.coins-per-kill", 10));
             plugin.progress().quest(killer.getUniqueId(), "kills", 1);
             plugin.abilities().onKill(killer, kills.get(killer.getUniqueId()));
+            plugin.achievements().check(killer.getUniqueId());
             if (!firstBlood) {
                 firstBlood = true;
                 int fb = cfgInt("rewards.first-blood-coins", 25);
@@ -649,6 +652,12 @@ public class Game {
         plugin.effects().win(this, winners);
         broadcast("&6&l" + (names.isEmpty() ? "Nobody won this match." : "WINNER: &e" + String.join(", ", names)));
         broadcast("&7Returning to the lobby in 10 seconds...");
+        if (plugin.getConfig().getBoolean("vote.auto-open", true)) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (state != State.ENDED) return;
+                for (UUID id : players) { Player vp = Bukkit.getPlayer(id); if (vp != null) plugin.menus().openVote(vp); }
+            }, 80L);
+        }
     }
 
     private void cleanup(boolean requeue) {

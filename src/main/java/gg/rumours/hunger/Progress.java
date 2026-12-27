@@ -184,6 +184,7 @@ public class Progress implements Listener {
             }
             result.put(id, new int[]{xp, delta});
             quest(id, "games", 1);
+            if (g.kills.getOrDefault(id, 0) > plugin.stats().get(id, "maxmatchkills")) plugin.stats().setInt(id, "maxmatchkills", g.kills.getOrDefault(id, 0));
             if (won) quest(id, "wins", 1);
             addXp(id, xp);
         }
@@ -211,6 +212,7 @@ public class Progress implements Listener {
             p.sendMessage(Util.c(" &7Vote the next map with &e/hg vote"));
             plugin.tags().apply(p);
         }
+        for (UUID sid : g.starters) plugin.achievements().check(sid);
         plugin.stats().save();
 
         String winnerNames = winners.isEmpty() ? "Nobody" : String.join(", ", winners.stream().map(w -> plugin.stats().name(w)).toList());

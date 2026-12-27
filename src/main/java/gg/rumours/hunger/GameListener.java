@@ -81,6 +81,7 @@ public class GameListener implements Listener {
         }
         if (low.startsWith("/tc ")) e.setMessage("/hg tc" + m.substring(3));
         if (low.equals("/emote") || low.startsWith("/emote ")) e.setMessage("/hg emote" + m.substring(6));
+        if (low.equals("/ping") || low.startsWith("/ping ")) e.setMessage("/hg ping" + m.substring(5));
         if (low.equals("/e") || low.startsWith("/e ")) e.setMessage("/hg emote" + m.substring(2));
     }
 
@@ -137,6 +138,8 @@ public class GameListener implements Listener {
         if (b == null || !b.getWorld().equals(g.world)) return;
         if (g.filled.add(Game.key(b))) {
             plugin.progress().quest(p.getUniqueId(), "chests", 1);
+            plugin.stats().inc(p.getUniqueId(), "chests", 1);
+            if (plugin.stats().get(p.getUniqueId(), "chests") % 25 == 0) plugin.achievements().check(p.getUniqueId());
             double radius = plugin.getConfig().getDouble("center-chest-radius", 12);
             var corn = g.cornucopia();
             double dx = b.getX() - corn.getX(), dz = b.getZ() - corn.getZ();

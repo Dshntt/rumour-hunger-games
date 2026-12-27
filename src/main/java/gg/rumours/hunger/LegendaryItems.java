@@ -158,6 +158,8 @@ public class LegendaryItems implements Listener {
         var rest = p.getInventory().addItem(create(id));
         for (ItemStack r : rest.values()) p.getWorld().dropItemNaturally(p.getLocation(), r);
         plugin.progress().quest(p.getUniqueId(), "craft", 1);
+        plugin.stats().inc(p.getUniqueId(), "crafted", 1);
+        plugin.achievements().check(p.getUniqueId());
         for (UUID u : g.players) {
             Player t = Bukkit.getPlayer(u);
             if (t != null) t.sendMessage(Util.c("&c[HG] &6" + p.getName() + " &7crafted the legendary &e&l" + d.name + "&7!"));
