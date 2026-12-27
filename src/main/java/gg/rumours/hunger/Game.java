@@ -212,9 +212,25 @@ public class Game {
         broadcast("&e" + p.getName() + " &7joined (" + players.size() + "/" + cfgInt("max-players", 24) + ")");
         if (state == State.WAITING && players.size() >= cfgInt("min-players", 2)) {
             state = State.STARTING;
-            countdown = cfgInt("countdown-seconds", 30);
+            countdown = lobbyTier(players.size());
+            broadcast("&a&lMatch starting in &e" + countdown + "s &7- more players = faster start!");
+        } else if (state == State.STARTING && !forced) {
+            int t = lobbyTier(players.size());
+            if (t < countdown) { countdown = t; broadcast("&aEnough players! Starting in &e" + countdown + "s"); }
         }
         return true;
+    }
+
+    /** Lobby wait time for this many players (more players = shorter wait). Config: countdown-tiers. */
+    private int lobbyTier(int n) {
+        int best = cfgInt("countdown-seconds", 30);
+        int bestKey = -1;
+        org.bukkit.configuration.ConfigurationSection sec = plugin.getConfig().getConfigurationSection("countdown-tiers");
+        if (sec == null) return best;
+        for (String k : sec.getKeys(false)) {
+            try { int key = Integer.parseInt(k); if (key <= n && key > bestKey) { bestKey = key; best = sec.getInt(k); } } catch (NumberFormatException ignored) { }
+        }
+        return Math.max(5, best);
     }
 
     /** A player logs in while a match is running: play (early) or spectate. */

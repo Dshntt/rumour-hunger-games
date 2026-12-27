@@ -2,7 +2,13 @@
 lobby-world: world         # only used if you run /hg setlobby; otherwise players wait inside the arena world
 min-players: 2
 max-players: 24
-countdown-seconds: 30
+countdown-seconds: 30        # fallback when countdown-tiers is missing
+countdown-tiers:             # lobby wait by player count: more players = shorter wait (never restarts, only speeds up)
+  2: 60
+  4: 40
+  8: 25
+  12: 15
+  24: 10
 brawl-seconds: 90           # PvP is ON for the first 1:30, then 30 min mining phase (no PvP), then deathmatch
 team-mode: true             # true = duos/teams, false = everyone solo
 team-size: 2                # max players per team (admin: /hg teamsize <n>)
