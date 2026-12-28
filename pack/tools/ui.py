@@ -163,7 +163,7 @@ import sprites
 ITEMS=list(sprites.S)
 jl=[]
 for i,n in enumerate(ITEMS):
-    sprites.render3d(sprites.S[n]).save(f'{A}/rumours/textures/font/i_{n}.png')
+    sprites.S[n].save(f'{A}/rumours/textures/font/i_{n}.png')
     prov.append({"type":"bitmap","file":f"rumours:font/i_{n}.png","ascent":8,"height":9,"chars":[chr(0xE600+i)]})
     jl.append(f'        m.put("{n.replace("_00","")}", "\\u{0xE600+i:04x}");')
 open(os.path.join(ROOT,'..','src/main/java/gg/rumours/hunger/Icons.java'),'w').write("""package gg.rumours.hunger;

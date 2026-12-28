@@ -691,6 +691,8 @@ public class Game {
         if (teams.size() <= 1) end(teams.isEmpty() ? null : teams.iterator().next());
     }
 
+    private String lastWinners = "";
+
     private void end(Integer winTeam) {
         state = State.ENDED;
         endTimer = 10;
@@ -712,6 +714,7 @@ public class Game {
         plugin.bets().settle(this, winners);
         plugin.progress().finish(this, winners);
         plugin.effects().win(this, winners);
+        lastWinners = String.join(", ", names);
         broadcast("&6&l" + (names.isEmpty() ? "Nobody won this match." : "WINNER: &e" + String.join(", ", names)));
         broadcast("&7Returning to the lobby in 10 seconds...");
         if (plugin.getConfig().getBoolean("vote.auto-open", true)) {
@@ -813,6 +816,18 @@ public class Game {
                     l.add(row("gold_ingot", "Wins", "&a" + plugin.stats().get(id, "wins") + " &8\u2502 &7Kills &c" + plugin.stats().get(id, "kills")));
                     int ws = plugin.stats().get(id, "winstreak");
                     if (ws >= 2) l.add(row("blaze_powder", "Win streak", "&6" + ws));
+                }
+                case ENDED -> {
+                    l.add("&6&l" + Icons.g("nether_star") + " MATCH OVER");
+                    l.add(row("gold_ingot", "Winner", "&e" + (lastWinners.isEmpty() ? "nobody" : lastWinners)));
+                    l.add("&r");
+                    l.add("&e&l" + Icons.g("diamond_sword") + " YOUR MATCH");
+                    l.add(row("iron_sword", "Kills", "&c" + kills.getOrDefault(id, 0)));
+                    l.add(row("clock", "Time", "&b" + fmt(elapsed)));
+                    l.add(row("experience_bottle", "Level", "&e" + lvl + " &8(" + pr.tierTag(id) + "&8)"));
+                    l.add(" " + bar(hi > lo ? (xp - lo) / (double) (hi - lo) : 1, 10));
+                    l.add(row("diamond", "Rating", "&b" + pr.elo(id)));
+                    l.add(row("clock", "Next match", "&a" + Math.max(0, endTimer) + "s"));
                 }
                 default -> {
                     int brawl = cfgInt("brawl-seconds", 90);

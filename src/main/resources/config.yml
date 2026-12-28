@@ -319,7 +319,7 @@ resource-pack:
   kick-on-fail: true        # decline / failed download = kicked (Bedrock '.' names and hg.packbypass are exempt)
   use-models: true
   url: "https://github.com/Dshntt/rumour-hunger-games/raw/main/pack/RumourPack.zip"
-  sha1: "01c9477f0e8794d8e41575cdb1abffbc387eacf9"
+  sha1: "9442bfa2cea3fec90f8f9d8f0dd457855e2e3dfb"
 
 # ---------------- extra features ----------------
 bounty:
