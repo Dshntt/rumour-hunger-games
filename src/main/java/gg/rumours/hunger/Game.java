@@ -349,8 +349,10 @@ public class Game {
         p.setGameMode(mode);
         if (p.getAttribute(Attribute.MAX_HEALTH) != null) p.getAttribute(Attribute.MAX_HEALTH).setBaseValue(20.0);
         p.setHealth(20.0);
-        p.setAllowFlight(false);
-        p.setFlying(false);
+        boolean spec = mode == GameMode.SPECTATOR;
+        p.setAllowFlight(spec);
+        p.setFlying(spec);
+        if (spec) p.setVelocity(new org.bukkit.util.Vector(0, 0.1, 0));
     }
 
     // ---------- ticking ----------
