@@ -192,7 +192,7 @@ public class MenuManager implements Listener {
                 "&7Games: &e" + st.get(id, "games"), "&7Coins: &6" + st.coins(id)), "stats"));
         o[0].setItem(3, ui(item(Material.PLAYER_HEAD, "&d&lFRIENDS", "&7Online: &a" + onlineFriends(id), "&7See friends and join their match"), "team"));
         o[0].setItem(9, ui(item(Material.DIAMOND, "&b&lACHIEVEMENTS", "&7Completed: &f" + plugin.achievements().doneCount(id) + "&7/&f" + plugin.achievements().all.size(), "&7Goals with coin rewards"), "gem"));
-        o[0].setItem(17, ui(item(Material.CLOCK, "&6&lDAILY REWARD", plugin.social().dailyReady(id) ? "&a\u2714 Ready! Click to claim" : "&7Claimed today",
+        o[0].setItem(17, ui(item(Material.CLOCK, "&6&lDAILY REWARD", plugin.social().dailyReady(id) ? "&aReady! Click to claim" : "&7Claimed today",
                 "&7Streak: &e" + plugin.social().dailyStreak(id) + " &7day(s)", "&7Next: &6" + plugin.social().dailyReward(Math.min(plugin.getConfig().getInt("daily.max-days", 7), plugin.social().dailyStreak(id) + 1)) + " coins"), "calendar"));
         o[0].setItem(18, ui(item(Material.PUFFERFISH, "&d&lEMOTES", "&7Show off in chat and above your head"), "emote"));
         o[0].setItem(24, ui(item(Material.SKELETON_SKULL, "&c&lKILL MESSAGES", "&7Custom text when you eliminate someone"), "killmsg"));
@@ -217,11 +217,11 @@ public class MenuManager implements Listener {
                 String st = g.state == Game.State.STARTING ? "&eStarting in " + g.countdown + "s" : "&aWaiting for players";
                 card = ui(item(Material.LIME_CONCRETE, "&a&l" + a.name.toUpperCase(), "&7Status: " + st,
                         "&7Players: &f" + g.players.size() + "&7/" + max, "&7Mode: &f" + (plugin.getConfig().getBoolean("team-mode", true) ? "Teams of " + plugin.getConfig().getInt("team-size", 2) : "Solo")), "arena_open");
-                btn = ui(item(Material.LIME_STAINED_GLASS_PANE, "&a&l\u25b6 JOIN", "&7Click to join this match"), "play");
+                btn = ui(item(Material.LIME_STAINED_GLASS_PANE, "&a&lJOIN", "&7Click to join this match"), "play");
             } else {
                 card = ui(item(Material.RED_CONCRETE, "&c&l" + a.name.toUpperCase(), "&7Status: &cIn progress",
                         "&7Alive: &f" + g.alive.size() + "&7/" + g.starters.size(), "&7Time: &f" + Util.fmt(g.elapsed())), "arena_busy");
-                btn = ui(item(Material.ENDER_EYE, "&e&l\u25b6 JOIN LATE / WATCH", "&7Late join drops you in for the first minutes,", "&7after that you spectate"), "play");
+                btn = ui(item(Material.ENDER_EYE, "&e&lJOIN LATE / WATCH", "&7Late join drops you in for the first minutes,", "&7after that you spectate"), "play");
             }
             o[0].setItem(slot, card);
             o[0].setItem(slot + 9, btn);
@@ -466,7 +466,7 @@ public class MenuManager implements Listener {
             if (i == 16) i = 12;
             int cur = plugin.progress().questProgress(id, q);
             boolean done = plugin.progress().questDone(id, q);
-            ItemStack it = item(q.icon(), (done ? "&a&l\u2714 " : "&e&l") + q.name(),
+            ItemStack it = item(q.icon(), (done ? "&a&l" : "&e&l") + q.name(),
                     "&7Progress: &f" + cur + "/" + q.goal(), "&7Reward: &6" + q.coins() + " coins &7+ &b" + q.xp() + " xp",
                     done ? "&aCompleted" : "&7Resets every day");
             o[0].setItem(i++, done ? glint(it) : it);
@@ -524,7 +524,7 @@ public class MenuManager implements Listener {
             boolean d = ac.done(id, a);
             int v = Math.min(a.goal(), a.value().apply(id));
             ItemStack it = item(d ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE, (d ? "&a&l" : "&7&l") + a.name(),
-                    "&7" + a.desc(), d ? "&a\u2714 Completed" : "&7Progress: &f" + v + "&7/&f" + a.goal(), "&7Reward: &6" + a.coins() + " coins");
+                    "&7" + a.desc(), d ? "&aCompleted" : "&7Progress: &f" + v + "&7/&f" + a.goal(), "&7Reward: &6" + a.coins() + " coins");
             ui(it, d ? "check" : "lock");
             o[0].setItem(slot++, it);
         }
@@ -551,9 +551,9 @@ public class MenuManager implements Listener {
         put.accept(10, new Object[]{item(Material.LIME_CONCRETE, "&a&lSTART MATCH", "&7Start now (even 1 player)", "&eClick"), "hg start"});
         put.accept(11, new Object[]{item(Material.RED_CONCRETE, "&c&lSTOP MATCH", "&7End the match and reset", "&eClick"), arenaName.isEmpty() ? "" : "hg stop " + arenaName});
         put.accept(12, new Object[]{item(g != null && g.paused ? Material.CLOCK : Material.COMPASS, g != null && g.paused ? "&a&lRESUME TIMER" : "&e&lPAUSE TIMER", "&7Freeze the match clock"), "hg pause"});
-        put.accept(13, new Object[]{item(Material.IRON_SWORD, "&c&lPVP: ON", "&7Force PvP on", g != null && Boolean.TRUE.equals(g.pvpOverride) ? "&a\u2714 active" : "&eClick"), "hg pvp on"});
-        put.accept(14, new Object[]{item(Material.SHIELD, "&a&lPVP: OFF", "&7Force PvP off", g != null && Boolean.FALSE.equals(g.pvpOverride) ? "&a\u2714 active" : "&eClick"), "hg pvp off"});
-        put.accept(15, new Object[]{item(Material.REPEATER, "&7&lPVP: AUTO", "&7Follow the normal phases", g != null && g.pvpOverride == null ? "&a\u2714 active" : "&eClick"), "hg pvp auto"});
+        put.accept(13, new Object[]{item(Material.IRON_SWORD, "&c&lPVP: ON", "&7Force PvP on", g != null && Boolean.TRUE.equals(g.pvpOverride) ? "&aactive" : "&eClick"), "hg pvp on"});
+        put.accept(14, new Object[]{item(Material.SHIELD, "&a&lPVP: OFF", "&7Force PvP off", g != null && Boolean.FALSE.equals(g.pvpOverride) ? "&aactive" : "&eClick"), "hg pvp off"});
+        put.accept(15, new Object[]{item(Material.REPEATER, "&7&lPVP: AUTO", "&7Follow the normal phases", g != null && g.pvpOverride == null ? "&aactive" : "&eClick"), "hg pvp auto"});
         List<String> info = new ArrayList<>();
         if (live) {
             info.add("&7Phase: &e" + g.state); info.add("&7Time: &e" + Util.fmt(g.elapsed()));
@@ -752,7 +752,7 @@ public class MenuManager implements Listener {
             ItemStack it = item(got ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE,
                     (got ? "&a&lTier " : "&7&lTier ") + t,
                     "&7Reward: &6" + so.bpCoins(t) + " coins" + (tag != null ? " &7+ tag " + plugin.tags().tagDisplay(tag) : ""),
-                    got ? "&a\u2714 Unlocked" : "&8Locked");
+                    got ? "&aUnlocked" : "&8Locked");
             ui(it, got ? "check" : "lock");
             if (tag != null) it = glint(it);
             o[0].setItem(t - 1, it);
