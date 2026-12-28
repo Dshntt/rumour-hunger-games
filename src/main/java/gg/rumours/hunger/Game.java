@@ -283,8 +283,8 @@ public class Game {
         p.teleport(dsp != null ? dsp.clone().add(0, 0.5, 0) : mate != null ? mate.getLocation() : cornucopia().clone().add(0, 3, 0));
         String cls = plugin.getConfig().getBoolean("classes-enabled", true) ? plugin.stats().playerClass(id) : null;
         plugin.extras().giveMatchItems(p, cls, cls == null ? 0 : plugin.stats().classLevel(id, cls));
-        p.showTitle(net.kyori.adventure.title.Title.title(Util.comp("&a&l\u271a REVIVED"), Util.comp("&7You are back in the fight!")));
-        broadcast("&a&l\u271a &e" + p.getName() + " &7was revived! &8(" + alive.size() + " alive)");
+        p.showTitle(net.kyori.adventure.title.Title.title(Util.comp("&a&l" + Icons.g("heart") + " REVIVED"), Util.comp("&7You are back in the fight!")));
+        broadcast("&a&l" + Icons.g("heart") + " &e" + p.getName() + " &7was revived! &8(" + alive.size() + " alive)");
         plugin.tags().applyAll();
         return true;
     }
@@ -436,7 +436,7 @@ public class Game {
         state = State.FIGHT;
         forced = false;
         plugin.effects().cage(this);
-        broadcast("&c&l\u2694 BRAWL! &7PvP ON for &e" + fmt(cfgInt("brawl-seconds", 90)));
+        broadcast("&c&l" + Icons.g("diamond_sword") + " BRAWL! &7PvP ON for &e" + fmt(cfgInt("brawl-seconds", 90)));
         plugin.tags().applyAll();
     }
 
@@ -516,7 +516,7 @@ public class Game {
         antiCamp();
         if (state == State.FIGHT && elapsed >= cfgInt("brawl-seconds", 90)) {
             state = State.GRACE;
-            broadcast("&a&l\u26cf MINING PHASE &7PvP OFF. Deathmatch in &e" + fmt(Math.max(0, cfgInt("border.deathmatch-at", 1890) - elapsed)));
+            broadcast("&a&l" + Icons.g("diamond_pickaxe") + " MINING PHASE &7PvP OFF. Deathmatch in &e" + fmt(Math.max(0, cfgInt("border.deathmatch-at", 1890) - elapsed)));
             plugin.effects().titleAll(this, "&a&l" + Icons.big("diamond_pickaxe") + " MINING " + Icons.big("diamond_pickaxe"), "&7PvP is OFF", org.bukkit.Sound.BLOCK_BEACON_ACTIVATE, 1.2f);
         }
         WorldBorder wb = world.getWorldBorder();
@@ -650,7 +650,7 @@ public class Game {
         broadcast(msg + " &8(" + alive.size() + " left)");
         int left = alive.size();
         if (active() && (left == 10 || left == 5 || left == 3) && !state.equals(State.ENDED)) {
-            broadcast("&6&l\u2691 &e" + left + " players left!");
+            broadcast("&6&l" + Icons.g("star") + " &e" + left + " players left!");
             for (UUID u : players) { Player t = Bukkit.getPlayer(u); if (t != null) t.playSound(t.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 0.8f); }
         }
         checkWin();
@@ -790,16 +790,16 @@ public class Game {
                     int brawl = cfgInt("brawl-seconds", 90);
                     int dmAt = cfgInt("border.deathmatch-at", 1890);
                     if (state == State.FIGHT) {
-                        l.add("&c&l" + Icons.g("diamond_sword") + " BRAWL &7\u2022 &cPvP ON");
+                        l.add("&c&l" + Icons.g("diamond_sword") + " BRAWL &8| &cPvP ON");
                         l.add(row("clock", "Mining in", "&e" + fmt(Math.max(0, brawl - elapsed))));
                     } else if (state == State.GRACE) {
-                        l.add("&a&l" + Icons.g("diamond_pickaxe") + " MINING &7\u2022 &aPvP OFF");
+                        l.add("&a&l" + Icons.g("diamond_pickaxe") + " MINING &8| &aPvP OFF");
                         l.add(row("fire_charge", "Deathmatch", "&c" + fmt(Math.max(0, dmAt - elapsed))));
                     } else if (state == State.DEATHMATCH) {
                         l.add("&4&l" + Icons.g("fire_charge") + " DEATHMATCH");
                         l.add(row("ender_eye", "Border", "&c" + (world != null ? (int) world.getWorldBorder().getSize() : 0)));
                     } else {
-                        l.add("&c&l\u2694 FIGHT");
+                        l.add("&c&l" + Icons.g("diamond_sword") + " FIGHT");
                     }
                     l.add("&r");
                     java.util.Set<Integer> aliveTeams = new java.util.HashSet<>();
@@ -807,11 +807,11 @@ public class Game {
                     l.add("&f&l" + Icons.g("golden_apple") + " MATCH");
                     l.add(row("golden_apple", "Alive", "&a" + alive.size() + " &8(&7" + aliveTeams.size() + " teams&8)"));
                     int tier = plugin.abilities().tier(p);
-                    l.add(row("iron_sword", "Kills", "&c" + kills.getOrDefault(id, 0) + (tier > 1 ? " &6" + (tier == 3 ? "\u2605\u2605\u2605" : "\u2605\u2605") : "")));
+                    l.add(row("iron_sword", "Kills", "&c" + kills.getOrDefault(id, 0) + (tier > 1 ? " &6" + (tier == 3 ? Icons.g("star") + Icons.g("star") + Icons.g("star") : Icons.g("star") + Icons.g("star")) : "")));
                     l.add(row("clock", "Time", "&b" + fmt(elapsed)));
                     for (UUID m : alive) {
                         Player mate = Bukkit.getPlayer(m);
-                        if (mate != null && !mate.equals(p) && sameTeam(p, mate)) l.add(" &f" + Icons.g("apple") + " &f" + mate.getName() + " &c" + TagManager.hearts(mate) + "\u2764");
+                        if (mate != null && !mate.equals(p) && sameTeam(p, mate)) l.add(" &f" + Icons.g("apple") + " &f" + mate.getName() + " &c" + TagManager.hearts(mate) + " " + Icons.g("heart"));
                     }
                     l.add("&r");
                     l.add("&d&l" + Icons.g("ender_eye") + " WORLD");

@@ -1594,6 +1594,33 @@
    ]
   },
   {
+   "type": "bitmap",
+   "file": "rumours:font/i_heart.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue620"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/i_star.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue621"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rumours:font/i_skull.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue622"
+   ]
+  },
+  {
    "type": "space",
    "advances": {
     "\ue000": -8,

@@ -65,7 +65,7 @@ public class Ping implements Listener {
         String label = "&e\u25bc HERE";
         if (r.getHitEntity() instanceof Player hp) {
             boolean mate = g.team.get(hp.getUniqueId()) != null && g.team.get(hp.getUniqueId()).equals(t);
-            label = mate ? "&b\u2764 ALLY" : "&c\u2620 ENEMY";
+            label = mate ? "&b" + Icons.g("heart") + " ALLY" : "&c" + Icons.g("skull") + " ENEMY";
             loc = hp.getLocation();
         } else if (r.getHitEntity() != null) {
             label = "&6\u26a0 DANGER";
@@ -75,9 +75,9 @@ public class Ping implements Listener {
             if (m == Material.CHEST || m == Material.TRAPPED_CHEST || m == Material.BARREL || m == Material.ENDER_CHEST) label = "&a\u25c6 LOOT";
         }
         switch (type.toLowerCase()) {
-            case "enemy" -> label = "&c\u2620 ENEMY";
+            case "enemy" -> label = "&c" + Icons.g("skull") + " ENEMY";
             case "loot" -> label = "&a\u25c6 LOOT";
-            case "help" -> label = "&d\u2764 HELP";
+            case "help" -> label = "&d" + Icons.g("heart") + " HELP";
             case "here" -> label = "&e\u25bc HERE";
             default -> { }
         }

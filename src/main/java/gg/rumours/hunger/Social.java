@@ -116,7 +116,7 @@ public class Social implements Listener {
             UUID id = victim.getUniqueId();
             boolean pk = killer != null && !killer.equals(victim);
             victim.showTitle(Title.title(Util.comp("&c&l\u2620 YOU DIED"),
-                    Util.comp(pk ? "&7Killed by &e" + killer.getName() + " &8(&c" + (int) Math.ceil(killerHp) + "\u2764&8)" : "&7Better luck next time"),
+                    Util.comp(pk ? "&7Killed by &e" + killer.getName() + " &8(&c" + (int) Math.ceil(killerHp) + " " + Icons.g("heart") + "&8)" : "&7Better luck next time"),
                     Title.Times.times(java.time.Duration.ofMillis(200), java.time.Duration.ofSeconds(3), java.time.Duration.ofMillis(600))));
             victim.sendMessage(Util.comp("&8&m          &r &c&lELIMINATED &8&m          "));
             if (pk) victim.sendMessage(Util.comp(" &7Killed by &e" + killer.getName() + " &7with &f" + weapon + " &8(&c" + (int) Math.ceil(killerHp) + "\u2764 &7left&8)"));
@@ -184,7 +184,7 @@ public class Social implements Listener {
         int coins = dailyReward(day);
         st.addCoins(id, coins);
         p.showTitle(Title.title(Util.comp("&6&lDAILY REWARD"), Util.comp("&e+" + coins + " coins &7- day &f" + day + "&7/" + max + " streak")));
-        p.sendMessage(Util.comp("&6&l\u2605 DAILY REWARD &7+&6" + coins + " coins &8(streak " + streak + " days, day " + day + "/" + max + ")"));
+        p.sendMessage(Util.comp("&6&l" + Icons.g("star") + " DAILY REWARD &7+&6" + coins + " coins &8(streak " + streak + " days, day " + day + "/" + max + ")"));
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
         st.save();
     }
@@ -207,7 +207,7 @@ public class Social implements Listener {
             if (tag != null && !plugin.stats().ownedTags(id).contains(tag)) plugin.stats().addTag(id, tag);
             Player p = Bukkit.getPlayer(id);
             if (p != null) {
-                p.sendMessage(Util.comp("&d&l\u2605 BATTLE PASS &7tier &f" + t + " &7unlocked: &6+" + coins + " coins"
+                p.sendMessage(Util.comp("&d&l" + Icons.g("star") + " BATTLE PASS &7tier &f" + t + " &7unlocked: &6+" + coins + " coins"
                         + (tag != null ? " &7+ tag &f" + plugin.tags().tagDisplay(tag) : "")));
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.3f);
             }

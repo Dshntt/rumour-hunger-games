@@ -41,6 +41,9 @@ public final class Icons {
         m.put("feather", "\ue61d");
         m.put("sugar", "\ue61e");
         m.put("rotten_flesh", "\ue61f");
+        m.put("heart", "\ue620");
+        m.put("star", "\ue621");
+        m.put("skull", "\ue622");
     }
 
     /** Glyph for an item name (e.g. "diamond_sword"), or a small dot when the pack look is off. */

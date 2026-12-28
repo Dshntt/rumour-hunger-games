@@ -128,3 +128,17 @@ im=new(); d=ImageDraw.Draw(im)
 d.polygon([(2,5),(11,3),(14,9),(10,14),(3,12)],fill=rgb(120,130,70)); d.ellipse([5,6,8,9],fill=rgb(150,70,60)); d.ellipse([9,9,11,11],fill=rgb(150,70,60))
 S['rotten_flesh']=im
 S={k:post(v) for k,v in S.items()}
+
+# --- extra pictures for the sidebar / chat (replace text symbols)
+im=new(); d=ImageDraw.Draw(im)
+for (a,b) in (((2,3),(6,7)),((9,3),(13,7))): d.rectangle([a[0],a[1],b[0],b[1]],fill=rgb(222,40,52))
+d.rectangle([2,5,13,8],fill=rgb(222,40,52)); d.polygon([(2,8),(13,8),(8,14)],fill=rgb(222,40,52))
+d.rectangle([3,4,5,5],fill=rgb(255,150,150))
+S['heart']=im
+im=new(); d=ImageDraw.Draw(im)
+d.polygon([(8,1),(10,6),(15,6),(11,9),(12,14),(8,11),(4,14),(5,9),(1,6),(6,6)],fill=rgb(250,205,50)); d.rectangle([7,5,8,8],fill=rgb(255,240,160))
+S['star']=im
+im=new(); d=ImageDraw.Draw(im)
+d.ellipse([3,1,12,9],fill=rgb(225,228,236)); d.rectangle([5,8,10,13],fill=rgb(225,228,236))
+d.rectangle([4,4,6,6],fill=rgb(30,30,40)); d.rectangle([9,4,11,6],fill=rgb(30,30,40)); d.rectangle([7,8,8,9],fill=rgb(60,60,70))
+S['skull']=im
