@@ -42,7 +42,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                     if (!g.join(p)) Util.send(s, "That game is not joinable (full).");
                 }
             }
-            case "watch", "spectate" -> {
+            case "watch" -> {
                 if (!(s instanceof Player p)) return true;
                 Game g = null;
                 if (a.length > 1) g = game(a[1]);
