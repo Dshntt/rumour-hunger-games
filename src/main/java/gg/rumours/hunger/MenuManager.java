@@ -177,7 +177,6 @@ public class MenuManager implements Listener {
         UUID id = p.getUniqueId();
         StatsManager st = plugin.stats();
         o[0].setItem(10, ui(item(Material.DIAMOND_SWORD, "&a&lPLAY", "&7Choose an arena and join a match"), "play"));
-        o[0].setItem(11, ui(item(Material.IRON_CHESTPLATE, "&e&lCLASSES", "&7Your class: &f" + (st.playerClass(id) == null ? "none" : st.playerClass(id))), "classes"));
         o[0].setItem(12, ui(item(Material.NAME_TAG, "&d&lTAGS", "&7Custom tag shown on tab and chat"), "tags"));
         o[0].setItem(13, ui(item(Material.ENDER_CHEST, "&5&lCOSMETICS", "&7Kill effects, trails and win effects"), "cosmetics"));
         o[0].setItem(22, ui(item(Material.BOOK, "&e&lLEGENDARY RECIPES", "&7See every legendary and how to craft it"), "recipes"));
@@ -254,7 +253,7 @@ public class MenuManager implements Listener {
     }
 
     public void openClasses(Player p) {
-        if (!plugin.getConfig().getBoolean("classes-enabled", true)) { Util.send(p, "Classes are turned off. Everyone plays equal."); return; }
+        if (!false) { Util.send(p, "Classes are turned off. Everyone plays equal."); return; }
         Inventory[] o = new Inventory[1];
         MenuHolder h = holder("classes", 27, "&e&lClasses", o);
         UUID id = p.getUniqueId();
@@ -567,7 +566,7 @@ public class MenuManager implements Listener {
         put.accept(23, new Object[]{item(Material.GOLDEN_APPLE, "&d&lHEAL ALL", "&7Full health and food"), "hg heal all"});
         put.accept(24, new Object[]{item(Material.COOKED_BEEF, "&6&lFEED ALL", "&7Refill food"), "hg feed all"});
         boolean portals = plugin.getConfig().getBoolean("allow-portals", false);
-        boolean cls = plugin.getConfig().getBoolean("classes-enabled", true);
+        boolean cls = false;
         put.accept(22, new Object[]{item(Material.IRON_CHESTPLATE, "&e&lCLASSES: " + (cls ? "&aON" : "&cOFF"), "&7Off = everyone plays equal", "&eClick to toggle"), "hg classes " + (cls ? "off" : "on")});
         boolean rg = plugin.getConfig().getBoolean("natural-regen", true), tmode = plugin.getConfig().getBoolean("team-mode", true),
                 ff = plugin.getConfig().getBoolean("team-friendly-fire", false), af = plugin.getConfig().getBoolean("auto-fill-teams", true);
@@ -829,7 +828,6 @@ public class MenuManager implements Listener {
             case "main" -> {
                 switch (slot) {
                     case 10 -> openArenas(p);
-                    case 11 -> openClasses(p);
                     case 12 -> openTags(p);
                     case 13 -> openCosmetics(p);
                     case 22 -> openRecipes(p);

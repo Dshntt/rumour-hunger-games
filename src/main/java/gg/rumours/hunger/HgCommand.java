@@ -75,13 +75,11 @@ public class HgCommand implements CommandExecutor, TabCompleter {
             }
             case "classes" -> {
                 if (!admin(s)) return true;
-                boolean on = a.length > 1 ? a[1].equalsIgnoreCase("on") : !plugin.getConfig().getBoolean("classes-enabled", true);
-                plugin.getConfig().set("classes-enabled", on); plugin.saveConfig();
-                Util.send(s, "Classes: " + (on ? "&aON" : "&cOFF &7(everyone plays equal, no class kit or skill)"));
+                Util.send(s, "Classes were removed. Everyone plays equal.");
             }
             case "class" -> {
                 if (!(s instanceof Player p)) return true;
-                if (!plugin.getConfig().getBoolean("classes-enabled", true)) { Util.send(s, "Classes are turned off. Everyone plays equal."); return true; }
+                if (!false) { Util.send(s, "Classes are turned off. Everyone plays equal."); return true; }
                 UUID id = p.getUniqueId();
                 if (a.length < 2) {
                     Util.send(s, "Classes: " + String.join(", ", Kits.NAMES) + ". Yours: " + plugin.stats().playerClass(id));
@@ -93,7 +91,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                 Util.send(s, "Class set to &e" + cls + " &7(level " + plugin.stats().classLevel(id, cls) + "). Applies next match.");
             }
             case "upgrade" -> {
-                if (!plugin.getConfig().getBoolean("classes-enabled", true)) { Util.send(s, "Classes are turned off."); return true; }
+                if (!false) { Util.send(s, "Classes are turned off."); return true; }
                 if (!(s instanceof Player p)) return true;
                 if (a.length < 2 || !Kits.NAMES.contains(a[1].toLowerCase())) { Util.send(s, "Usage: /hg upgrade <class>"); return true; }
                 String cls = a[1].toLowerCase();

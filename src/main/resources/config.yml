@@ -14,11 +14,11 @@ team-mode: true             # true = duos/teams, false = everyone solo
 team-size: 2                # max players per team (admin: /hg teamsize <n>)
 team-friendly-fire: false   # teammates can hurt each other
 natural-regen: true         # natural health regeneration in matches (admin: /hg regen on|off)
-classes-enabled: true       # false = no classes: everyone gets the same start (admin: /hg classes on|off)
 late-join-enabled: true     # players who log in during a match join it
 late-join: "play"           # play = drop in as a player (first late-join-seconds) | spectate = always watch
 late-join-seconds: 120
-allow-portals: false        # nether/end portals inside matches (admin: /hg portals on|off)
+allow-portals: true # nether/end portals inside matches (admin: /hg portals on|off)
+locator-bar: false # the player locator bar (waypoints on the XP bar), false = hidden
 allow-block-break: true     # mining phase
 map:
   generator: "custom"       # custom = my biome map | vanilla = normal Minecraft world with villages etc | or a plugin generator like "Terra:OVERWORLD" / "TerraformGenerator"

@@ -69,6 +69,7 @@ public class HungerPlugin extends JavaPlugin {
         gear = new Gear(this);
         friends = new Friends(this);
         season = new Season(this);
+        for (org.bukkit.World w : Bukkit.getWorlds()) locatorBar(w);
         traps = new Traps(this);
         spleef = new Spleef(this);
         bets = new Bets(this);
@@ -134,6 +135,16 @@ public class HungerPlugin extends JavaPlugin {
     public Ping ping() { return ping; }
     public Friends friends() { return friends; }
     public Season season() { return season; }
+
+    /** Turns the 1.21.6+ locator bar (player waypoints on the XP bar) on or off. Config: locator-bar. */
+    @SuppressWarnings("unchecked")
+    public void locatorBar(org.bukkit.World w) {
+        try {
+            org.bukkit.GameRule<?> r = org.bukkit.GameRule.getByName("locatorBar");
+            if (r == null) r = org.bukkit.GameRule.getByName("locator_bar");
+            if (r != null) w.setGameRule((org.bukkit.GameRule<Boolean>) r, getConfig().getBoolean("locator-bar", false));
+        } catch (Throwable ignored) { }
+    }
     public Bets bets() { return bets; }
     public Spleef spleef() { return spleef; }
     public Holos holos() { return holos; }

@@ -254,7 +254,7 @@ public class Game {
             team.put(id, nt);
             double[] sp = arena.spawns.get(new java.util.Random().nextInt(arena.spawns.size()));
             p.teleport(arena.loc(world, sp));
-            String cls = plugin.getConfig().getBoolean("classes-enabled", true) ? plugin.stats().playerClass(id) : null;
+            String cls = false ? plugin.stats().playerClass(id) : null;
             if (cls != null) Kits.apply(p, cls, plugin.stats().classLevel(id, cls));
             plugin.extras().giveMatchItems(p, cls, cls == null ? 0 : plugin.stats().classLevel(id, cls));
             plugin.stats().addGame(id);
@@ -295,7 +295,7 @@ public class Game {
         p.setHealth(20.0); p.setFoodLevel(20); p.setSaturation(20f); p.setFireTicks(0);
         Location dsp = deathSpot.remove(id);
         p.teleport(dsp != null ? dsp.clone().add(0, 0.5, 0) : mate != null ? mate.getLocation() : cornucopia().clone().add(0, 3, 0));
-        String cls = plugin.getConfig().getBoolean("classes-enabled", true) ? plugin.stats().playerClass(id) : null;
+        String cls = false ? plugin.stats().playerClass(id) : null;
         plugin.extras().giveMatchItems(p, cls, cls == null ? 0 : plugin.stats().classLevel(id, cls));
         p.showTitle(net.kyori.adventure.title.Title.title(Util.comp("&a&l" + Icons.g("heart") + " REVIVED"), Util.comp("&7You are back in the fight!")));
         broadcast("&a&l" + Icons.g("heart") + " &e" + p.getName() + " &7was revived! &8(" + alive.size() + " alive)");
@@ -400,6 +400,7 @@ public class Game {
         WorldBorder wb = world.getWorldBorder();
         wb.setCenter(cornucopia());
         wb.setSize(plugin.getConfig().getDouble("border.initial-size", 800));
+        plugin.locatorBar(world);
         world.setGameRule(GameRule.NATURAL_REGENERATION, plugin.getConfig().getBoolean("natural-regen", true));
         world.setDifficulty(Difficulty.NORMAL);
         world.setTime(0);
@@ -425,7 +426,7 @@ public class Game {
             if (p == null) continue;
             prep(p, GameMode.SURVIVAL);
             p.teleport(arena.loc(world, sp.get(i++ % sp.size())));
-            String cls = plugin.getConfig().getBoolean("classes-enabled", true) ? plugin.stats().playerClass(id) : null;
+            String cls = false ? plugin.stats().playerClass(id) : null;
             if (cls != null) Kits.apply(p, cls, plugin.stats().classLevel(id, cls));
             plugin.extras().giveMatchItems(p, cls, plugin.stats().classLevel(id, cls == null ? "" : cls));
             plugin.stats().addGame(id);
