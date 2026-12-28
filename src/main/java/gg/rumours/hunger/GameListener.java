@@ -116,14 +116,36 @@ public class GameListener implements Listener {
         Game g = plugin.games().byPlayer(e.getPlayer().getUniqueId());
         if (g == null) return;
         if (!g.active() || !g.alive.contains(e.getPlayer().getUniqueId())
-                || !plugin.getConfig().getBoolean("allow-block-break", true)) e.setCancelled(true);
+                || !plugin.getConfig().getBoolean("allow-block-break", true)) { e.setCancelled(true); return; }
+        if (inSpawn(g, e.getBlock())) { e.setCancelled(true); spawnMsg(e.getPlayer()); return; }
+        // a broken chest must never give loot again if someone puts one back
+        if (isContainer(e.getBlock().getType())) g.filled.add(Game.key(e.getBlock()));
     }
+
+    private static boolean isContainer(org.bukkit.Material m) {
+        return m == org.bukkit.Material.CHEST || m == org.bukkit.Material.TRAPPED_CHEST || m == org.bukkit.Material.BARREL;
+    }
+
+    /** True for blocks inside the protected spawn (cornucopia) area. Config: spawn-protect.* */
+    private boolean inSpawn(Game g, org.bukkit.block.Block b) {
+        if (!plugin.getConfig().getBoolean("spawn-protect.enabled", true) || g.world == null || !b.getWorld().equals(g.world)) return false;
+        org.bukkit.Location c = g.cornucopia();
+        if (c == null) return false;
+        double r = plugin.getConfig().getDouble("spawn-protect.radius", 16);
+        double dx = b.getX() + 0.5 - c.getX(), dz = b.getZ() + 0.5 - c.getZ();
+        return dx * dx + dz * dz <= r * r;
+    }
+
+    private void spawnMsg(Player p) { p.sendActionBar(Util.comp("&cThe spawn area is protected.")); }
 
     @EventHandler(ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
         Game g = plugin.games().byPlayer(e.getPlayer().getUniqueId());
         if (g == null) return;
-        if (!g.active() || !g.alive.contains(e.getPlayer().getUniqueId())) e.setCancelled(true);
+        if (!g.active() || !g.alive.contains(e.getPlayer().getUniqueId())) { e.setCancelled(true); return; }
+        if (inSpawn(g, e.getBlock())) { e.setCancelled(true); spawnMsg(e.getPlayer()); return; }
+        // chests placed by players are empty (no free loot by place / break / place)
+        if (isContainer(e.getBlock().getType())) g.filled.add(Game.key(e.getBlock()));
     }
 
     /** Chests fill with loot the first time they are opened in a match. */

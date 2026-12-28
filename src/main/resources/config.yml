@@ -453,3 +453,7 @@ anticheat:
   speed-bps: 14.0
   reach: 6.0
   block-reach: true
+
+spawn-protect:
+  enabled: true
+  radius: 16               # blocks around the cornucopia where nobody can break or place blocks
