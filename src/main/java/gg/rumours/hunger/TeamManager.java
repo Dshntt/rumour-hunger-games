@@ -61,6 +61,7 @@ public class TeamManager {
         Util.send(p, "Team name: &a" + name + " &7(shown before your names in a match)");
     }
 
+    public boolean isLeader(UUID id) { return parties.containsKey(id); }
     public boolean inParty(UUID id) { return leaderOf.containsKey(id); }
     public UUID leader(UUID id) { return leaderOf.get(id); }
 

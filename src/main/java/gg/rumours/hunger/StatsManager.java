@@ -66,6 +66,16 @@ public class StatsManager {
 
     // ---------- names, tags, leaderboards ----------
     public void setName(UUID id, String name) { y.set(k(id, "name"), name); }
+    public long rawLong(String path, long def) { return y.getLong(path, def); }
+    public void rawSet(String path, Object v) { y.set(path, v); }
+    public java.util.List<String> rawList(String path) { return y.getStringList(path); }
+    public void rawSetList(String path, java.util.List<String> v) { y.set(path, v); }
+    public java.util.List<UUID> allIds() {
+        java.util.List<UUID> out = new ArrayList<>();
+        var sec = y.getConfigurationSection("players");
+        if (sec != null) for (String key : sec.getKeys(false)) { try { out.add(UUID.fromString(key)); } catch (Exception ignored) { } }
+        return out;
+    }
     public String name(UUID id) { return y.getString(k(id, "name"), "unknown"); }
     public boolean spend(UUID id, int n) {
         if (coins(id) < n) return false;

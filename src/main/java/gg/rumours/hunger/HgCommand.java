@@ -173,7 +173,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                     default -> { }
                 }
             }
-            case "teamsize", "teammode", "friendlyfire", "autofill", "regen" -> {
+            case "holo", "teamsize", "teammode", "friendlyfire", "autofill", "regen" -> {
                 if (!admin(s)) return true;
                 String k = a[0].toLowerCase();
                 String path = switch (k) { case "teamsize" -> "team-size"; case "teammode" -> "team-mode"; case "friendlyfire" -> "team-friendly-fire"; case "autofill" -> "auto-fill-teams"; default -> "natural-regen"; };
@@ -287,6 +287,16 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                     case "list" -> fr.info(p);
                     default -> plugin.menus().openFriends(p);
                 }
+            }
+            case "season" -> {
+                if (a.length > 1 && a[1].equalsIgnoreCase("end") && s.hasPermission("hg.admin")) plugin.season().end();
+                else plugin.season().info(s);
+            }
+            case "holo" -> {
+                if (!s.hasPermission("hg.admin") || !(s instanceof Player p)) return true;
+                if (a.length > 1 && a[1].equalsIgnoreCase("clear")) { plugin.holos().clear(); Util.send(s, "Holograms removed."); }
+                else if (a.length > 2 && a[1].equalsIgnoreCase("add") && List.of("kills", "wins", "elo", "level", "coins", "games").contains(a[2].toLowerCase())) { plugin.holos().add(p.getLocation().add(0, 2.5, 0), a[2].toLowerCase()); Util.send(s, "Hologram placed."); }
+                else Util.send(s, "Usage: /hg holo add <kills|wins|elo|level|coins|games> | clear");
             }
             case "daily" -> { if (s instanceof Player p) plugin.social().daily(p, true); }
             case "pass", "bp" -> { if (s instanceof Player p) plugin.menus().openPass(p); }
@@ -422,7 +432,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
-            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again", "daily", "pass", "killmsg", "emote", "ping", "ach", "friend")) out.add(x);
+            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again", "daily", "pass", "killmsg", "emote", "ping", "ach", "friend", "season")) out.add(x);
             if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation", "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals", "admin", "classes", "revive", "teamsize", "teammode", "friendlyfire", "autofill", "regen"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);

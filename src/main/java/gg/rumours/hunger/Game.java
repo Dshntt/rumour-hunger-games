@@ -210,6 +210,12 @@ public class Game {
         p.teleport(plugin.lobby());
         plugin.menus().giveLobbyItems(p, true);
         broadcast("&e" + p.getName() + " &7joined (" + players.size() + "/" + cfgInt("max-players", 24) + ")");
+        if (plugin.teams().isLeader(p.getUniqueId())) {
+            for (UUID m : new java.util.ArrayList<>(plugin.teams().partyOf(p.getUniqueId()))) {
+                Player mp = Bukkit.getPlayer(m);
+                if (mp != null && !m.equals(p.getUniqueId()) && plugin.games().byPlayer(m) == null) { join(mp); Util.send(mp, "Your party leader joined a match - you came along."); }
+            }
+        }
         if (state == State.WAITING && players.size() >= cfgInt("min-players", 2)) {
             state = State.STARTING;
             countdown = lobbyTier(players.size());

@@ -413,3 +413,8 @@ anti-camp:
 
 friends:
   max: 50
+
+season:
+  enabled: true
+  days: 30                     # season length
+  rewards: [1500, 1000, 600, 300, 300, 150, 150, 150, 150, 150]   # coins for top 1..10 rating

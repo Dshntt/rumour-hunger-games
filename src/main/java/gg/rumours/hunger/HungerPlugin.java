@@ -31,6 +31,8 @@ public class HungerPlugin extends JavaPlugin {
     private Social social;
     private Ping ping;
     private Gear gear;
+    private Season season;
+    private Holos holos;
     private Friends friends;
     private Achievements achievements;
     private WebApi web;
@@ -62,6 +64,8 @@ public class HungerPlugin extends JavaPlugin {
         ping = new Ping(this);
         gear = new Gear(this);
         friends = new Friends(this);
+        season = new Season(this);
+        holos = new Holos(this);
         achievements = new Achievements(this);
         games = new GameManager(this);
         getServer().getPluginManager().registerEvents(new GameListener(this), this);
@@ -118,6 +122,8 @@ public class HungerPlugin extends JavaPlugin {
     public Social social() { return social; }
     public Ping ping() { return ping; }
     public Friends friends() { return friends; }
+    public Season season() { return season; }
+    public Holos holos() { return holos; }
     public Achievements achievements() { return achievements; }
     public WebApi web() { return web; }
 
