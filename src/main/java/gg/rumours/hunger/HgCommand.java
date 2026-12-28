@@ -173,7 +173,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                     default -> { }
                 }
             }
-            case "holo", "teamsize", "teammode", "friendlyfire", "autofill", "regen" -> {
+            case "teamsize", "teammode", "friendlyfire", "autofill", "regen" -> {
                 if (!admin(s)) return true;
                 String k = a[0].toLowerCase();
                 String path = switch (k) { case "teamsize" -> "team-size"; case "teammode" -> "team-mode"; case "friendlyfire" -> "team-friendly-fire"; case "autofill" -> "auto-fill-teams"; default -> "natural-regen"; };
@@ -433,7 +433,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again", "daily", "pass", "killmsg", "emote", "ping", "ach", "friend", "season")) out.add(x);
-            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation", "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals", "admin", "classes", "revive", "teamsize", "teammode", "friendlyfire", "autofill", "regen"));
+            if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation", "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals", "admin", "holo", "classes", "revive", "teamsize", "teammode", "friendlyfire", "autofill", "regen"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("join") || a[0].equalsIgnoreCase("start") || a[0].equalsIgnoreCase("stop"))) {
