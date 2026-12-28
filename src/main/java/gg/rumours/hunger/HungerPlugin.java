@@ -32,6 +32,10 @@ public class HungerPlugin extends JavaPlugin {
     private Ping ping;
     private Gear gear;
     private Season season;
+    private Traps traps;
+    private Spleef spleef;
+    private Bets bets;
+    private AntiCheat anticheat;
     private Holos holos;
     private Friends friends;
     private Achievements achievements;
@@ -65,6 +69,10 @@ public class HungerPlugin extends JavaPlugin {
         gear = new Gear(this);
         friends = new Friends(this);
         season = new Season(this);
+        traps = new Traps(this);
+        spleef = new Spleef(this);
+        bets = new Bets(this);
+        anticheat = new AntiCheat(this);
         holos = new Holos(this);
         achievements = new Achievements(this);
         games = new GameManager(this);
@@ -76,6 +84,9 @@ public class HungerPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(social, this);
         getServer().getPluginManager().registerEvents(ping, this);
         getServer().getPluginManager().registerEvents(gear, this);
+        getServer().getPluginManager().registerEvents(traps, this);
+        getServer().getPluginManager().registerEvents(spleef, this);
+        getServer().getPluginManager().registerEvents(anticheat, this);
         getServer().getPluginManager().registerEvents(abilities, this);
         getServer().getPluginManager().registerEvents(mutations, this);
         getServer().getPluginManager().registerEvents(lucky, this);
@@ -123,6 +134,8 @@ public class HungerPlugin extends JavaPlugin {
     public Ping ping() { return ping; }
     public Friends friends() { return friends; }
     public Season season() { return season; }
+    public Bets bets() { return bets; }
+    public Spleef spleef() { return spleef; }
     public Holos holos() { return holos; }
     public Achievements achievements() { return achievements; }
     public WebApi web() { return web; }

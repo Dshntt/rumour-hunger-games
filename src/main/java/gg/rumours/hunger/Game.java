@@ -681,6 +681,7 @@ public class Game {
         }
         plugin.stats().save();
         plugin.bounties().clear(this);
+        plugin.bets().settle(this, winners);
         plugin.progress().finish(this, winners);
         plugin.effects().win(this, winners);
         broadcast("&6&l" + (names.isEmpty() ? "Nobody won this match." : "WINNER: &e" + String.join(", ", names)));
@@ -694,6 +695,7 @@ public class Game {
     }
 
     private void cleanup(boolean requeue) {
+        plugin.bets().clear(this);
         World old = world;
         plugin.effects().clearBars(this);
         for (UUID id : new ArrayList<>(players)) {
