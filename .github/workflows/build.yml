@@ -27,4 +27,6 @@ jobs:
         with:
           tag_name: latest
           name: Latest build
-          files: build/libs/*.jar
+          files: |
+            build/libs/*.jar
+            pack/RumourPack.zip
