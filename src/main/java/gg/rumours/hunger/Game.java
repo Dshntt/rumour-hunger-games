@@ -269,6 +269,20 @@ public class Game {
         return true;
     }
 
+    /** Anyone can watch a running match as a spectator (no playing). */
+    public void watch(Player p) {
+        if (!active() || world == null) { Util.send(p, "That match is not running."); return; }
+        UUID id = p.getUniqueId();
+        players.add(id);
+        alive.remove(id);
+        prep(p, GameMode.SPECTATOR);
+        p.teleport(cornucopia().clone().add(0, 25, 0));
+        p.setFlying(true);
+        Util.send(p, "&7You are &bspectating&7. Use the compass menu to jump to players. &e/hg bet <player> <coins> &7to bet.");
+        plugin.tags().applyAll();
+        updateBoards();
+    }
+
     /** Admin: bring an eliminated player back. */
     public boolean revive(Player p) {
         UUID id = p.getUniqueId();

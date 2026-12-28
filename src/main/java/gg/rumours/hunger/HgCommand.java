@@ -31,8 +31,27 @@ public class HgCommand implements CommandExecutor, TabCompleter {
                 if (!(s instanceof Player p)) { Util.send(s, "Players only."); return true; }
                 Game g = a.length > 1 ? game(a[1]) : plugin.games().findJoinable();
                 if (g == null) { Util.send(s, "No joinable arena right now."); return true; }
-                if (plugin.games().byPlayer(p.getUniqueId()) != null) { Util.send(s, "You are already in a game."); return true; }
-                if (!g.join(p)) Util.send(s, "That game is not joinable (in progress or full).");
+                Game cur = plugin.games().byPlayer(p.getUniqueId());
+                if (cur == g) { Util.send(s, "You are already in that game."); return true; }
+                if (cur != null && cur.active()) { Util.send(s, "You are already in a running game. Use /hg leave first."); return true; }
+                if (g.active()) {
+                    if (cur != null) cur.leave(p, false);
+                    if (!g.joinRunning(p)) g.watch(p);
+                } else {
+                    if (cur != null) { Util.send(s, "You are already in a game."); return true; }
+                    if (!g.join(p)) Util.send(s, "That game is not joinable (full).");
+                }
+            }
+            case "watch", "spectate" -> {
+                if (!(s instanceof Player p)) return true;
+                Game g = null;
+                if (a.length > 1) g = game(a[1]);
+                else for (Game r : plugin.games().all()) if (r.active()) { g = r; break; }
+                if (g == null || !g.active()) { Util.send(s, "No running match to watch."); return true; }
+                Game cur = plugin.games().byPlayer(p.getUniqueId());
+                if (cur == g) { Util.send(s, "You are already in that match."); return true; }
+                if (cur != null) cur.leave(p, false);
+                g.watch(p);
             }
             case "leave" -> {
                 if (!(s instanceof Player p)) return true;
@@ -439,7 +458,7 @@ public class HgCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
-            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again", "daily", "pass", "killmsg", "emote", "ping", "ach", "friend", "season", "bet")) out.add(x);
+            for (String x : List.of("join", "leave", "list", "stats", "class", "upgrade", "menu", "top", "tag", "team", "tc", "legends", "cosmetics", "recipes", "guide", "quests", "profile", "vote", "again", "daily", "pass", "killmsg", "emote", "ping", "ach", "friend", "season", "bet", "watch")) out.add(x);
             if (s.hasPermission("hg.admin")) out.addAll(List.of("arena", "start", "stop", "setlobby", "reload", "give", "event", "mutation", "pvp", "phase", "border", "pause", "heal", "feed", "kill", "kick", "announce", "players", "info", "tp", "portals", "admin", "holo", "spleef", "classes", "revive", "teamsize", "teammode", "friendlyfire", "autofill", "regen"));
         } else if (a.length == 2 && (a[0].equalsIgnoreCase("class") || a[0].equalsIgnoreCase("upgrade"))) {
             out.addAll(Kits.NAMES);

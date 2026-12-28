@@ -221,7 +221,7 @@ public class MenuManager implements Listener {
             } else {
                 card = ui(item(Material.RED_CONCRETE, "&c&l" + a.name.toUpperCase(), "&7Status: &cIn progress",
                         "&7Alive: &f" + g.alive.size() + "&7/" + g.starters.size(), "&7Time: &f" + Util.fmt(g.elapsed())), "arena_busy");
-                btn = ui(item(Material.ENDER_EYE, "&e&lJOIN LATE / WATCH", "&7Late join drops you in for the first minutes,", "&7after that you spectate"), "play");
+                btn = ui(item(Material.ENDER_EYE, "&e&lJOIN LATE / WATCH", "&7Left-click: late join (first minutes) or spectate", "&bRight-click: just watch"), "play");
             }
             o[0].setItem(slot, card);
             o[0].setItem(slot + 9, btn);
@@ -855,7 +855,7 @@ public class MenuManager implements Listener {
                 int i = (slot % 9) - 1;
                 if (slot < 10 || slot > 25 || i < 0 || i >= h.data.size()) return;
                 p.closeInventory();
-                Bukkit.dispatchCommand(p, "hg join " + h.data.get(i));
+                Bukkit.dispatchCommand(p, (click.isRightClick() ? "hg watch " : "hg join ") + h.data.get(i));
             }
             case "classes" -> {
                 if (slot == 22) { openMain(p); return; }
