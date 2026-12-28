@@ -39,6 +39,8 @@ events:
     every: 240
   supply-drop-every: 300    # seconds, 0 = off
   chest-refill-every: 720   # seconds, 0 = off
+  refill-spawn: false       # false = refills skip chests near the spawn/cornucopia (stops spawn camping). Supply drops still happen.
+  spawn-radius: 30
   feast-at: 1200             # seconds, 0 = off
 
 rewards:
@@ -314,6 +316,7 @@ cosmetics:
 resource-pack:
   enabled: true
   force: true
+  kick-on-fail: true        # decline / failed download = kicked (Bedrock '.' names and hg.packbypass are exempt)
   use-models: true
   url: "https://github.com/Dshntt/rumour-hunger-games/raw/main/pack/RumourPack.zip"
   sha1: "01c9477f0e8794d8e41575cdb1abffbc387eacf9"

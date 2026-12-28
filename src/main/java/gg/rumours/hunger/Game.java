@@ -555,8 +555,8 @@ public class Game {
         if (drop > 0 && elapsed > 0 && elapsed % drop == 0) supplyDrop();
         int refill = cfgInt("events.chest-refill-every", 0);
         if (refill > 0 && elapsed > 0 && elapsed % refill == 0) {
-            filled.clear();
-            broadcast("&eAll chests have been refilled!");
+            refillChests();
+            broadcast("&eChests have been refilled!" + (plugin.getConfig().getBoolean("events.refill-spawn", false) ? "" : " &7(not the spawn chests)"));
         }
         int feast = cfgInt("events.feast-at", 0);
         if (feast > 0 && elapsed == feast) feast();
@@ -574,6 +574,20 @@ public class Game {
         world.strikeLightningEffect(new Location(world, x, y, z));
         plugin.effects().supplyDrop(this, new Location(world, x, y, z));
         broadcast("&6&lSupply drop landed at &f" + x + ", " + y + ", " + z);
+    }
+
+    /** Makes chests lootable again. Chests near the spawn/cornucopia are skipped unless events.refill-spawn is true, so nobody can camp there. */
+    public void refillChests() {
+        if (plugin.getConfig().getBoolean("events.refill-spawn", false) || world == null) { filled.clear(); return; }
+        Location c = cornucopia();
+        double r = plugin.getConfig().getDouble("events.spawn-radius", 30);
+        filled.removeIf(k -> {
+            try {
+                String[] p = k.split(",");
+                double dx = Integer.parseInt(p[0]) - c.getX(), dz = Integer.parseInt(p[2]) - c.getZ();
+                return Math.sqrt(dx * dx + dz * dz) > r;
+            } catch (Exception e) { return true; }
+        });
     }
 
     private void feast() {

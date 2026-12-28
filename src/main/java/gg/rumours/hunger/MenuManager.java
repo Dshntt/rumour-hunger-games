@@ -1124,6 +1124,21 @@ public class MenuManager implements Listener {
         }, 10L);
     }
 
+    /** Players must accept and load the resource pack, otherwise they are removed. Bedrock (names starting with ".") and staff are exempt. */
+    @EventHandler
+    public void onPack(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
+        if (!plugin.getConfig().getBoolean("resource-pack.enabled", true) || !plugin.getConfig().getBoolean("resource-pack.kick-on-fail", true)) return;
+        Player p = e.getPlayer();
+        if (p.getName().startsWith(".") || p.hasPermission("hg.packbypass")) return;
+        switch (e.getStatus()) {
+            case DECLINED, FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD, DISCARDED ->
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (p.isOnline()) p.kick(Util.comp("&cYou must accept the RUMOUR resource pack to play.\n&7Server list > edit this server > Server Resource Packs: &eEnabled\n&7then join again. Help: discord.gg/qg9BGnj9dr"));
+                    });
+            default -> { }
+        }
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         plugin.teams().quit(e.getPlayer());

@@ -75,8 +75,8 @@ public class RandomEvents {
                 Bukkit.getScheduler().runTaskLater(plugin, () -> { if (g.world != null) w.setTime(old + 300); }, 20L * 15);
             }
             case "refill" -> {
-                g.filled.clear();
-                plugin.effects().titleAll(g, "&e&l" + Icons.big("gold_ingot") + " REFILL " + Icons.big("gold_ingot"), "&7All chests have new loot", Sound.BLOCK_BEACON_ACTIVATE, 1.2f);
+                g.refillChests();
+                plugin.effects().titleAll(g, "&e&l" + Icons.big("gold_ingot") + " REFILL " + Icons.big("gold_ingot"), "&7Chests outside spawn have new loot", Sound.BLOCK_BEACON_ACTIVATE, 1.2f);
             }
             case "low_gravity" -> {
                 plugin.effects().titleAll(g, "&b&l" + Icons.big("feather") + " LOW GRAVITY " + Icons.big("feather"), "&7Jump high for 30s", Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1.5f);
