@@ -142,3 +142,42 @@ im=new(); d=ImageDraw.Draw(im)
 d.ellipse([3,1,12,9],fill=rgb(225,228,236)); d.rectangle([5,8,10,13],fill=rgb(225,228,236))
 d.rectangle([4,4,6,6],fill=rgb(30,30,40)); d.rectangle([9,4,11,6],fill=rgb(30,30,40)); d.rectangle([7,8,8,9],fill=rgb(60,60,70))
 S['skull']=im
+
+
+# --- glossy 3D look for font glyphs (sidebar / chat pictures): smooth shape, lighting, glint, outline, drop shadow
+def render3d(sp):
+    import numpy as np
+    from PIL import ImageFilter
+    N=64
+    big=sp.resize((N,N),Image.NEAREST)
+    a=np.array(big.split()[3],dtype=np.float32)/255.0
+    a[a<0.02]=0
+    am=Image.fromarray((a*255).astype('uint8')).filter(ImageFilter.GaussianBlur(2.2))
+    m=(np.array(am,dtype=np.float32)>118).astype(np.float32)
+    mask=Image.fromarray((m*255).astype('uint8')).filter(ImageFilter.GaussianBlur(0.9))
+    rgb=np.array(big.convert('RGBA'),dtype=np.float32)
+    pre=rgb[:,:,:3]*rgb[:,:,3:4]/255.0
+    prei=Image.fromarray(np.clip(pre,0,255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.6))
+    ali=Image.fromarray((rgb[:,:,3]).astype('uint8')).filter(ImageFilter.GaussianBlur(1.6))
+    p=np.array(prei,dtype=np.float32); al=np.maximum(np.array(ali,dtype=np.float32)/255.0,1e-3)[:,:,None]
+    col=np.clip(p/al,0,255)
+    h=np.array(Image.fromarray((m*255).astype('uint8')).filter(ImageFilter.GaussianBlur(4.5)),dtype=np.float32)/255.0
+    gy,gx=np.gradient(h)
+    light=-(gx*0.7+gy*0.9)*14.0
+    col=col*(1.0+np.clip(light,-0.45,0.5))[:,:,None]
+    col=np.clip(col+np.clip(light-0.18,0,1)[:,:,None]*120,0,255)
+    col=col*(1.0-0.16*np.linspace(0,1,N)[:,None,None])
+    mk=np.array(mask,dtype=np.float32)/255.0
+    er=np.array(Image.fromarray((m*255).astype('uint8')).filter(ImageFilter.MinFilter(5)),dtype=np.float32)/255.0
+    edge=np.clip(mk-er,0,1)[:,:,None]
+    col=col*(1-0.55*edge)+np.array([20,14,26])*0.55*edge
+    out=np.zeros((N,N,4),dtype=np.float32); out[:,:,:3]=col; out[:,:,3]=mk*255
+    img=Image.fromarray(out.astype('uint8'),'RGBA')
+    sh=Image.new('RGBA',(N,N),(0,0,0,0)); s=Image.new('L',(N,N),0)
+    s.paste(mask.point(lambda v:int(v*0.45)),(3,4)); s=s.filter(ImageFilter.GaussianBlur(2.4))
+    sh.putalpha(s)
+    res=Image.alpha_composite(sh,img)
+    px=res.load()
+    for xx in (0,N-1):
+        if px[xx,N//2][3]==0: px[xx,N//2]=(0,0,0,1)
+    return res
